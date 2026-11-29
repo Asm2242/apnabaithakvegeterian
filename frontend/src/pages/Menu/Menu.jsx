@@ -5,14 +5,13 @@ import FoodItem from "../../components/FoodItem/FoodItem";
 import "./Menu.css";
 
 const SORTS = [
-  { key: "popular", label: "⭐ Popular" },
-  { key: "price-asc", label: "💸 Price: Low → High" },
-  { key: "price-desc", label: "💰 Price: High → Low" },
-  { key: "name", label: "🔤 Name: A → Z" },
-  { key: "rating", label: "⭐ Top Rated" },
+  { key: "popular", label: "Popular" },
+  { key: "price-asc", label: "Price, low to high" },
+  { key: "price-desc", label: "Price, high to low" },
+  { key: "name", label: "Name, A to Z" },
+  { key: "rating", label: "Top rated" },
 ];
 
-// Separate full menu page: search + category pills + sort + all dishes
 const Menu = () => {
   const { food_list, menu_list, reviewSummary, wishlist } = useContext(StoreContext);
   const [params, setParams] = useSearchParams();
@@ -23,11 +22,11 @@ const Menu = () => {
   const [favOnly, setFavOnly] = useState(false);
   const [priceBand, setPriceBand] = useState("all");
 
+  const urlQuery = params.get("q") || "";
   // navbar search se aayi query bhi uthao
   useEffect(() => {
-    const q = params.get("q");
-    if (q !== null) setQuery(q);
-  }, [params]);
+    setQuery(urlQuery);
+  }, [urlQuery]);
 
   const active = params.get("category") || "All";
   const setCategory = (c) => {
@@ -35,9 +34,6 @@ const Menu = () => {
     else params.set("category", c);
     setParams(params);
   };
-
-  const countOf = (c) =>
-    c === "All" ? food_list.length : food_list.filter((f) => f.category === c).length;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -74,97 +70,65 @@ const Menu = () => {
 
   return (
     <div className="menu-page">
-      <div className="menu-hero">
-        <h1>Full Menu</h1>
-        <p>
-          {shown.length} dishes {active !== "All" ? `in ${active}` : "across 14 categories"} • 100% pure veg 🟢
-        </p>
-      </div>
+      <header className="menu-hero">
+        <div>
+          <p>Apna Baithak · Pure vegetarian</p>
+          <h1>Explore the menu</h1>
+        </div>
+        <label className="menu-search">
+          <span>Search dishes</span>
+          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try paneer or thali" />
+        </label>
+      </header>
 
-      <div className="menu-toolbar">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search… e.g. paneer, momos, thali"
-          className="menu-search"
-        />
-        <button
-          type="button"
-          className={`fav-chip ${favOnly ? "active" : ""}`}
-          onClick={() => setFavOnly((v) => !v)}
-          title="Show only your wishlisted dishes"
-        >
-          ♥ Favourites ({wishlist.length})
-        </button>
-        <div className="price-chips" role="group" aria-label="Price range">
-          {[
-            ["all", "Any price"],
-            ["low", "Under ₹50"],
-            ["mid", "₹50–150"],
-            ["high", "₹150+"]
-          ].map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              className={`price-chip ${priceBand === k ? "active" : ""}`}
-              onClick={() => setPriceBand(k)}
-            >
-              {label}
+      <div className="menu-catalog">
+        <aside className="menu-categories" aria-label="Dish categories">
+          <button type="button" aria-pressed={active === "All"} onClick={() => setCategory("All")}>
+            <span className="menu-all-image" aria-hidden="true">✦</span>
+            <span>All dishes</span>
+          </button>
+          {menu_list.map(({ menu_name, menu_image }) => (
+            <button key={menu_name} type="button" aria-pressed={active === menu_name} onClick={() => setCategory(menu_name)}>
+              <img src={menu_image} alt="" loading="lazy" />
+              <span>{menu_name}</span>
             </button>
           ))}
-        </div>
-        <div className="sort-box">
-          <span className="sort-label">Sort by</span>
-          <div className="sort-chips">
-            {SORTS.map((s) => (
-              <button
-                key={s.key}
-                className={`sort-chip ${sort === s.key ? "active" : ""}`}
-                onClick={() => setSort(s.key)}
-              >
-                {s.label}
-              </button>
-            ))}
+        </aside>
+
+        <section aria-labelledby="menu-results-heading" className="menu-results">
+          <div className="menu-results-head">
+            <div>
+              <h2 id="menu-results-heading">{active === "All" ? "All dishes" : active}</h2>
+              <p role="status">{shown.length} {shown.length === 1 ? "dish" : "dishes"}</p>
+            </div>
+            <div className="menu-filters">
+              <button type="button" aria-pressed={favOnly} onClick={() => setFavOnly((previous) => !previous)}>Favourites</button>
+              <select aria-label="Price range" value={priceBand} onChange={(event) => setPriceBand(event.target.value)}>
+                <option value="all">Any price</option>
+                <option value="low">Under ₹50</option>
+                <option value="mid">₹50–150</option>
+                <option value="high">Above ₹150</option>
+              </select>
+              <select aria-label="Sort dishes" value={sort} onChange={(event) => setSort(event.target.value)}>
+                {SORTS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div className="menu-pills">
-        <button className={active === "All" ? "active" : ""} onClick={() => setCategory("All")}>
-          All <span className="pill-count">{countOf("All")}</span>
-        </button>
-        {menu_list.map((c) => (
-          <button
-            key={c.menu_name}
-            className={active === c.menu_name ? "active" : ""}
-            onClick={() => setCategory(c.menu_name)}
-          >
-            {c.menu_name} <span className="pill-count">{countOf(c.menu_name)}</span>
-          </button>
-        ))}
+          {shown.length === 0 ? (
+            <div className="menu-empty">
+              <p>No dishes match these filters.</p>
+              <button type="button" onClick={() => { setQuery(""); setPriceBand("all"); setFavOnly(false); setParams({}); }}>Clear filters</button>
+            </div>
+          ) : (
+            <div className="menu-grid">
+              {shown.map((item) => (
+                <FoodItem key={item._id} image={item.image} name={item.name} desc={item.description} price={item.price} id={item._id} food={item} />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
-
-      {shown.length === 0 ? (
-        <div className="menu-empty">
-          <span className="empty-emoji">🍽️</span>
-          <p>No dishes found. Try another search.</p>
-        </div>
-      ) : (
-        <div className="menu-grid">
-          {shown.map((item, i) => (
-            <FoodItem
-              key={item._id}
-              image={item.image}
-              name={item.name}
-              desc={item.description}
-              price={item.price}
-              id={item._id}
-              food={item}
-              index={i}
-            />
-          ))}
-        </div>
-      )}
     </div>
   );
 };

@@ -7,6 +7,9 @@ const reviewSchema = new mongoose.Schema({
     userName: { type: String, default: "Customer" },
     rating: { type: Number, required: true, min: 1, max: 5 },
     comment: { type: String, default: "" },
+    photo: { type: Buffer, select: false },
+    hasPhoto: { type: Boolean, default: false },
+    reports: { type: [String], default: [], select: false },
     createdAt: { type: Date, default: Date.now }
 });
 

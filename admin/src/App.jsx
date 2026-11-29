@@ -680,6 +680,7 @@ function Feedback({ token }) {
 
 function Reviews({ token }) {
   const [list, setList] = useState([]);
+  const [reportedOnly, setReportedOnly] = useState(false);
   const load = async () => {
     const res = await api(token).get("/api/review/admin/all");
     if (res.data.success) setList(res.data.data);
@@ -691,10 +692,20 @@ function Reviews({ token }) {
     toast.success("Review deleted");
     load();
   };
+  const dismiss = async (id) => {
+    try {
+      const res = await api(token).delete(`/api/review/${id}/reports`);
+      if (!res.data.success) throw new Error();
+      load();
+    } catch { toast.error("Could not dismiss reports"); }
+  };
+  const visible = list.filter((review) => !reportedOnly || review.reportCount > 0)
+    .sort((a, b) => (b.reportCount || 0) - (a.reportCount || 0));
   return (
     <div>
       <h3 className="list-head">⭐ Dish reviews ({list.length})</h3>
-      {list.map((r) => (
+      <label><input type="checkbox" checked={reportedOnly} onChange={(event) => setReportedOnly(event.target.checked)} /> Reported reviews only</label>
+      {visible.map((r) => (
         <div key={r._id} className="card fb-row">
           <div className="fb-row-main">
             <div className="food-item-title">
@@ -703,14 +714,17 @@ function Reviews({ token }) {
               <span className="cat-chip">{r.userName}</span>
               <span className="cat-chip">{new Date(r.createdAt).toLocaleDateString()}</span>
             </div>
+            {r.reportCount > 0 && <p>{r.reportCount} customer report(s)</p>}
+            {r.hasPhoto && <a href={`${API}/api/review/${r._id}/photo`} target="_blank" rel="noreferrer">View customer photo</a>}
             {r.comment ? <p className="food-item-desc">{r.comment}</p> : <p className="food-item-desc"><i>No comment</i></p>}
           </div>
           <div className="row">
+            {r.reportCount > 0 && <button type="button" onClick={() => dismiss(r._id)}>Dismiss reports</button>}
             <button className="danger" onClick={() => del(r._id)}>🗑️</button>
           </div>
         </div>
       ))}
-      {list.length === 0 && <p className="empty">No reviews yet.</p>}
+      {visible.length === 0 && <p className="empty">{reportedOnly ? "No reported reviews." : "No reviews yet."}</p>}
     </div>
   );
 }

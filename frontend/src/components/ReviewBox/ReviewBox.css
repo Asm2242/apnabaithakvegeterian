@@ -88,3 +88,24 @@ html[data-theme="dark"] .review-panel { background: #241811; color: var(--text);
 .review-row b { color: var(--text); }
 .review-row span { color: #FFB300; font-weight: 800; }
 .review-row p { margin: 3px 0 0; color: var(--text-soft); line-height: 1.4; }
+
+.review-photo-field {
+  display: grid;
+  gap: .4rem;
+  font-size: .875rem;
+}
+.review-photo-field input { max-width: 100%; }
+.customer-review-photo {
+  display: block;
+  width: min(100%, 240px);
+  margin: .6rem 0;
+  border-radius: 12px;
+}
+.review-report {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  min-height: 44px;
+  text-decoration: underline;
+  cursor: pointer;
+}

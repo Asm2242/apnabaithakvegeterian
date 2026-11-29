@@ -268,3 +268,16 @@ html[data-theme="dark"] .food-item { background: #241811; color: var(--text); }
     transform: none;
   }
 }
+
+.menu-grid .food-card { border-radius: 15px; }
+.menu-grid .food-card-media { aspect-ratio: 5 / 4; }
+.menu-grid .food-card-body { padding: 12px; gap: 8px; }
+.menu-grid .food-card-name { font-size: clamp(.94rem, 1.6vw, 1.15rem); }
+.menu-grid .food-card-desc { -webkit-line-clamp: 2; }
+.menu-grid .food-card-add { min-height: 44px; padding: 8px 12px; border-radius: 9px; }
+.menu-grid .food-card-bottom { gap: 6px; flex-wrap: wrap; }
+.menu-grid .food-card-details { padding: 6px 0; }
+@media (max-width: 600px) {
+  .menu-grid .food-card-body { padding: 9px; }
+  .menu-grid .size-chip { padding: 6px 7px; }
+}

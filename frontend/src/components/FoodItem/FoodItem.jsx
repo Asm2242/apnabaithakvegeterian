@@ -1,7 +1,6 @@
 import { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
-import ReviewBox from "../ReviewBox/ReviewBox";
 import "./FoodItem.css";
 import PropTypes from "prop-types";
 
@@ -18,7 +17,6 @@ const FoodItem = ({ image, name, price, desc, id, food, index }) => {
     wishlist,
     toggleWish,
     reviewSummary,
-    refreshReviews,
   } = useContext(StoreContext);
 
   const item = food || { _id: id, price };
@@ -35,7 +33,7 @@ const FoodItem = ({ image, name, price, desc, id, food, index }) => {
   return (
     <article
       className={`food-item food-card ${soldOut ? "is-sold-out" : ""}`}
-      style={{ animationDelay: `${(index || 0) * 60}ms` }}
+      style={{ animationDelay: `${Math.min(index || 0, 6) * 45}ms` }}
     >
       <div className="food-card-media">
         <img
@@ -48,11 +46,11 @@ const FoodItem = ({ image, name, price, desc, id, food, index }) => {
         <Link to={`/food/${itemId}`} className="food-card-open" aria-label={`View ${name} details`} />
         <div className="food-card-tags">
           {item.bestSeller && <span className="food-tag best">⭐ Bestseller</span>}
-          {item.category && <span className="food-tag cat">{item.category}</span>}
         </div>
         <button
           type="button"
-          aria-label="wishlist"
+          aria-label={wished ? `Remove ${name} from favourites` : `Save ${name} to favourites`}
+          aria-pressed={wished}
           className={`food-card-wish ${wished ? "active" : ""}`}
           onClick={() => toggleWish(itemId)}
         >
@@ -61,13 +59,12 @@ const FoodItem = ({ image, name, price, desc, id, food, index }) => {
         {rating?.count > 0 && (
           <span className="food-card-rating">★ {rating.avg}</span>
         )}
-        {qty > 0 && !soldOut && <span className="food-card-qty">{qty} in cart</span>}
         {soldOut && <div className="sold-out-badge">SOLD OUT</div>}
       </div>
 
       <div className="food-card-body">
         <h3 className="food-card-name">
-          <span className="veg-dot" title="Pure vegetarian" /> {name}
+          <span className="veg-dot" title="Pure vegetarian" /> <Link to={`/food/${itemId}`}>{name}</Link>
         </h3>
         <p className="food-card-desc">{desc}</p>
 
@@ -77,6 +74,7 @@ const FoodItem = ({ image, name, price, desc, id, food, index }) => {
               <button
                 key={s}
                 type="button"
+                aria-pressed={size === s}
                 className={size === s ? "size-chip active" : "size-chip"}
                 onClick={() => setSize(s)}
               >
@@ -88,7 +86,6 @@ const FoodItem = ({ image, name, price, desc, id, food, index }) => {
 
         <div className="food-card-bottom">
           <div className="food-card-price">
-            <small>Price</small>
             <b>₹{priceFor(item, size)}</b>
           </div>
           {qty === 0 ? (
@@ -109,10 +106,9 @@ const FoodItem = ({ image, name, price, desc, id, food, index }) => {
           )}
         </div>
 
-        <Link to={`/food/${itemId}`} className="food-card-details">View details →</Link>
-        <div className="food-item-review">
-          <ReviewBox foodId={String(itemId)} onRated={refreshReviews} />
-        </div>
+        <Link to={`/food/${itemId}#reviews`} className="food-card-details">
+          {rating?.count ? `${rating.count} ${rating.count === 1 ? "review" : "reviews"}` : "Rate this dish"}
+        </Link>
       </div>
     </article>
   );

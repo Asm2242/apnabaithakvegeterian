@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
@@ -12,8 +12,9 @@ const pickDefaultSize = (f) =>
 
 const FoodDetail = () => {
   const { id } = useParams();
+  const { hash } = useLocation();
   const {
-    url, imgUrl, cartItems, addToCart, removeFromCart, priceFor,
+    url, token, setShowLogin, imgUrl, cartItems, addToCart, removeFromCart, priceFor,
     isPizza, hasHalfFull, wishlist, toggleWish, reviewSummary, refreshReviews,
   } = useContext(StoreContext);
   const [food, setFood] = useState(null);
@@ -44,6 +45,32 @@ const FoodDetail = () => {
       .finally(() => setLoading(false));
     window.scrollTo(0, 0);
   }, [id, url]);
+
+  useEffect(() => {
+    if (!loading && hash === "#reviews") document.getElementById("reviews")?.scrollIntoView();
+  }, [hash, loading]);
+
+  const reloadReviews = async () => {
+    refreshReviews();
+    try {
+      const { data } = await axios.get(`${url}/api/review/${id}`);
+      if (data.success) setReviews(data.data);
+    } catch { toast.error("Could not refresh reviews."); }
+  };
+
+  const report = async (reviewId) => {
+    if (!token) {
+      setShowLogin(true);
+      return;
+    }
+    try {
+      const { data } = await axios.post(`${url}/api/review/${reviewId}/report`, {}, { headers: { token } });
+      if (!data.success) throw new Error();
+      toast.success("Review sent to the restaurant for moderation.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not report review.");
+    }
+  };
 
   if (loading) return <div className="fd-loading"><div className="fd-spinner" /><p>Dish tayaar ho raha hai…</p></div>;
   if (!food) return (
@@ -136,10 +163,10 @@ const FoodDetail = () => {
         </div>
       </div>
 
-      <section className="fd-reviews-section">
+      <section className="fd-reviews-section" id="reviews">
         <div className="fd-reviews-head">
           <h2>💬 Reviews</h2>
-          <ReviewBox foodId={String(food._id)} onRated={refreshReviews} />
+          <ReviewBox foodId={String(food._id)} onRated={reloadReviews} />
         </div>
         {reviews.length === 0 ? (
           <p className="fd-no-reviews">Abhi koi review nahi hai — pehle customer ban kar rate karein! ⭐</p>
@@ -149,7 +176,11 @@ const FoodDetail = () => {
               <div className="fd-review" key={r._id}>
                 <div className="fd-review-top"><b>{r.userName}</b><span>★ {r.rating}/5</span></div>
                 {r.comment && <p>{r.comment}</p>}
-                <small>{new Date(r.createdAt).toLocaleDateString("en-IN")}</small>
+                {r.hasPhoto && <img className="customer-review-photo" src={`${url}/api/review/${r._id}/photo`} alt="Dish shared by customer" loading="lazy" />}
+                <div className="fd-review-top">
+                  <small>{new Date(r.createdAt).toLocaleDateString("en-IN")}</small>
+                  <button className="review-report" type="button" onClick={() => report(r._id)}>Report review</button>
+                </div>
               </div>
             ))}
           </div>
