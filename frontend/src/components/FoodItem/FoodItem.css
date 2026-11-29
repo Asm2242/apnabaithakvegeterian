@@ -238,3 +238,33 @@ html[data-theme="dark"] .food-card-price b { color: var(--marigold); }
 html[data-theme="dark"] .food-card-stepper { background: linear-gradient(135deg, #2e2015, #3a2a1a); }
 html[data-theme="dark"] .food-card-stepper b { color: var(--marigold); }
 html[data-theme="dark"] .food-item { background: #241811; color: var(--text); }
+
+/* Keep the menu and homepage cards on the same visual system. */
+.food-card {
+  background: var(--cream);
+  border-color: var(--line);
+  box-shadow: var(--card-shadow);
+}
+
+.food-card:not(.is-sold-out):hover {
+  transform: translateY(-4px);
+  border-color: var(--marigold-deep);
+  box-shadow: var(--card-shadow-lg);
+}
+
+.food-card:not(.is-sold-out):hover .food-card-img {
+  transform: scale(1.045);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .food-card, .food-card * {
+    animation: none;
+    transition: none;
+  }
+
+  .food-card:not(.is-sold-out):hover,
+  .food-card:not(.is-sold-out):hover .food-card-img,
+  .food-card-wish:hover {
+    transform: none;
+  }
+}

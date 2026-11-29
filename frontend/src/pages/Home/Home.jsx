@@ -30,14 +30,25 @@ const Home = () => {
         <span>First order? Get <b>₹50 OFF</b> above ₹149 • Free delivery above ₹399 • Open 7:30 AM – 10 PM</span>
       </div>
 
+      <section className="home-section">
+        <div className="home-section-head">
+          <h2>Explore by category</h2>
+          <Link to="/menu">Browse all</Link>
+        </div>
+        <div className="home-cats">
+          {menu_list.map((c) => (
+            <Link key={c.menu_name} to={`/menu?category=${encodeURIComponent(c.menu_name)}`} className="home-cat">
+              <img src={c.menu_image} alt="" loading="lazy" />
+              <span>{c.menu_name}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section className="home-section" id="popular">
         <div className="home-section-head">
-          <h2>🔥 Popular Picks</h2>
-          <Link to="/menu">Full menu →</Link>
-        </div>
-        <div className="popular-tag-row">
-          <span className="popular-pill">⭐ Customer Favourites</span>
-          <span className="popular-pill">🍽️ Pure Veg</span>
+          <h2>Popular picks</h2>
+          <Link to="/menu">Full menu</Link>
         </div>
         <div className="home-grid">
           {popular.map((item) => (
@@ -57,8 +68,8 @@ const Home = () => {
 
       <section className="home-section">
         <div className="home-section-head">
-          <h2>⭐ Bestsellers</h2>
-          <Link to="/menu">Full menu →</Link>
+          <h2>Bestsellers</h2>
+          <Link to="/menu">Full menu</Link>
         </div>
         <div className="home-grid">
           {best.map((item) => (
@@ -78,8 +89,8 @@ const Home = () => {
       {topRated.length > 0 && (
         <section className="home-section">
           <div className="home-section-head">
-            <h2>🏆 Top Rated by You</h2>
-            <Link to="/menu?sort=rating">See all →</Link>
+            <h2>Top rated by you</h2>
+            <Link to="/menu?sort=rating">See all</Link>
           </div>
           <div className="home-grid">
             {topRated.map((item) => (
@@ -99,8 +110,8 @@ const Home = () => {
 
       <section className="home-section">
         <div className="home-section-head">
-          <h2>🍱 Value Combos</h2>
-          <Link to="/menu?category=Combo">All combos →</Link>
+          <h2>Value combos</h2>
+          <Link to="/menu?category=Combo">All combos</Link>
         </div>
         <div className="home-grid">
           {combos.map((item) => (
@@ -142,17 +153,14 @@ const Home = () => {
             </div>
           </div>
           <div className="about-image">
-            <div className="about-image-card">
-              <span className="about-emoji">🍽️</span>
-              <p>Taste the Tradition<br />Feel the Comfort</p>
-            </div>
+            <img src="/eldeco-city.jpg" alt="Eldeco City, Lucknow" loading="lazy" />
           </div>
         </div>
       </section>
 
       <section className="home-section testimonials-section">
         <div className="home-section-head">
-          <h2>💬 What Customers Say</h2>
+          <h2>What customers say</h2>
         </div>
         <div className="testimonials-grid">
           {TESTIMONIALS.map((t, i) => (
@@ -168,20 +176,6 @@ const Home = () => {
         </div>
       </section>
 
-      <section className="home-section">
-        <div className="home-section-head">
-          <h2>🍽️ Categories</h2>
-          <Link to="/menu">Browse all →</Link>
-        </div>
-        <div className="home-cats">
-          {menu_list.map((c) => (
-            <Link key={c.menu_name} to={`/menu?category=${encodeURIComponent(c.menu_name)}`} className="home-cat">
-              <img src={c.menu_image} alt={c.menu_name} />
-              <span>{c.menu_name}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
     </>
   );
 };

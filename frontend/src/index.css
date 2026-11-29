@@ -187,3 +187,7 @@ html { -webkit-tap-highlight-color: transparent; }
     width: 90%;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto; }
+}
