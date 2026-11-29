@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { assets } from "../../assets/assets";
 import "./About.css";
 
 const VALUES = [
@@ -35,10 +34,10 @@ const About = () => (
     </section>
 
     <section className="about-section-card story-section">
-      <div className="story-image">
-        <img src={assets.baithakLogo} alt="Apna Baithak logo" />
-        <div className="story-image-cap">Taste the Tradition • Feel the Comfort</div>
-      </div>
+      <figure className="story-image">
+        <img src="/apna-baithak-storefront.webp" alt="Apna Baithak restaurant entrance in Eldeco City, Lucknow" width="1100" height="825" loading="lazy" />
+        <figcaption><a href="https://share.google/dcVWOT25kPzUB9n1z">Photo from Google Maps</a></figcaption>
+      </figure>
       <div className="story-text">
         <span className="about-kicker">OUR STORY</span>
         <h2>Food that feels like home</h2>

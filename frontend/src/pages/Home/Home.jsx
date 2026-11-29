@@ -164,9 +164,10 @@ const Home = () => {
               <div><small>Crafted with ❤️ by</small><b>ASM</b></div>
             </div>
           </div>
-          <div className="about-image">
-            <img src="/eldeco-city.jpg" alt="Eldeco City, Lucknow" loading="lazy" />
-          </div>
+          <figure className="about-image">
+            <img src="/apna-baithak-storefront.webp" alt="Apna Baithak restaurant entrance in Eldeco City, Lucknow" width="1100" height="825" loading="lazy" />
+            <figcaption><a href="https://share.google/dcVWOT25kPzUB9n1z">Photo from Google Maps</a></figcaption>
+          </figure>
         </div>
       </section>
 
