@@ -4,7 +4,7 @@ import { StoreContext } from "../../Context/StoreContext";
 import "./FoodItem.css";
 import PropTypes from "prop-types";
 
-const FoodItem = ({ image, name, price, desc, id, food, index }) => {
+const FoodItem = ({ image, name, price, desc, id, food }) => {
   const {
     cartItems,
     addToCart,
@@ -33,7 +33,6 @@ const FoodItem = ({ image, name, price, desc, id, food, index }) => {
   return (
     <article
       className={`food-item food-card ${soldOut ? "is-sold-out" : ""}`}
-      style={{ animationDelay: `${Math.min(index || 0, 6) * 45}ms` }}
     >
       <div className="food-card-media">
         <img
@@ -121,7 +120,6 @@ FoodItem.propTypes = {
   desc: PropTypes.string.isRequired,
   id: PropTypes.string.isRequired,
   food: PropTypes.object,
-  index: PropTypes.number,
 };
 
 export default FoodItem;

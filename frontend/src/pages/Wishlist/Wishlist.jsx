@@ -26,7 +26,7 @@ const Wishlist = () => {
         </div>
       ) : (
         <div className="menu-grid">
-          {items.map((item, i) => (
+          {items.map((item) => (
             <FoodItem
               key={item._id}
               image={item.image}
@@ -35,7 +35,6 @@ const Wishlist = () => {
               price={item.price}
               id={item._id}
               food={item}
-              index={i}
             />
           ))}
         </div>

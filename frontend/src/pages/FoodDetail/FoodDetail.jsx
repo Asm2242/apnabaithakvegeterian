@@ -191,7 +191,7 @@ const FoodDetail = () => {
         <section className="fd-related">
           <h2>🍽️ More from {food.category}</h2>
           <div className="fd-related-grid">
-            {related.map((item, i) => (
+            {related.map((item) => (
               <FoodItem
                 key={item._id}
                 food={item}
@@ -200,7 +200,6 @@ const FoodDetail = () => {
                 name={item.name}
                 desc={item.description}
                 price={item.price}
-                index={i}
               />
             ))}
           </div>

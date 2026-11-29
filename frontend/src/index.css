@@ -27,7 +27,6 @@
   padding: 0;
   box-sizing: border-box;
   font-family: 'Outfit', sans-serif;
-  scroll-behavior: smooth;
 }
 
 body {
@@ -125,7 +124,7 @@ h1, h2, h3 {
   letter-spacing: 0.2px;
 }
 
-body { background-attachment: fixed; }
+html { scroll-behavior: smooth; }
 
 @keyframes sectionIn {
   from { opacity: 0; transform: translateY(24px); }
@@ -189,5 +188,5 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { scroll-behavior: auto; }
+  html { scroll-behavior: auto; }
 }
