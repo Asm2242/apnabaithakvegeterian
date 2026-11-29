@@ -135,6 +135,7 @@ function Orders({ token }) {
   const [orders, setOrders] = useState([]);
   const [riders, setRiders] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [paymentFilter, setPaymentFilter] = useState("all");
   const [stats, setStats] = useState({});
   const [query, setQuery] = useState("");
   const [loadError, setLoadError] = useState(false);
@@ -177,11 +178,18 @@ function Orders({ token }) {
       setSavingOrder(null);
     }
   };
-  const activeOrders = orders.filter((o) => !["DELIVERED", "CANCELLED"].includes(o.status));
+  const activeOrders = orders.filter((o) => ["PAID", "COD"].includes(o.paymentStatus) && !["DELIVERED", "CANCELLED"].includes(o.status));
   const normalizedQuery = query.trim().toLowerCase();
   const shown = orders.filter((o) => (filter === "all" || o.status === filter) &&
+    (paymentFilter === "all" || o.paymentStatus === paymentFilter) &&
     [o._id, o.customerName, o.phone].some((value) => String(value || "").toLowerCase().includes(normalizedQuery)));
   const ridersById = new Map(riders.map((rider) => [rider._id, rider]));
+  const copyOrderId = async (orderId) => {
+    try {
+      await navigator.clipboard.writeText(orderId);
+      toast.success("Order ID copied");
+    } catch { toast.error("Could not copy order ID. You can find it in the CSV export."); }
+  };
   const exportCsv = () => {
     const rows = [
       ["Order ID", "Date", "Customer", "Phone", "Amount", "Payment", "Status", "Items"],
@@ -229,6 +237,14 @@ function Orders({ token }) {
         {["all", ...FLOW].map((s) => (
           <button key={s} className={filter === s ? "active" : ""} onClick={() => setFilter(s)}>{s}</button>
         ))}
+        <select aria-label="Filter by payment status" value={paymentFilter} onChange={(event) => setPaymentFilter(event.target.value)}>
+          <option value="all">All payment statuses</option>
+          <option value="PAID">Paid online</option>
+          <option value="COD">Cash on delivery</option>
+          <option value="PENDING">Payment pending</option>
+          <option value="FAILED">Payment failed</option>
+          <option value="REFUNDED">Refunded</option>
+        </select>
         <button className="export-btn" onClick={exportCsv} disabled={!shown.length} title="Download filtered orders as CSV">
           ⬇️ Export CSV
         </button>
@@ -236,6 +252,7 @@ function Orders({ token }) {
       {shown.map((o) => {
         const rider = ridersById.get(o.riderId);
         const closed = ["DELIVERED", "CANCELLED"].includes(o.status);
+        const readyToFulfil = ["PAID", "COD"].includes(o.paymentStatus);
         return (
         <div key={o._id} className="card order-card">
           <div className="order-head">
@@ -246,7 +263,7 @@ function Orders({ token }) {
               {o.cashCollected ? " • 💰 collected" : ""}
             </span>
             <span>{o.mode}</span>
-            <span className="dispatch-id">#{o._id.slice(-6).toUpperCase()}</span>
+            <button type="button" className="dispatch-copy-id" onClick={() => copyOrderId(o._id)} title="Copy full order ID" aria-label={`Copy order ID ending in ${o._id.slice(-6)}`}>#{o._id.slice(-6).toUpperCase()}</button>
           </div>
           <p>{o.customerName} • {o.phone}</p>
           <ul>{(o.items || []).map((it, i) => (
@@ -260,11 +277,11 @@ function Orders({ token }) {
               value={o.status}
               onChange={(e) => setStatus(o._id, e.target.value, o.riderId || undefined)}
             >
-              {FLOW.map((s) => <option key={s} value={s}>{s}</option>)}
+              {FLOW.map((s) => <option key={s} value={s} disabled={!readyToFulfil && s !== o.status && s !== "CANCELLED"}>{s}</option>)}
             </select>
             <select
               aria-label="Assigned rider"
-              disabled={closed || Boolean(savingOrder)}
+              disabled={closed || !readyToFulfil || o.mode === "takeaway" || Boolean(savingOrder)}
               value={o.riderId || ""}
               onChange={(e) => setStatus(o._id, o.status, e.target.value || undefined)}
             >

@@ -750,7 +750,15 @@ body[data-theme="dark"] .login-card {
 .dispatch-panel h2 { margin: 0 0 6px; }
 .dispatch-panel p { margin: 0; }
 .dispatch-panel input { width: min(100%, 320px); }
-.dispatch-id { font-variant-numeric: tabular-nums; }
+.dispatch-copy-id {
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
 .dispatch-signal {
   display: flex;
   flex-wrap: wrap;
