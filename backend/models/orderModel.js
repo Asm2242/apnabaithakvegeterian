@@ -11,6 +11,8 @@ const orderSchema = new mongoose.Schema({
     couponCode: { type: String, default: "" },
     deliveryCharge: { type: Number, default: 0 },
     address: { type: Object, required: true },
+    lat: { type: Number, default: null },
+    lng: { type: Number, default: null },
     landmark: { type: String, default: "" },
     notes: { type: String, default: "" },
     mode: { type: String, enum: ["delivery", "takeaway"], default: "delivery" },

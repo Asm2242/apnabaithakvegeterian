@@ -90,11 +90,13 @@ const placeOrder = async (req, res) => {
     }
     const deliveryCharge = mode === "takeaway" || subtotal >= FREE_DELIVERY_AT ? 0 : DELIVERY_FEE;
     // customer dropped pin (validated ranges) — rider navigates here
-    const pinLat = Number(lat);
-    const pinLng = Number(lng);
+    const pinLat = lat;
+    const pinLng = lng;
     const hasPin =
       Number.isFinite(pinLat) && Number.isFinite(pinLng) &&
       pinLat >= -90 && pinLat <= 90 && pinLng >= -180 && pinLng <= 180;
+    const contactName = String(addr.name || user.name || "").trim().slice(0, 150);
+    const contactPhone = isIndianMobile(addr.phone) ? addr.phone : (user.phone || "");
     // coupon / first-order offer (server-side, never trust frontend)
     const { discount, error: couponError } = await couponDiscount(couponCode, subtotal, userId);
     if (couponCode && couponError) {
@@ -105,8 +107,8 @@ const placeOrder = async (req, res) => {
     if (paymentMethod === "cod") {
       const order = await new orderModel({
         userId,
-        customerName: user.name,
-        phone: user.phone || "",
+        customerName: contactName,
+        phone: contactPhone,
         items: lines,
         amount,
         subtotal,
@@ -120,7 +122,7 @@ const placeOrder = async (req, res) => {
         status: "PLACED",
         paymentMethod: "cod",
         paymentStatus: "COD",
-        ...(hasPin ? { lat: pinLat, lng: pinLng } : {}),
+        ...(hasPin && mode !== "takeaway" ? { lat: pinLat, lng: pinLng } : {}),
         otpVerified: true
       }).save();
       await userModel.findByIdAndUpdate(userId, { cartData: {} });
@@ -132,8 +134,8 @@ const placeOrder = async (req, res) => {
     // online: save pending order + Razorpay order
     const order = await new orderModel({
       userId,
-      customerName: user.name,
-      phone: user.phone || "",
+      customerName: contactName,
+      phone: contactPhone,
       items: lines,
       amount,
       subtotal,
@@ -147,7 +149,7 @@ const placeOrder = async (req, res) => {
       status: "PLACED",
       paymentMethod: "online",
       paymentStatus: "PENDING",
-      ...(hasPin ? { lat: pinLat, lng: pinLng } : {}),
+      ...(hasPin && mode !== "takeaway" ? { lat: pinLat, lng: pinLng } : {}),
       otpVerified: true
     }).save();
     await userModel.findByIdAndUpdate(userId, { cartData: {} });
@@ -323,4 +325,30 @@ const trackOrder = async (req, res) => {
   }
 };
 
-export { listOrders, placeOrder, updateStatus, userOrders, verifyOrder, markFailed, trackOrder, getConfig };
+// Customers can supply a missing pin for their own open delivery.
+const setMissingDeliveryPin = async (req, res) => {
+  try {
+    const { lat, lng, userId } = req.body;
+    if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) {
+      return res.status(400).json({ success: false, message: "Select a valid delivery pin." });
+    }
+    const order = await orderModel.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        userId,
+        mode: { $ne: "takeaway" },
+        status: { $in: ["PLACED", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"] },
+        paymentStatus: { $nin: ["FAILED", "REFUNDED"] },
+        $or: [{ lat: null }, { lng: null }],
+      },
+      { $set: { lat, lng } },
+      { new: true }
+    );
+    if (!order) return res.status(409).json({ success: false, message: "This order cannot accept a new pin." });
+    res.json({ success: true, data: { lat: order.lat, lng: order.lng } });
+  } catch {
+    res.status(400).json({ success: false, message: "Could not save the delivery pin." });
+  }
+};
+
+export { listOrders, placeOrder, updateStatus, userOrders, verifyOrder, markFailed, trackOrder, setMissingDeliveryPin, getConfig };

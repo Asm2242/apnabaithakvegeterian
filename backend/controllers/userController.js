@@ -82,13 +82,16 @@ export {loginUser, registerUser}
 // saved delivery address — GET returns, POST saves (autofill next order)
 const getAddress = async (req, res) => {
     try {
-        const user = await userModel.findById(req.body.userId).select("savedAddress addresses");
+        const user = await userModel.findById(req.body.userId).select("savedAddress addresses checkoutContact name email phone");
         // migrate old single address into list once
         let list = user?.addresses || [];
         if (list.length === 0 && user?.savedAddress?.street) {
             list = [{ ...user.savedAddress.toObject(), label: "Home", lastUsedAt: new Date() }];
         }
-        res.json({ success: true, address: user?.savedAddress || {}, addresses: list });
+        const contact = user?.checkoutContact?.fullName
+            ? user.checkoutContact
+            : { fullName: user?.name, email: user?.email, phone: user?.phone };
+        res.json({ success: true, address: user?.savedAddress || {}, addresses: list, contact });
     } catch (error) {
         console.log(error);
         res.json({ success: false, message: "Error" });
@@ -97,17 +100,31 @@ const getAddress = async (req, res) => {
 
 const saveAddress = async (req, res) => {
     try {
-        const { street, city, state, zipcode, country, landmark } = req.body;
-        await userModel.findByIdAndUpdate(req.body.userId, {
-            savedAddress: {
+        const { street, city, state, zipcode, country, landmark, flat, lat, lng, contact, mode } = req.body;
+        const update = {};
+        if (mode !== "takeaway") {
+            const hasPin = Number.isFinite(lat) && Math.abs(lat) <= 90 && Number.isFinite(lng) && Math.abs(lng) <= 180;
+            update.savedAddress = {
                 street: String(street || "").slice(0, 500),
+                flat: String(flat || "").slice(0, 200),
                 city: String(city || "Lucknow").slice(0, 100),
                 state: String(state || "Uttar Pradesh").slice(0, 100),
                 zipcode: String(zipcode || "").slice(0, 20),
                 country: String(country || "India").slice(0, 100),
-                landmark: String(landmark || "").slice(0, 200)
-            }
-        });
+                landmark: String(landmark || "").slice(0, 200),
+                lat: hasPin ? lat : null,
+                lng: hasPin ? lng : null
+            };
+        }
+        if (contact && typeof contact === "object") {
+            update.checkoutContact = {
+                fullName: String(contact.fullName || "").trim().slice(0, 150),
+                email: String(contact.email || "").trim().slice(0, 254),
+                phone: String(contact.phone || "").trim().slice(0, 20),
+                altPhone: String(contact.altPhone || "").trim().slice(0, 20)
+            };
+        }
+        if (Object.keys(update).length) await userModel.findByIdAndUpdate(req.body.userId, { $set: update });
         res.json({ success: true });
     } catch (error) {
         console.log(error);

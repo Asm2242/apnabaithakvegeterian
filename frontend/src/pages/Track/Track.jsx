@@ -3,6 +3,8 @@ import { useContext, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
+import LocationPicker from "../../components/LocationPicker/LocationPicker";
+import "../../components/LocationPicker/LocationPicker.css";
 import LiveMap from "../../components/LiveMap/LiveMap";
 import "./Track.css";
 
@@ -28,6 +30,9 @@ const Track = () => {
   const [reqText, setReqText] = useState("");
   const [myReqs, setMyReqs] = useState([]);
   const [sending, setSending] = useState(false);
+  const [pinEditor, setPinEditor] = useState(false);
+  const [newPin, setNewPin] = useState(null);
+  const [savingPin, setSavingPin] = useState(false);
 
   const load = async (signal) => {
     try {
@@ -57,6 +62,8 @@ const Track = () => {
       return;
     }
     setData(null);
+    setPinEditor(false);
+    setNewPin(null);
     setErr("");
     const controller = new AbortController();
     load(controller.signal);
@@ -91,6 +98,22 @@ const Track = () => {
     setSending(false);
   };
 
+  const savePin = async () => {
+    if (!newPin || savingPin) return;
+    setSavingPin(true);
+    try {
+      const res = await axios.patch(url + "/api/order/track/" + id + "/pin", newPin, { headers: { token }, timeout: 8000 });
+      if (!res.data.success) throw new Error(res.data.message);
+      setData((previous) => previous?.order._id === id ? { ...previous, order: { ...previous.order, ...res.data.data } } : previous);
+      setPinEditor(false);
+      toast.success("Delivery pin shared with your rider.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not save the pin. Please try again.");
+    } finally {
+      setSavingPin(false);
+    }
+  };
+
   if (!data || String(data.order._id) !== id) return <div className="track"><p role="status">{err || "Loading live status…"}</p></div>;
 
   const { order, rider } = data;
@@ -102,6 +125,7 @@ const Track = () => {
   const gpsTime = rider?.updatedAt ? new Date(rider.updatedAt).getTime() : null;
   const gpsAge = Number.isFinite(gpsTime) ? Math.max(0, Math.floor((Date.now() - gpsTime) / 1000)) : null;
   const hasFix = Number.isFinite(rider?.lat) && Number.isFinite(rider?.lng) && gpsAge != null;
+  const deliveryPin = Number.isFinite(order.lat) && Number.isFinite(order.lng) ? { lat: order.lat, lng: order.lng } : null;
   const gpsIsLive = inTransit && hasFix && gpsAge <= 120 && !err;
 
   return (
@@ -126,8 +150,20 @@ const Track = () => {
         <LiveMap
           rider={gpsIsLive ? rider : null}
           riderLabel={inTransit && !gpsIsLive ? "Waiting for a fresh rider location." : null}
-          customer={Number.isFinite(order.lat) && Number.isFinite(order.lng) ? { lat: order.lat, lng: order.lng } : null}
+          customer={deliveryPin}
         />
+      )}
+
+      {!closed && order.mode !== "takeaway" && !deliveryPin && (
+        <section className="help-box">
+          <h3>Add your delivery pin</h3>
+          <p>Mark the location of the address on this order so your rider can navigate to it.</p>
+          <div className="help-btns">
+            <button type="button" disabled={savingPin} onClick={() => setPinEditor((open) => !open)}>{pinEditor ? "Close map picker" : "Choose delivery pin"}</button>
+            {pinEditor && <button type="button" disabled={!newPin || savingPin} onClick={savePin}>{savingPin ? "Saving…" : "Save and share pin"}</button>}
+          </div>
+          {pinEditor && <LocationPicker value={newPin ? [newPin.lat, newPin.lng] : null} onChange={setNewPin} />}
+        </section>
       )}
 
       {rider && !closed && (

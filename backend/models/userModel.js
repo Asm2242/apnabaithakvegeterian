@@ -11,7 +11,16 @@ const userSchema = new mongoose.Schema({
     phoneVerified: { type: Boolean, default: false },
     active: { type: Boolean, default: true },
     // saved delivery addresses: address1, address2... (last used first)
+    checkoutContact: {
+        fullName: { type: String, default: "" },
+        email: { type: String, default: "" },
+        phone: { type: String, default: "" },
+        altPhone: { type: String, default: "" }
+    },
     savedAddress: {
+        flat: { type: String, default: "" },
+        lat: { type: Number, default: null },
+        lng: { type: Number, default: null },
         street: { type: String, default: "" },
         city: { type: String, default: "Lucknow" },
         state: { type: String, default: "Uttar Pradesh" },

@@ -7,6 +7,16 @@ import LocationPicker from "../../components/LocationPicker/LocationPicker";
 import "../../components/LocationPicker/LocationPicker.css";
 import "./PlaceOrder.css";
 
+const addressFields = (address) => ({
+  flat: address?.flat || "",
+  street: address?.street || "",
+  city: address?.city || "Lucknow",
+  state: address?.state || "Uttar Pradesh",
+  zipcode: address?.zipcode || "226013",
+  country: address?.country || "India",
+  landmark: address?.landmark || "",
+});
+
 // Checkout stepper: 1 Pin -> 2 Details popup -> 3 Payment -> animation -> track
 const PlaceOrder = () => {
   const [data, setData] = useState({
@@ -29,6 +39,10 @@ const PlaceOrder = () => {
   const [placing, setPlacing] = useState(false);
   const [pin, setPin] = useState(null);
   const [saved, setSaved] = useState([]);
+  const [loadingDetails, setLoadingDetails] = useState(true);
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [confirmedAddress, setConfirmedAddress] = useState(null);
+  const [editingPin, setEditingPin] = useState(false);
   const [onlineOn, setOnlineOn] = useState(true);
   const [rzpKey, setRzpKey] = useState(import.meta.env.VITE_RAZORPAY_KEY_ID || "");
 
@@ -59,16 +73,38 @@ const PlaceOrder = () => {
       navigate("/cart");
       return;
     }
-    axios
-      .get(url + "/api/user/addresses", { headers: { token } })
-      .then((res) => {
-        if (res.data.success) setSaved(res.data.data || []);
-      })
-      .catch(() => {});
-    try {
-      const gp = JSON.parse(localStorage.getItem("ab_pin") || "null");
-      if (gp) setPin(gp);
-    } catch { /* ignore */ }
+    const controller = new AbortController();
+    const config = { headers: { token }, signal: controller.signal, timeout: 8000 };
+    setLoadingDetails(true);
+    setConfirmedAddress(null);
+    Promise.allSettled([
+      axios.get(url + "/api/user/address", config),
+      axios.get(url + "/api/user/addresses", config),
+    ]).then(([profile, addressBook]) => {
+      if (controller.signal.aborted) return;
+      const result = profile.status === "fulfilled" ? profile.value.data : {};
+      const addresses = addressBook.status === "fulfilled" ? addressBook.value.data.data || [] : [];
+      const contact = result.contact || {};
+      const address = result.address?.street ? result.address : addresses[0];
+      const savedPin = [address, ...addresses.filter((entry) => entry.street === address?.street && entry.zipcode === address?.zipcode)]
+        .find((entry) => Number.isFinite(entry?.lat) && Number.isFinite(entry?.lng));
+      setSaved(addresses);
+      setData((previous) => ({
+        ...previous,
+        fullName: contact.fullName || "",
+        email: contact.email || "",
+        phone: contact.phone || phone || "",
+        altPhone: contact.altPhone || "",
+        notes: "",
+        ...addressFields(address),
+      }));
+      setPin(savedPin ? { lat: savedPin.lat, lng: savedPin.lng } : null);
+      setConfirmedAddress(address?.street && savedPin && contact.fullName && (contact.phone || phone) ? address : null);
+      setEditingPin(!savedPin);
+      setStep("pin");
+      setLoadingDetails(false);
+    });
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
   // admin ka online payment switch + razorpay key (backend is source of truth)
@@ -94,27 +130,18 @@ const PlaceOrder = () => {
       toast.error("Drop a pin on the map or use your current location");
       return;
     }
-    if (pin) localStorage.setItem("ab_pin", JSON.stringify(pin));
+    setEditingPin(false);
     setStep("details");
     window.scrollTo(0, 0);
   };
 
-  const pickSaved = (a) => {
-    setData((d) => ({
-      ...d,
-      street: a.street || d.street,
-      city: a.city || d.city,
-      state: a.state || d.state,
-      zipcode: a.zipcode || d.zipcode,
-      country: a.country || d.country,
-      landmark: a.landmark || d.landmark,
-    }));
-    if (a.lat != null) {
-      setPin({ lat: a.lat, lng: a.lng });
-      localStorage.setItem("ab_pin", JSON.stringify({ lat: a.lat, lng: a.lng }));
-    }
-    axios.post(url + `/api/user/addresses/use/${a._id}`, {}, { headers: { token } }).catch(() => {});
-    toast.success(`Address set: ${a.label || a.street}`);
+  const pickSaved = (address) => {
+    const hasPin = Number.isFinite(address.lat) && Number.isFinite(address.lng);
+    setData((previous) => ({ ...previous, ...addressFields(address) }));
+    setConfirmedAddress(null);
+    setPin(hasPin ? { lat: address.lat, lng: address.lng } : null);
+    setEditingPin(!hasPin);
+    if (!hasPin) setStep("pin");
   };
 
   // ---- step 2: details ----
@@ -130,65 +157,47 @@ const PlaceOrder = () => {
   };
 
   const saveDetails = async (e) => {
-    e.preventDefault();
-    if (!data.fullName.trim()) {
-      toast.error("Please enter your name");
-      return;
-    }
+    e?.preventDefault();
+    if (savingDetails) return;
     const mobile = cleanMobile(data.phone || phone);
-    if (!/^[6-9]\d{9}$/.test(mobile)) {
-      toast.error("Please enter a valid 10-digit mobile number");
+    if (!data.fullName.trim() || !/^[6-9]\d{9}$/.test(mobile)) {
+      toast.error("Enter your name and a valid 10-digit mobile number");
+      setStep("details");
       return;
     }
     if (data.altPhone && !/^[6-9]\d{9}$/.test(cleanMobile(data.altPhone))) {
-      toast.error("Alternate number is invalid (optional — leave it blank or enter a valid number)");
+      toast.error("Enter a valid alternate number or leave it blank");
+      setStep("details");
       return;
     }
     if (mode === "delivery") {
-      if (!data.street.trim()) {
-        toast.error("Please enter your street / house");
+      if (!Number.isFinite(pin?.lat) || !Number.isFinite(pin?.lng)) {
+        toast.error("Select your delivery pin");
+        setStep("pin");
         return;
       }
-      // save to address book (silent)
-      axios
-        .post(
-          url + "/api/user/addresses",
-          {
-            label: "",
-            flat: data.flat,
-            street: [data.flat, data.street].filter(Boolean).join(", "),
-            city: data.city,
-            state: data.state,
-            zipcode: data.zipcode,
-            country: data.country,
-            landmark: data.landmark,
-            lat: pin?.lat ?? null,
-            lng: pin?.lng ?? null,
-          },
-          { headers: { token } }
-        )
-        .catch(() => {});
+      if (!data.street.trim() || !data.city.trim() || !/^\d{6}$/.test(data.zipcode.trim())) {
+        toast.error("Enter your street, city and six-digit pincode");
+        setStep("details");
+        return;
+      }
+    }
+    setSavingDetails(true);
+    try {
+      const response = await axios.post(url + "/api/user/address", {
+        mode,
+        ...addressFields(data),
+        ...(mode === "delivery" ? pin : {}),
+        contact: { fullName: data.fullName, phone: mobile, email: data.email, altPhone: cleanMobile(data.altPhone) },
+      }, { headers: { token }, timeout: 8000 });
+      if (!response.data.success) throw new Error("Could not save details");
+    } catch {
+      toast.warn("Could not save these details for your next checkout. You can still place this order.");
+    } finally {
+      setSavingDetails(false);
     }
     setStep("payment");
     window.scrollTo(0, 0);
-  };
-
-  // ---- step 3: payment ----
-  const saveAddrLegacy = () => {
-    axios
-      .post(
-        url + "/api/user/address",
-        {
-          street: [data.flat, data.street].filter(Boolean).join(", "),
-          city: data.city,
-          state: data.state,
-          zipcode: data.zipcode,
-          country: data.country,
-          landmark: data.landmark,
-        },
-        { headers: { token } }
-      )
-      .catch(() => {});
   };
 
   const placeOrder = async (e) => {
@@ -200,6 +209,7 @@ const PlaceOrder = () => {
         address: {
           name: data.fullName,
           email: data.email,
+          phone: cleanMobile(data.phone || phone),
           flat: data.flat,
           street: [data.flat, data.street].filter(Boolean).join(", "),
           city: data.city,
@@ -216,7 +226,7 @@ const PlaceOrder = () => {
         paymentMethod: payment,
         otpVerified: true,
         couponCode: coupon?.code || "",
-        ...(pin ? { lat: pin.lat, lng: pin.lng } : {}),
+        ...(mode === "delivery" && pin ? { lat: pin.lat, lng: pin.lng } : {}),
       };
 
       const response = await axios.post(url + "/api/order/place", orderData, {
@@ -230,7 +240,6 @@ const PlaceOrder = () => {
       }
 
       if (response.data.cod) {
-        saveAddrLegacy();
         applyCoupon(null);
         toast.success("Order placed! Pay cash on delivery");
         navigate("/success/" + response.data.orderId + "?cod=1");
@@ -265,7 +274,6 @@ const PlaceOrder = () => {
             { headers: { token } }
           );
           if (verifyRes.data.success) {
-            saveAddrLegacy();
             applyCoupon(null);
             toast.success("Payment successful");
             navigate("/success/" + orderId);
@@ -303,6 +311,8 @@ const PlaceOrder = () => {
   const delivery = subtotal === 0 || mode === "takeaway" || subtotal - discount >= 399 ? 0 : 39;
   const grand = Math.max(0, subtotal - discount) + delivery;
 
+  if (token && loadingDetails) return <p role="status">Loading saved checkout details…</p>;
+
   return (
     <div className="checkout-steps">
       <div className="mode-toggle">
@@ -311,6 +321,7 @@ const PlaceOrder = () => {
             key={m}
             type="button"
             className={mode === m ? "active" : ""}
+            disabled={savingDetails || placing}
             onClick={() => {
               setMode(m);
               if (m === "takeaway") setStep("details");
@@ -334,7 +345,17 @@ const PlaceOrder = () => {
       </div>
 
       {step === "pin" && mode === "delivery" && (
-        pin ? (
+        confirmedAddress && pin && !editingPin ? (
+          <div className="step-card loc-confirm-card">
+            <h2>Confirm delivery details</h2>
+            <p><b>{data.fullName}</b> · {data.phone}</p>
+            <p>{[data.flat, data.street, data.city, data.zipcode].filter(Boolean).join(", ")}</p>
+            <p className="muted">Delivery pin saved with this address</p>
+            <button type="button" className="place-order-submit" onClick={() => saveDetails()} disabled={savingDetails}>Confirm &amp; continue to payment</button>
+            <button type="button" className="back-btn" disabled={savingDetails} onClick={() => { setConfirmedAddress(null); setStep("details"); }}>Edit address or contact</button>
+            <button type="button" className="back-btn" disabled={savingDetails} onClick={() => setEditingPin(true)}>Edit map pin</button>
+          </div>
+        ) : pin && !editingPin ? (
           <div className="step-card loc-confirm-card">
             <h2>📍 Confirm your delivery location</h2>
             <p className="muted">We will deliver to this pinned spot.</p>
@@ -348,7 +369,7 @@ const PlaceOrder = () => {
             <button className="place-order-submit" onClick={savePin}>
               ✅ Confirm & continue →
             </button>
-            <button className="back-btn" onClick={() => setPin(null)}>
+            <button className="back-btn" onClick={() => setEditingPin(true)}>
               ✏️ Edit location
             </button>
           </div>
@@ -358,7 +379,7 @@ const PlaceOrder = () => {
             <p className="muted">The rider will come straight to this pin. Tap the map or use GPS.</p>
             <LocationPicker
               value={pin ? [pin.lat, pin.lng] : null}
-              onChange={setPin}
+              onChange={(next) => { setPin(next); setConfirmedAddress(null); }}
             />
             <button className="place-order-submit" onClick={savePin}>
               Save pin & continue →
@@ -380,9 +401,9 @@ const PlaceOrder = () => {
             </div>
           )}
           <form onSubmit={saveDetails}>
-            <input name="fullName" value={data.fullName} onChange={onChangeHandler} placeholder="Full name" required />
+            <input name="fullName" autoComplete="name" value={data.fullName} onChange={onChangeHandler} placeholder="Full name" required />
             <div className="multi-field">
-              <input name="phone" value={data.phone} onChange={onChangeHandler} placeholder="10-digit mobile" required />
+              <input name="phone" type="tel" autoComplete="tel" value={data.phone} onChange={onChangeHandler} placeholder="10-digit mobile" required />
               <input name="altPhone" value={data.altPhone} onChange={onChangeHandler} placeholder="Alt number (optional)" />
             </div>
             {mode === "delivery" && (
@@ -401,7 +422,7 @@ const PlaceOrder = () => {
               {mode === "delivery" && (
                 <button type="button" className="back-btn" onClick={() => setStep("pin")}>← Pin</button>
               )}
-              <button type="submit" className="place-order-submit">Save & continue →</button>
+              <button type="submit" className="place-order-submit" disabled={savingDetails}>{savingDetails ? "Saving…" : "Save & confirm details"}</button>
             </div>
           </form>
         </div>

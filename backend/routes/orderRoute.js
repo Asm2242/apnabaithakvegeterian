@@ -1,6 +1,6 @@
 import express from 'express';
 import authMiddleware, { adminAuth } from '../middleware/auth.js';
-import { listOrders, placeOrder,updateStatus,userOrders, verifyOrder, markFailed, trackOrder, getConfig } from '../controllers/orderController.js';
+import { listOrders, placeOrder,updateStatus,userOrders, verifyOrder, markFailed, trackOrder, setMissingDeliveryPin, getConfig } from '../controllers/orderController.js';
 import { createRequest, myRequests, listRequests, resolveRequest } from '../controllers/requestController.js';
 
 const orderRouter = express.Router();
@@ -14,6 +14,7 @@ orderRouter.post("/status",adminAuth,updateStatus);
 orderRouter.post("/verify",authMiddleware,verifyOrder);
 orderRouter.post("/failed",authMiddleware,markFailed);
 orderRouter.get("/track/:id",authMiddleware,trackOrder);
+orderRouter.patch("/track/:id/pin",authMiddleware,setMissingDeliveryPin);
 // customer requests (cancel / change / remove) + admin handling
 orderRouter.post("/request",authMiddleware,createRequest);
 orderRouter.get("/requests/:orderId",authMiddleware,myRequests);
