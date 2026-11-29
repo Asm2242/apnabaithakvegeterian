@@ -6,15 +6,15 @@ import { StoreContext } from "../../Context/StoreContext";
 import LiveMap from "../../components/LiveMap/LiveMap";
 import "./Track.css";
 
-// Live tracking: animated status + ETA + always-on map (no number chart)
+const DELIVERY_STAGES = [["PLACED", "Received"], ["CONFIRMED", "Confirmed"], ["PREPARING", "Cooking"], ["READY", "Ready"], ["OUT_FOR_DELIVERY", "On the way"], ["DELIVERED", "Delivered"]];
 const STATUS_INFO = {
-  PLACED: { emoji: "🎉", title: "Order received!", sub: "The restaurant is confirming your order…", eta: "~35 min left" },
-  CONFIRMED: { emoji: "✅", title: "Restaurant confirmed!", sub: "Sent to the kitchen…", eta: "30 minutes left" },
-  PREPARING: { emoji: "👨‍🍳", title: "Your food is being made…", sub: "Fresh off the tawa…", eta: "20 minutes left" },
-  READY: { emoji: "📦", title: "Packing your order…", sub: "Your rider is on the way…", eta: "10 minutes left" },
-  OUT_FOR_DELIVERY: { emoji: "🛵", title: "Rider is on the way!", sub: "Watch it live on the map…", eta: "Arriving soon" },
-  DELIVERED: { emoji: "🎉", title: "Delivered! Enjoy!", sub: "Don't forget to rate us ⭐", eta: "" },
-  CANCELLED: { emoji: "❌", title: "Order cancelled", sub: "Call +91 94549 99442 for help.", eta: "" },
+  PLACED: { emoji: "🎉", title: "Order received!", sub: "The restaurant is confirming your order…" },
+  CONFIRMED: { emoji: "✅", title: "Restaurant confirmed!", sub: "Sent to the kitchen…" },
+  PREPARING: { emoji: "👨‍🍳", title: "Your food is being made…", sub: "Fresh off the tawa…" },
+  READY: { emoji: "📦", title: "Packing your order…", sub: "Waiting for your rider to pick it up." },
+  OUT_FOR_DELIVERY: { emoji: "🛵", title: "Rider is on the way!", sub: "Follow your delivery below." },
+  DELIVERED: { emoji: "🎉", title: "Delivered! Enjoy!", sub: "Don't forget to rate us ⭐" },
+  CANCELLED: { emoji: "❌", title: "Order cancelled", sub: "Call +91 94549 99442 for help." },
 };
 
 const Track = () => {
@@ -29,15 +29,16 @@ const Track = () => {
   const [myReqs, setMyReqs] = useState([]);
   const [sending, setSending] = useState(false);
 
-  const load = async () => {
+  const load = async (signal) => {
     try {
       const res = await axios.get(url + "/api/order/track/" + id, {
-        headers: { token },
+        headers: { token }, signal, timeout: 8000,
       });
-      if (res.data.success) setData(res.data.data);
-      else setErr(res.data.message);
-    } catch {
-      setErr("Could not load order");
+      if (!res.data.success) throw new Error(res.data.message || "Could not load order");
+      setData(res.data.data);
+      setErr("");
+    } catch (error) {
+      if (!axios.isCancel(error)) setErr(error.response ? "Could not refresh order" : error.message);
     }
   };
 
@@ -55,13 +56,18 @@ const Track = () => {
       navigate("/cart");
       return;
     }
-    load();
+    setData(null);
+    setErr("");
+    const controller = new AbortController();
+    load(controller.signal);
     loadReqs();
-    const t = setInterval(() => {
-      load();
-      loadReqs();
-    }, 15000);
-    return () => clearInterval(t);
+    const trackingTimer = setInterval(() => load(controller.signal), 10000);
+    const requestsTimer = setInterval(loadReqs, 20000);
+    return () => {
+      controller.abort();
+      clearInterval(trackingTimer);
+      clearInterval(requestsTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, id]);
 
@@ -85,71 +91,57 @@ const Track = () => {
     setSending(false);
   };
 
-  if (err) return <div className="track"><p>{err}</p></div>;
-  if (!data) return <div className="track"><p>Loading live status…</p></div>;
+  if (!data || String(data.order._id) !== id) return <div className="track"><p role="status">{err || "Loading live status…"}</p></div>;
 
   const { order, rider } = data;
   const info = STATUS_INFO[order.status] || STATUS_INFO.PLACED;
   const closed = order.status === "CANCELLED" || order.status === "DELIVERED";
   const searchingRider = order.status === "READY" && !rider;
-  // freshness of rider GPS
-  const gpsAgeSec = rider?.updatedAt
-    ? Math.max(0, Math.round((Date.now() - new Date(rider.updatedAt).getTime()) / 1000))
-    : null;
-  const gpsStale = gpsAgeSec == null || gpsAgeSec > 120;
-
-  // rider starts AT shop; moves after pickup
-  const riderView = rider
-    ? {
-        ...rider,
-        atShop: rider.lat == null,
-        lat: rider.lat ?? 26.9381402,
-        lng: rider.lng ?? 80.9129123,
-      }
-    : null;
+  const inTransit = order.status === "OUT_FOR_DELIVERY";
+  const stage = DELIVERY_STAGES.findIndex(([status]) => status === order.status);
+  const gpsTime = rider?.updatedAt ? new Date(rider.updatedAt).getTime() : null;
+  const gpsAge = Number.isFinite(gpsTime) ? Math.max(0, Math.floor((Date.now() - gpsTime) / 1000)) : null;
+  const hasFix = Number.isFinite(rider?.lat) && Number.isFinite(rider?.lng) && gpsAge != null;
+  const gpsIsLive = inTransit && hasFix && gpsAge <= 120 && !err;
 
   return (
     <div className="track">
+      {err && <p role="status">Connection interrupted. Showing the last order update.</p>}
       <div className="status-hero">
         <div className="status-emoji">{info.emoji}</div>
         <h2>{info.title}</h2>
         <p className="status-sub typing">
-          {searchingRider ? "Searching for active rider…" : info.sub}
+          {searchingRider ? "Waiting for the restaurant to assign a rider." : info.sub}
         </p>
-        {info.eta && <p className="status-eta">⏱️ {info.eta}</p>}
         <p className="track-total">₹{order.amount} • {order.paymentMethod === "cod" ? "Pay cash on delivery" : order.paymentStatus}</p>
       </div>
 
-      <LiveMap
-        rider={riderView}
-        riderLabel={
-          !rider ? null : riderView.atShop ? "Rider at restaurant — picking up…" : null
-        }
-        customer={order.lat != null ? { lat: order.lat, lng: order.lng } : null}
-      />
+      {stage >= 0 && <ol className="delivery-timeline" aria-label="Delivery progress">
+        {DELIVERY_STAGES.map(([status, label], index) => (
+          <li key={status} className={index <= stage ? "reached" : ""} aria-current={index === stage ? "step" : undefined}>{label}</li>
+        ))}
+      </ol>}
 
-      {rider && (
+      {!closed && order.mode !== "takeaway" && (
+        <LiveMap
+          rider={gpsIsLive ? rider : null}
+          riderLabel={inTransit && !gpsIsLive ? "Waiting for a fresh rider location." : null}
+          customer={Number.isFinite(order.lat) && Number.isFinite(order.lng) ? { lat: order.lat, lng: order.lng } : null}
+        />
+      )}
+
+      {rider && !closed && (
         <div className="rider-box">
           <div className="rider-head">
             <div className="rider-avatar">{(rider.name || "R")[0]}</div>
             <div>
               <b>{rider.name}</b>
-              <p>
-                {riderView.atShop
-                  ? "At restaurant, picking up your food…"
-                  : "On the way with your food 🛵"}
-              </p>
-              <p className={gpsStale ? "gps-stale" : "gps-fresh"}>
-                {gpsAgeSec == null
-                  ? "📡 Waiting for rider GPS…"
-                  : gpsStale
-                    ? `⚠️ Location ${gpsAgeSec >= 60 ? Math.round(gpsAgeSec / 60) + " min" : gpsAgeSec + "s"} old — rider offline?`
-                    : `🟢 Live • ${gpsAgeSec < 5 ? "just now" : gpsAgeSec + "s ago"}${rider.accuracy != null ? ` • ±${rider.accuracy}m` : ""}`}
-              </p>
+              <p>{inTransit ? "On the way with your order" : "Assigned to your order"}</p>
+              {inTransit && <p className={gpsIsLive ? "gps-fresh" : "gps-stale"}>
+                {gpsIsLive ? `GPS updated ${gpsAge}s ago` : "Waiting for fresh GPS"}
+              </p>}
             </div>
-            {rider.phone && (
-              <a href={`tel:${rider.phone}`} className="call-btn">📞 Call</a>
-            )}
+            {rider.phone && <a href={`tel:${rider.phone}`} className="call-btn">Call rider</a>}
           </div>
         </div>
       )}

@@ -149,72 +149,85 @@ const App = () => {
   const [qrOrder, setQrOrder] = useState(null); // order for QR modal
   const [qrUrl, setQrUrl] = useState("");
   const [qrBusy, setQrBusy] = useState(false);
-  const watchId = useRef(null);
+  const [dutyBusy, setDutyBusy] = useState(false);
+  const [queueState, setQueueState] = useState("loading");
   const lastSent = useRef(0);
 
   const auth = { headers: { token } };
 
-  // continuous high-accuracy GPS while on duty — posts every ~10s
-  const postGps = async (lat, lng, accuracy, tok) => {
-    try {
-      await axios.post(
-        API + "/api/rider/location",
-        { lat, lng, accuracy: Math.round(accuracy) },
-        { headers: { token: tok || token } }
-      );
-      lastSent.current = Date.now();
-      setGps({ lat, lng, accuracy: Math.round(accuracy), at: Date.now() });
-    } catch { /* retry next tick */ }
-  };
-
-  const startWatch = (tok) => {
-    if (watchId.current != null) return;
-    watchPos(
-      (p) => {
-        // skip wild fixes (>500m), send at most every 10s
-        if (p.accuracy && p.accuracy > 500) return;
-        if (Date.now() - lastSent.current < 10000) return;
-        postGps(p.lat, p.lng, p.accuracy || 0, tok);
-      },
-      () => setGps((g) => g || { accuracy: null, at: null, denied: true })
-    ).then((clear) => {
-      watchId.current = clear;
-    }).catch(() => {
-      setGps((g) => g || { accuracy: null, at: null, denied: true });
-    });
-  };
-
-  const stopWatch = () => {
-    if (typeof watchId.current === "function") {
-      try { watchId.current(); } catch { /* ignore */ }
-    }
-    watchId.current = null;
-  };
-
-  // resume GPS if duty was on
   useEffect(() => {
-    if (token && localStorage.getItem("ab_duty") === "1") {
-      setOnDuty(true);
-      startWatch(token);
-    }
-    return () => stopWatch();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+    if (!token || !onDuty) return;
+    let active = true;
+    let clearWatch;
+    let sending = false;
+    const controller = new AbortController();
+    lastSent.current = 0;
+    setGps(null);
 
-  const load = async (tok) => {
+    const shareFix = async ({ lat, lng, accuracy }) => {
+      if (!active || sending || accuracy > 500 || Date.now() - lastSent.current < 10000) return;
+      sending = true;
+      try {
+        const res = await axios.post(API + "/api/rider/location", { lat, lng, accuracy: Math.round(accuracy) }, {
+          headers: { token }, signal: controller.signal, timeout: 8000,
+        });
+        if (!res.data.success) throw new Error("GPS update failed");
+        if (active) {
+          lastSent.current = Date.now();
+          setGps({ lat, lng, accuracy: Math.round(accuracy), at: lastSent.current });
+        }
+      } catch {
+        if (active) setGps((previous) => ({ ...previous, error: "GPS update failed. Retrying…" }));
+      } finally {
+        sending = false;
+      }
+    };
+
+    watchPos(shareFix, () => {
+      if (active) setGps((previous) => ({ ...previous, error: "Waiting for a GPS fix. Check location permissions." }));
+    }).then((clear) => {
+      if (active) clearWatch = clear;
+      else return clear();
+    }).catch(() => {
+      if (active) setGps({ error: "Location is unavailable. Check location permissions." });
+    });
+
+    const heartbeat = setInterval(async () => {
+      if (sending || Date.now() - lastSent.current < 25000) return;
+      try {
+        await shareFix(await getPos(8000));
+      } catch {
+        if (active) setGps((previous) => ({ ...previous, error: "Waiting for a fresh GPS fix." }));
+      }
+    }, 30000);
+
+    return () => {
+      active = false;
+      clearInterval(heartbeat);
+      controller.abort();
+      if (clearWatch) Promise.resolve(clearWatch()).catch(() => {});
+    };
+  }, [token, onDuty]);
+
+  const load = async (signal) => {
     try {
       const res = await axios.get(API + "/api/rider/myorders", {
-        headers: { token: tok || token },
+        headers: { token }, signal, timeout: 8000,
       });
-      if (res.data.success) setOrders(res.data.data);
-    } catch {
-      toast.error("Could not load orders");
+      if (!res.data.success) throw new Error("Could not load orders");
+      setOrders(res.data.data);
+      setQueueState("ready");
+    } catch (error) {
+      if (!axios.isCancel(error)) setQueueState("error");
     }
   };
 
   useEffect(() => {
-    if (token) load(token);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!token) return;
+    const controller = new AbortController();
+    load(controller.signal);
+    const timer = setInterval(() => load(controller.signal), 12000);
+    return () => { clearInterval(timer); controller.abort(); };
   }, [token]);
 
   const login = async (e) => {
@@ -231,28 +244,24 @@ const App = () => {
     }
   };
 
-  const logout = () => {
-    stopWatch();
+  const logout = async () => {
+    if (onDuty && !await updateDuty(false)) return;
     setToken("");
     localStorage.removeItem("ab_rider_token");
     localStorage.removeItem("ab_duty");
     setOrders([]);
+    setQueueState("loading");
   };
 
   const setStatus = async (orderId, status) => {
     try {
-      let pos = null;
-      try {
-        const p = await getPos(8000);
-        pos = { lat: p.lat, lng: p.lng };
-      } catch { /* location optional */ }
       const res = await axios.post(
         API + "/api/rider/status",
-        { orderId, status, ...(pos || {}) },
+        { orderId, status },
         auth
       );
       if (res.data.success) {
-        toast.success(status === "DELIVERED" ? "Delivered!" : "Picked up! Customer sees you moving 🛵");
+        toast.success(status === "DELIVERED" ? "Delivered!" : "Picked up. Delivery started.");
         load();
       } else toast.error(res.data.message);
     } catch {
@@ -313,27 +322,24 @@ const App = () => {
     setQrBusy(false);
   };
 
-  const toggleDuty = async () => {
-    const next = !onDuty;
-    let pos = {};
+  const updateDuty = async (next) => {
+    if (dutyBusy) return false;
+    setDutyBusy(true);
     try {
-      const p = await getPos(10000);
-      pos = { lat: p.lat, lng: p.lng, accuracy: Math.round(p.accuracy || 0) };
-    } catch { /* location optional */ }
-    try {
-      await axios.post(API + "/api/rider/location", { onDuty: next, ...pos }, auth);
+      const res = await axios.post(API + "/api/rider/location", { onDuty: next }, { ...auth, timeout: 8000 });
+      if (!res.data.success) throw new Error("Could not update duty");
       setOnDuty(next);
-      if (next) {
-        localStorage.setItem("ab_duty", "1");
-        startWatch();
-        toast.success("On duty — live GPS ON 🛰️");
-      } else {
+      if (next) localStorage.setItem("ab_duty", "1");
+      else {
         localStorage.removeItem("ab_duty");
-        stopWatch();
-        toast.success("Off duty");
+        setGps(null);
       }
+      return true;
     } catch {
-      toast.error("Could not update duty");
+      toast.error("Could not update duty. Try again.");
+      return false;
+    } finally {
+      setDutyBusy(false);
     }
   };
 
@@ -363,24 +369,26 @@ const App = () => {
         <div className="rider-title">
           <b>Apna Baithak Rider</b>
           <p className="gps-line">
-            {onDuty
-              ? gps?.accuracy != null
-                ? `🛰️ GPS ±${gps.accuracy}m ${gps.accuracy > 100 ? "(weak — step outside)" : "(accurate ✓)"}`
-                : "🛰️ Finding GPS signal… (turn on location, step outside)"
-              : "Duty is OFF — GPS is off"}
+            {onDuty ? gps?.error || (gps?.at ? `GPS shared · ±${gps.accuracy} m` : "Waiting for GPS…") : "Off duty · Location sharing paused"}
           </p>
         </div>
         <div>
-          <button className={onDuty ? "duty on" : "duty"} onClick={toggleDuty}>
+          <button className={onDuty ? "duty on" : "duty"} onClick={() => updateDuty(!onDuty)} disabled={dutyBusy}>
             {onDuty ? "On Duty ✓" : "Off Duty"}
           </button>
-          <button onClick={logout} className="ghost">Logout</button>
+          <button onClick={logout} className="ghost" disabled={dutyBusy}>Logout</button>
         </div>
       </header>
       <main>
-        <h2>To deliver ({active.length})</h2>
+        <section className="rider-queue-heading">
+          <div><h2>Delivery queue</h2><p>{active.length} active · {done.length} recent deliveries</p></div>
+          <button type="button" onClick={() => load()}>Refresh</button>
+        </section>
+        {queueState === "error" && <p role="status">Could not refresh assignments. Retrying…</p>}
+        {queueState === "loading" && <p role="status">Loading assignments…</p>}
         {active.map((o) => (
           <div key={o._id} className="rider-card">
+            <strong className="rider-order-stage">{o.status.replaceAll("_", " ")}</strong>
             <b>₹{o.amount}</b> • {o.paymentMethod === "cod" ? "COLLECT CASH" : o.paymentStatus} • {o.mode}
             <p>{o.customerName} • {o.phone}</p>
             {o.phone && (
@@ -409,7 +417,7 @@ const App = () => {
               <button onClick={() => markPickedUp(o._id)} className="deliver-btn pickup">
                 🛵 Picked Up — Start Delivery
               </button>
-            ) : (
+            ) : o.status === "OUT_FOR_DELIVERY" && (
               <button onClick={() => markDelivered(o._id)} className="deliver-btn">
                 ✅ Mark Delivered
               </button>
@@ -428,7 +436,7 @@ const App = () => {
             ) : null}
           </div>
         ))}
-        {active.length === 0 && <p>No deliveries assigned. Stay on duty!</p>}
+        {queueState === "ready" && active.length === 0 && <p>No active deliveries assigned.</p>}
         <h2>Delivered ({done.length})</h2>
         {done.slice(0, 20).map((o) => (
           <div key={o._id} className="rider-card done">

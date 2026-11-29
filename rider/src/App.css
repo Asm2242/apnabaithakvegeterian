@@ -262,3 +262,35 @@ button:focus-visible, input:focus-visible, a:focus-visible {
   .rider-app main { padding: 12px; }
   .rider-card { padding: 18px; }
 }
+
+.rider-queue-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: #263e2c;
+  color: #fff;
+}
+.rider-queue-heading h2, .rider-queue-heading p { margin: 0; color: inherit; }
+.rider-queue-heading p { margin-top: 4px; }
+.rider-queue-heading button {
+  min-height: 44px;
+  padding: 8px 14px;
+  color: #203822;
+  background: #ecf5e7;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rider-order-stage {
+  display: table;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #175029;
+  background: #e3f2df;
+  font-size: .8rem;
+}

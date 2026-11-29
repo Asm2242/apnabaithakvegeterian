@@ -120,22 +120,52 @@ function Orders({ token }) {
   const [riders, setRiders] = useState([]);
   const [filter, setFilter] = useState("all");
   const [stats, setStats] = useState({});
-  const load = async () => {
-    const [o, r, s] = await Promise.all([
-      api(token).get("/api/order/list"),
-      api(token).get("/api/rider/list"),
-      api(token).get("/api/admin/stats"),
-    ]);
-    if (o.data.success) setOrders(o.data.data);
-    if (r.data.success) setRiders(r.data.data);
-    if (s.data.success) setStats(s.data.data);
+  const [query, setQuery] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(null);
+
+  const load = async (signal) => {
+    const client = api(token);
+    try {
+      const [o, r, s] = await Promise.all([
+        client.get("/api/order/list", { signal, timeout: 10000 }),
+        client.get("/api/rider/list", { signal, timeout: 10000 }),
+        client.get("/api/admin/stats", { signal, timeout: 10000 }),
+      ]);
+      if (!o.data.success || !r.data.success) throw new Error("Dispatch unavailable");
+      setOrders(o.data.data);
+      setRiders(r.data.data);
+      if (s.data.success) setStats(s.data.data);
+      setLoadError(false);
+    } catch (error) {
+      if (!axios.isCancel(error)) setLoadError(true);
+    }
   };
-  useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+    const timer = setInterval(() => load(controller.signal), 15000);
+    return () => { clearInterval(timer); controller.abort(); };
+  }, [token]);
+
   const setStatus = async (orderId, status, riderId) => {
-    await api(token).post("/api/order/status", { orderId, status, riderId });
-    load();
+    if (savingOrder) return;
+    setSavingOrder(orderId);
+    try {
+      const res = await api(token).post("/api/order/status", { orderId, status, riderId }, { timeout: 10000 });
+      if (!res.data.success) throw new Error(res.data.message || "Could not update order");
+      await load();
+    } catch (error) {
+      toast.error(error.message || "Could not update order");
+    } finally {
+      setSavingOrder(null);
+    }
   };
-  const shown = orders.filter((o) => filter === "all" || o.status === filter);
+  const activeOrders = orders.filter((o) => !["DELIVERED", "CANCELLED"].includes(o.status));
+  const normalizedQuery = query.trim().toLowerCase();
+  const shown = orders.filter((o) => (filter === "all" || o.status === filter) &&
+    [o._id, o.customerName, o.phone].some((value) => String(value || "").toLowerCase().includes(normalizedQuery)));
+  const ridersById = new Map(riders.map((rider) => [rider._id, rider]));
   const exportCsv = () => {
     const rows = [
       ["Order ID", "Date", "Customer", "Phone", "Amount", "Payment", "Status", "Items"],
@@ -171,6 +201,14 @@ function Orders({ token }) {
         <div className="stat"><b>{stats.riders ?? 0}</b><span>Riders</span></div>
         <div className="stat"><b>{stats.avgRating ? `${stats.avgRating} ★` : "—"}</b><span>Avg Rating ({stats.reviewCount ?? 0})</span></div>
       </div>
+      <section className="dispatch-panel" aria-label="Dispatch overview">
+        <div>
+          <h2>Dispatch desk</h2>
+          <p>{activeOrders.filter((o) => o.status === "READY" && !o.riderId).length} ready to assign · {activeOrders.filter((o) => o.status === "OUT_FOR_DELIVERY").length} on the road · {riders.filter((r) => r.profile?.onDuty).length} riders on duty</p>
+        </div>
+        <input aria-label="Search orders" placeholder="Order ID, customer or phone" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </section>
+      {loadError && <p role="status">Dispatch refresh failed. Showing the latest available data.</p>}
       <div className="filters">
         {["all", ...FLOW].map((s) => (
           <button key={s} className={filter === s ? "active" : ""} onClick={() => setFilter(s)}>{s}</button>
@@ -179,7 +217,10 @@ function Orders({ token }) {
           ⬇️ Export CSV
         </button>
       </div>
-      {shown.map((o) => (
+      {shown.map((o) => {
+        const rider = ridersById.get(o.riderId);
+        const closed = ["DELIVERED", "CANCELLED"].includes(o.status);
+        return (
         <div key={o._id} className="card order-card">
           <div className="order-head">
             <b>₹{o.amount}</b>
@@ -189,28 +230,35 @@ function Orders({ token }) {
               {o.cashCollected ? " • 💰 collected" : ""}
             </span>
             <span>{o.mode}</span>
+            <span className="dispatch-id">#{o._id.slice(-6).toUpperCase()}</span>
           </div>
           <p>{o.customerName} • {o.phone}</p>
           <ul>{(o.items || []).map((it, i) => (
             <li key={i}>{it.name} ({it.size}) × {it.qty} — ₹{it.price * it.qty}</li>
           ))}</ul>
+          {!closed && rider && <RiderSignal rider={rider} />}
           <div className="row">
             <select
+              aria-label="Order status"
+              disabled={closed || Boolean(savingOrder)}
               value={o.status}
               onChange={(e) => setStatus(o._id, e.target.value, o.riderId || undefined)}
             >
               {FLOW.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
             <select
+              aria-label="Assigned rider"
+              disabled={closed || Boolean(savingOrder)}
               value={o.riderId || ""}
               onChange={(e) => setStatus(o._id, o.status, e.target.value || undefined)}
             >
-              <option value="">No rider</option>
-              {riders.map((r) => <option key={r._id} value={r._id}>{r.name} ({r.phone || "no phone"})</option>)}
+              <option value="" disabled>Select rider</option>
+              {riders.map((r) => <option key={r._id} value={r._id}>{r.name} · {r.profile?.onDuty ? "On duty" : "Off duty"}</option>)}
             </select>
           </div>
         </div>
-      ))}
+        );
+      })}
       {shown.length === 0 && <p className="empty">No orders in this filter.</p>}
     </div>
   );
@@ -390,14 +438,37 @@ function Foods({ token, imgBase }) {
   );
 }
 
+function RiderSignal({ rider }) {
+  const profile = rider.profile;
+  const updatedAt = profile?.locationUpdatedAt ? new Date(profile.locationUpdatedAt).getTime() : null;
+  const age = Number.isFinite(updatedAt) ? Math.max(0, Math.floor((Date.now() - updatedAt) / 1000)) : null;
+  const hasCoordinates = Number.isFinite(profile?.lat) && Number.isFinite(profile?.lng);
+  const live = profile?.onDuty && hasCoordinates && age != null && age <= 120;
+  return (
+    <div className="dispatch-signal">
+      <strong>{rider.name}</strong>
+      <span className={live ? "dispatch-live" : ""}>
+        {live ? `GPS updated ${age}s ago` : profile?.onDuty ? "Waiting for fresh GPS" : "Off duty"}
+      </span>
+      {live && <a href={`https://www.google.com/maps/search/?api=1&query=${profile.lat},${profile.lng}`} target="_blank" rel="noreferrer">Open rider location</a>}
+    </div>
+  );
+}
+
 function Riders({ token }) {
   const [riders, setRiders] = useState([]);
   const [form, setForm] = useState({ name: "", email: "", password: "", phone: "", vehicle: "Bike" });
   const load = async () => {
-    const res = await api(token).get("/api/rider/list");
-    if (res.data.success) setRiders(res.data.data);
+    try {
+      const res = await api(token).get("/api/rider/list", { timeout: 10000 });
+      if (res.data.success) setRiders(res.data.data);
+    } catch { /* Keep the last roster until the next refresh. */ }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 15000);
+    return () => clearInterval(timer);
+  }, [token]);
   const create = async (e) => {
     e.preventDefault();
     const res = await api(token).post("/api/rider/create", form);
@@ -424,8 +495,8 @@ function Riders({ token }) {
       </form>
       {riders.map((r) => (
         <div key={r._id} className="card">
-          <b>{r.name}</b> • {r.email} • {r.phone || "no phone"} • {r.profile?.vehicle} •{" "}
-          {r.profile?.onDuty ? "On duty" : "Off duty"} • {r.profile?.totalDeliveries || 0} deliveries
+          <RiderSignal rider={r} />
+          <p>{r.email} · {r.phone || "No phone"} · {r.profile?.vehicle || "Vehicle unavailable"} · {r.profile?.totalDeliveries || 0} deliveries</p>
         </div>
       ))}
     </div>

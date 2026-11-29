@@ -75,25 +75,20 @@ const LiveMap = ({ rider, riderLabel, customer }) => {
 
   // real road route (turns & corners) instead of a straight line
   const [route, setRoute] = useState(null); // { coords, distance, duration }
-  const lastReq = useRef("");
-  // route ONLY to customer's pin — never to the shop
-  const destPos = custPos;
+  const [fromLat, fromLng] = riderPos || [];
+  const [toLat, toLng] = custPos || [];
 
   useEffect(() => {
-    if (!riderPos || !destPos) return;
-    const key =
-      destPos[0].toFixed(3) + "," + destPos[1].toFixed(3) + "|" +
-      riderPos[0].toFixed(3) + "," + riderPos[1].toFixed(3);
-    if (lastReq.current === key) return;
-    lastReq.current = key;
-    let dead = false;
-    getRoadRoute(riderPos, destPos)
-      .then((r) => { if (!dead) setRoute(r); })
-      .catch(() => { if (!dead) setRoute(null); });
-    return () => { dead = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [riderPos, custPos]);
+    setRoute(null);
+    if (fromLat == null || toLat == null) return;
+    let active = true;
+    getRoadRoute([fromLat, fromLng], [toLat, toLng])
+      .then((result) => { if (active) setRoute(result); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [fromLat, fromLng, toLat, toLng]);
 
+  const destPos = custPos;
   const linePath = route?.coords?.length ? route.coords : (riderPos && destPos ? [riderPos, destPos] : null);
   return (
     <div className="live-map">

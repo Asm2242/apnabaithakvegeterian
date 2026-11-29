@@ -90,3 +90,29 @@ html[data-theme="dark"] .track-items ul{color:#c9b896}
 html[data-theme="dark"] .steps li{color:#8a7a5f}
 html[data-theme="dark"] .steps li.done{color:#f3e7d3}
 
+
+.delivery-timeline {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 16px;
+  gap: 8px;
+  list-style: none;
+  background: var(--cream-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin: 16px 0;
+}
+.delivery-timeline li {
+  border-top: 3px solid var(--line);
+  padding: 8px 4px 0;
+  font-size: .875rem;
+  color: var(--text);
+}
+.delivery-timeline .reached { border-color: var(--saffron); }
+.delivery-timeline [aria-current="step"] { font-weight: 700; }
+@media (max-width: 600px) {
+  .delivery-timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track *, .track *::before, .track *::after { animation: none; transition: none; }
+}

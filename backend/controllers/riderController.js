@@ -65,7 +65,7 @@ const myOrders = async (req, res) => {
 // allowed: OUT_FOR_DELIVERY -> DELIVERED
 const updateDeliveryStatus = async (req, res) => {
     try {
-        const { orderId, status, lat, lng } = req.body;
+        const { orderId, status } = req.body;
         const order = await orderModel.findOne({ _id: orderId, riderId: req.body.userId });
         if (!order) return res.json({ success: false, message: "Order not assigned to you" });
         if (!["OUT_FOR_DELIVERY", "DELIVERED"].includes(status)) {
@@ -81,20 +81,17 @@ const updateDeliveryStatus = async (req, res) => {
         if (status === "OUT_FOR_DELIVERY" && !["READY", "OUT_FOR_DELIVERY"].includes(order.status)) {
             return res.json({ success: false, message: "Order is not ready for pickup" });
         }
-        order.status = status;
-        await order.save();
-        // pickup = journey starts AT shop; live GPS overwrites after
-        const locPatch =
-          status === "OUT_FOR_DELIVERY"
-            ? { lat: 26.9381402, lng: 80.9129123, locationUpdatedAt: new Date() }
-            : (lat != null && lng != null ? { lat, lng, locationUpdatedAt: new Date() } : {});
-        await riderModel.findOneAndUpdate(
-            { userId: req.body.userId },
-            {
-                ...locPatch,
-                ...(status === "DELIVERED" ? { $inc: { totalDeliveries: 1 } } : {})
-            }
+        if (order.status === status) return res.json({ success: true, message: "Status updated" });
+        const result = await orderModel.updateOne(
+            { _id: order._id, riderId: req.body.userId, status: order.status },
+            { $set: { status } }
         );
+        if (!result.modifiedCount) {
+            return res.json({ success: false, message: "Order changed. Refresh your assignments." });
+        }
+        if (status === "DELIVERED") {
+            await riderModel.updateOne({ userId: req.body.userId }, { $inc: { totalDeliveries: 1 } });
+        }
         res.json({ success: true, message: "Status updated" });
     } catch (error) {
         console.log(error);
@@ -178,17 +175,30 @@ const collectCash = async (req, res) => {
 const updateLocation = async (req, res) => {
     try {
         const { lat, lng, accuracy, onDuty } = req.body;
-        await riderModel.findOneAndUpdate(
-            { userId: req.body.userId },
-            {
-                ...(lat != null && lng != null ? {
-                    lat, lng,
-                    accuracy: accuracy != null ? Math.round(Number(accuracy)) : null,
-                    locationUpdatedAt: new Date()
-                } : {}),
-                ...(onDuty != null ? { onDuty } : {})
-            }
-        );
+        const hasCoordinates = lat != null || lng != null;
+        if (hasCoordinates && (!Number.isFinite(lat) || Math.abs(lat) > 90 ||
+            !Number.isFinite(lng) || Math.abs(lng) > 180 ||
+            (accuracy != null && (!Number.isFinite(accuracy) || accuracy < 0)))) {
+            return res.status(400).json({ success: false, message: "Invalid GPS coordinates" });
+        }
+        if (onDuty != null && typeof onDuty !== "boolean") {
+            return res.status(400).json({ success: false, message: "Invalid duty status" });
+        }
+        if (!hasCoordinates && onDuty == null) {
+            return res.status(400).json({ success: false, message: "Send location or duty status" });
+        }
+        const match = { userId: req.body.userId, ...(onDuty == null ? { onDuty: true } : {}) };
+        const patch = {};
+        if (onDuty != null) patch.onDuty = onDuty;
+        if (onDuty === false) {
+            Object.assign(patch, { lat: null, lng: null, accuracy: null, locationUpdatedAt: null });
+        } else if (hasCoordinates) {
+            Object.assign(patch, { lat, lng, accuracy: accuracy == null ? null : Math.round(accuracy), locationUpdatedAt: new Date() });
+        }
+        const result = await riderModel.updateOne(match, { $set: patch });
+        if (!result.matchedCount) {
+            return res.status(409).json({ success: false, message: "Rider must be on duty to share GPS" });
+        }
         res.json({ success: true });
     } catch (error) {
         console.log(error);

@@ -733,3 +733,35 @@ body[data-theme="dark"] .login-card {
 }
 .export-btn:disabled { opacity: .45; cursor: not-allowed; }
 
+
+.dispatch-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px;
+  margin: 20px 0;
+  background: #f2f6ef;
+  color: #203822;
+  border: 1px solid #d4e1d2;
+  border-radius: 16px;
+}
+.dispatch-panel h2 { margin: 0 0 6px; }
+.dispatch-panel p { margin: 0; }
+.dispatch-panel input { width: min(100%, 320px); }
+.dispatch-id { font-variant-numeric: tabular-nums; }
+.dispatch-signal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin: 12px 0;
+}
+.dispatch-signal a { text-decoration: underline; }
+.dispatch-live {
+  color: #175029;
+  background: #e3f2df;
+  border-radius: 999px;
+  padding: 4px 10px;
+}

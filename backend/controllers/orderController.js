@@ -261,10 +261,6 @@ const userOrders = async (req, res) => {
 
 const ORDER_FLOW = ["PLACED", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
 
-// Apna Baithak shop coords — rider journey starts here on pickup
-const SHOP_LAT = 26.9381402;
-const SHOP_LNG = 80.9129123;
-
 // POST /api/order/status (admin) — status + optional rider assign
 const updateStatus = async (req, res) => {
   try {
@@ -281,13 +277,6 @@ const updateStatus = async (req, res) => {
     order.status = req.body.status;
     if (req.body.riderId) order.riderId = req.body.riderId;
     await order.save();
-    // rider journey starts AT the shop on pickup
-    if (req.body.status === "OUT_FOR_DELIVERY" && order.riderId) {
-      await riderModel.findOneAndUpdate(
-        { userId: order.riderId, $or: [{ lat: null }, { lng: null }] },
-        { lat: SHOP_LAT, lng: SHOP_LNG, locationUpdatedAt: new Date() }
-      );
-    }
     if (prevStatus !== req.body.status) {
       const u = await userModel.findById(order.userId).select("phone");
       const stepMsg = {
@@ -312,17 +301,18 @@ const trackOrder = async (req, res) => {
     const order = await orderModel.findOne({ _id: req.params.id, userId: req.body.userId });
     if (!order) return res.json({ success: false, message: "Order not found" });
     let rider = null;
-    if (order.riderId) {
+    if (order.riderId && !["DELIVERED", "CANCELLED"].includes(order.status)) {
       const [ru, rp] = await Promise.all([
         userModel.findById(order.riderId).select("name phone"),
         riderModel.findOne({ userId: order.riderId })
       ]);
       if (ru) {
+        const shareGps = order.status === "OUT_FOR_DELIVERY" && rp?.onDuty;
         rider = {
           name: ru.name, phone: ru.phone,
-          lat: rp?.lat ?? null, lng: rp?.lng ?? null,
-          accuracy: rp?.accuracy ?? null,
-          updatedAt: rp?.locationUpdatedAt || null
+          lat: shareGps ? rp.lat : null, lng: shareGps ? rp.lng : null,
+          accuracy: shareGps ? rp.accuracy : null,
+          updatedAt: shareGps ? rp.locationUpdatedAt : null
         };
       }
     }
