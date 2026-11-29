@@ -1,3 +1,4 @@
+import { deliveryFee } from "../../lib/deliveryPricing";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -308,7 +309,7 @@ const PlaceOrder = () => {
 
   const subtotal = getTotalCartAmount();
   const discount = coupon?.discount || 0;
-  const delivery = subtotal === 0 || mode === "takeaway" || subtotal - discount >= 399 ? 0 : 39;
+  const delivery = deliveryFee(subtotal, mode);
   const grand = Math.max(0, subtotal - discount) + delivery;
 
   if (token && loadingDetails) return <p role="status">Loading saved checkout details…</p>;

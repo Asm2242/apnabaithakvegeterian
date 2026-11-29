@@ -320,3 +320,14 @@ html[data-theme="dark"] .cart-items-remove-icon { background: rgba(248,113,113,0
 .clear-cart-btn:hover { background: #b91c1c; color: #fff; }
 html[data-theme="dark"] .clear-cart-btn { color: #f87171; }
 
+
+.cart-delivery-progress {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.cart-delivery-progress progress {
+  width: 100%;
+  accent-color: var(--leaf);
+}

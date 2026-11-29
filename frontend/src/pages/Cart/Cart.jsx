@@ -1,3 +1,4 @@
+import { FREE_DELIVERY_AT, deliveryFee } from "../../lib/deliveryPricing";
 import { useContext, useEffect, useState } from "react";
 import "./Cart.css";
 import axios from "axios";
@@ -53,8 +54,8 @@ const Cart = () => {
 
   const subtotal = getTotalCartAmount();
   const discount = coupon?.discount || 0;
-  // must match backend: free delivery is based on subtotal BEFORE coupon discount
-  const delivery = subtotal === 0 || subtotal >= 399 ? 0 : 39;
+  const delivery = deliveryFee(subtotal);
+  const remaining = Math.max(0, FREE_DELIVERY_AT - subtotal);
 
   return (
     <div className="cart">
@@ -147,6 +148,12 @@ const Cart = () => {
       <div className="cart-bottom">
         <div className="cart-total">
           <h2>Cart Totals</h2>
+          {subtotal > 0 && (
+            <div className="cart-delivery-progress">
+              <p>{remaining > 0 ? `Add ₹${remaining} more for free delivery` : "Free delivery unlocked"}</p>
+              <progress value={Math.min(subtotal, FREE_DELIVERY_AT)} max={FREE_DELIVERY_AT} aria-label="Progress toward free delivery" />
+            </div>
+          )}
           <div>
             <div className="cart-total-details">
               <p>Subtotal</p>
