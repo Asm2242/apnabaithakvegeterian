@@ -1,32 +1,16 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useContext } from "react";
 import "./MyOrders.css";
-import axios from "axios";
 import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import { assets } from "../../assets/assets";
+import { isActiveOrder, useCustomerOrders } from "../../lib/useCustomerOrders";
 
 const MyOrders = () => {
-  const [data, setData] = useState([]);
-  const { url, token, food_list, addToCart } = useContext(StoreContext);
+  const { token, food_list, addToCart, setShowLogin } = useContext(StoreContext);
   const navigate = useNavigate();
-
-  const fetchOrders = useCallback(async () => {
-    try {
-      const response = await axios.post(
-        url + "/api/order/userorders",
-        {},
-        { headers: { token } }
-      );
-      setData(response.data?.data || []);
-    } catch (error) {
-      console.error("Could not load orders:", error.message);
-    }
-  }, [url, token]);
-
-  useEffect(() => {
-    if (token) fetchOrders();
-  }, [token, fetchOrders]);
+  const { orders, loading, error, retry } = useCustomerOrders();
+  const data = [...orders].sort((a, b) => Number(isActiveOrder(b)) - Number(isActiveOrder(a)));
 
   // idea #2: one-tap reorder — same items back to cart
   const reorder = (order) => {
@@ -55,10 +39,14 @@ const MyOrders = () => {
   return (
     <div className="my-orders">
       <h2>My Orders</h2>
+      {!token && <p>Sign in to find your orders. <button onClick={() => setShowLogin(true)}>Sign in</button></p>}
+      {loading && <p role="status">Loading orders…</p>}
+      {error && <p role="status">Could not load orders. <button onClick={retry}>Try again</button></p>}
+      {token && !loading && !error && data.length === 0 && <p>No orders yet.</p>}
       <div className="container">
-        {data.map((order, index) => {
+        {data.map((order) => {
           return (
-            <div key={index} className="my-orders-order">
+            <div key={order._id} className="my-orders-order">
               <img src={assets.parcel_icon} alt="" />
               <p>
                 {order.items.map((item, index) => {
@@ -78,7 +66,7 @@ const MyOrders = () => {
                 {order.paymentMethod === "cod" ? " • Pay cash on delivery" : order.paymentStatus === "PAID" ? " • Paid" : ""}
               </p>
               <div className="order-actions">
-                <button onClick={() => navigate(`/track/${order._id}`)}>Track Order</button>
+                <Link className="order-track-link" to={`/track/${order._id}`}>{isActiveOrder(order) ? "Track order" : "View order"}</Link>
                 <button onClick={() => reorder(order)} className="reorder">Order Again</button>
               </div>
             </div>

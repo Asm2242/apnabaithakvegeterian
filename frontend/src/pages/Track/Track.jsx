@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
 import LocationPicker from "../../components/LocationPicker/LocationPicker";
@@ -21,8 +21,7 @@ const STATUS_INFO = {
 
 const Track = () => {
   const { id } = useParams();
-  const { url, token } = useContext(StoreContext);
-  const navigate = useNavigate();
+  const { url, token, setShowLogin } = useContext(StoreContext);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [botOpen, setBotOpen] = useState(false);
@@ -57,10 +56,7 @@ const Track = () => {
   };
 
   useEffect(() => {
-    if (!token) {
-      navigate("/cart");
-      return;
-    }
+    if (!token) return;
     setData(null);
     setPinEditor(false);
     setNewPin(null);
@@ -114,6 +110,8 @@ const Track = () => {
     }
   };
 
+  if (!token) return <div className="track"><p>Sign in to track this order.</p><button type="button" onClick={() => setShowLogin(true)}>Sign in</button></div>;
+
   if (!data || String(data.order._id) !== id) return <div className="track"><p role="status">{err || "Loading live status…"}</p></div>;
 
   const { order, rider } = data;
@@ -130,6 +128,7 @@ const Track = () => {
 
   return (
     <div className="track">
+      <Link className="tracking-orders-link" to="/myorders">My Orders</Link>
       {err && <p role="status">Connection interrupted. Showing the last order update.</p>}
       <div className="status-hero">
         <div className="status-emoji">{info.emoji}</div>

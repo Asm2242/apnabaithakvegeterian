@@ -116,3 +116,10 @@ html[data-theme="dark"] .steps li.done{color:#f3e7d3}
 @media (prefers-reduced-motion: reduce) {
   .track *, .track *::before, .track *::after { animation: none; transition: none; }
 }
+
+.tracking-orders-link {
+    display: inline-block;
+    margin-bottom: 12px;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}

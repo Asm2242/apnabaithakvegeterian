@@ -243,3 +243,25 @@ html[data-theme="dark"] .about-creator b { color: var(--marigold); }
     .home-cat img, .testimonial-card { transition: none; }
     .home-cat:hover img, .testimonial-card:hover { transform: none; }
 }
+
+.home-order-tracking {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--cream-2);
+}
+.home-order-tracking p { color: var(--text); }
+.home-order-tracking a, .order-track-link {
+    background: #ffd695;
+    color: #421713;
+    font-weight: 700;
+    padding: 12px 16px;
+    border-radius: 10px;
+    text-align: center;
+}

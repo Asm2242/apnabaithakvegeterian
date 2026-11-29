@@ -93,6 +93,7 @@ const Navbar = ({ setShowLogin }) => {
             Contact us
           </Link>
         </li>
+        <li><Link to="/myorders" onClick={() => { setMenu(""); close(); }}>My Orders</Link></li>
       </ul>
       <div className="navbar-right">
         <button className="theme-btn" onClick={toggleTheme} title="Dark / light">

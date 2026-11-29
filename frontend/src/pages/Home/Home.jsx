@@ -3,6 +3,7 @@ import { useContext } from "react";
 import Header from "../../components/Header/Header";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { StoreContext } from "../../Context/StoreContext";
+import { isActiveOrder, useCustomerOrders } from "../../lib/useCustomerOrders";
 import "./Home.css";
 
 const TESTIMONIALS = [
@@ -14,6 +15,8 @@ const TESTIMONIALS = [
 
 const Home = () => {
   const { food_list, menu_list, reviewSummary } = useContext(StoreContext);
+  const { orders } = useCustomerOrders();
+  const activeOrder = orders.find(isActiveOrder);
   const best = food_list.filter((f) => f.bestSeller).slice(0, 8);
   const combos = food_list.filter((f) => f.category === "Combo").slice(0, 4);
   const popular = food_list.slice(0, 6);
@@ -24,6 +27,15 @@ const Home = () => {
 
   return (
     <>
+      {activeOrder && (
+        <aside className="home-order-tracking" aria-label="Active order">
+          <div>
+            <strong>Order in progress</strong>
+            <p>#{activeOrder._id.slice(-6).toUpperCase()} · {activeOrder.status.replaceAll("_", " ").toLowerCase()}</p>
+          </div>
+          <Link to={`/track/${activeOrder._id}`}>Track your order</Link>
+        </aside>
+      )}
       <Header />
       <div className="home-offer-strip">
         <span className="home-offer-code">WELCOME50</span>
