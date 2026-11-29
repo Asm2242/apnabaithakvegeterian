@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import { useContext } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useContext, useState } from "react";
 import Header from "../../components/Header/Header";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { StoreContext } from "../../Context/StoreContext";
@@ -15,11 +15,13 @@ const TESTIMONIALS = [
 
 const Home = () => {
   const { food_list, menu_list, reviewSummary } = useContext(StoreContext);
+  const navigate = useNavigate();
+  const [search, setSearch] = useState("");
   const { orders } = useCustomerOrders();
   const activeOrder = orders.find(isActiveOrder);
-  const best = food_list.filter((f) => f.bestSeller).slice(0, 8);
   const combos = food_list.filter((f) => f.category === "Combo").slice(0, 4);
-  const popular = food_list.slice(0, 6);
+  const popular = food_list.filter((item) => item.available !== false)
+    .sort((a, b) => Number(Boolean(b.bestSeller)) - Number(Boolean(a.bestSeller))).slice(0, 6);
   const topRated = [...food_list]
     .filter((f) => (reviewSummary[String(f._id)]?.count || 0) > 0)
     .sort((a, b) => (reviewSummary[String(b._id)]?.avg || 0) - (reviewSummary[String(a._id)]?.avg || 0))
@@ -42,9 +44,17 @@ const Home = () => {
         <span>First order? Get <b>₹50 OFF</b> above ₹149 • Free delivery above ₹399 • Open 7:30 AM – 10 PM</span>
       </div>
 
-      <section className="home-section">
+      <section className="home-section home-browse" aria-labelledby="home-browse-title">
+        <form className="home-menu-search" onSubmit={(event) => {
+          event.preventDefault();
+          const query = search.trim();
+          navigate(query ? `/menu?${new URLSearchParams({ q: query })}` : "/menu");
+        }}>
+          <input type="search" aria-label="Search the menu" placeholder="Search paneer, momos or thali" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <button type="submit">Search menu</button>
+        </form>
         <div className="home-section-head">
-          <h2>Explore by category</h2>
+          <h2 id="home-browse-title">Explore by category</h2>
           <Link to="/menu">Browse all</Link>
         </div>
         <div className="home-cats">
@@ -62,29 +72,8 @@ const Home = () => {
           <h2>Popular picks</h2>
           <Link to="/menu">Full menu</Link>
         </div>
-        <div className="home-grid">
+        <div className="home-grid home-popular-grid">
           {popular.map((item) => (
-            <div key={item._id} className="popular-card">
-              <FoodItem
-                image={item.image}
-                name={item.name}
-                desc={item.description}
-                price={item.price}
-                id={item._id}
-                food={item}
-              />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-section">
-        <div className="home-section-head">
-          <h2>Bestsellers</h2>
-          <Link to="/menu">Full menu</Link>
-        </div>
-        <div className="home-grid">
-          {best.map((item) => (
             <FoodItem
               key={item._id}
               image={item.image}

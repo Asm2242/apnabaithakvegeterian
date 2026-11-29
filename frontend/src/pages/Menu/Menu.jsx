@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import FoodItem from "../../components/FoodItem/FoodItem";
@@ -15,25 +15,20 @@ const SORTS = [
 const Menu = () => {
   const { food_list, menu_list, reviewSummary, wishlist } = useContext(StoreContext);
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState(params.get("q") || "");
-  const [sort, setSort] = useState(
-    SORTS.some((s) => s.key === params.get("sort")) ? params.get("sort") : "popular"
-  );
-  const [favOnly, setFavOnly] = useState(false);
-  const [priceBand, setPriceBand] = useState("all");
-
-  const urlQuery = params.get("q") || "";
-  // navbar search se aayi query bhi uthao
-  useEffect(() => {
-    setQuery(urlQuery);
-  }, [urlQuery]);
-
+  const query = params.get("q") || "";
+  const sort = SORTS.some((option) => option.key === params.get("sort")) ? params.get("sort") : "popular";
+  const favOnly = params.get("favourites") === "1";
+  const priceBand = params.get("price") || "all";
   const active = params.get("category") || "All";
-  const setCategory = (c) => {
-    if (c === "All") params.delete("category");
-    else params.set("category", c);
-    setParams(params);
+
+  const updateFilter = (name, value, replace = false) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    setParams(next, { replace, preventScrollReset: true });
   };
+
+  const setCategory = (category) => updateFilter("category", category === "All" ? "" : category);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -77,7 +72,7 @@ const Menu = () => {
         </div>
         <label className="menu-search">
           <span>Search dishes</span>
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try paneer or thali" />
+          <input type="search" value={query} onChange={(event) => updateFilter("q", event.target.value, true)} placeholder="Try paneer or thali" />
         </label>
       </header>
 
@@ -102,14 +97,14 @@ const Menu = () => {
               <p role="status">{shown.length} {shown.length === 1 ? "dish" : "dishes"}</p>
             </div>
             <div className="menu-filters">
-              <button type="button" aria-pressed={favOnly} onClick={() => setFavOnly((previous) => !previous)}>Favourites</button>
-              <select aria-label="Price range" value={priceBand} onChange={(event) => setPriceBand(event.target.value)}>
+              <button type="button" aria-pressed={favOnly} onClick={() => updateFilter("favourites", favOnly ? "" : "1")}>Favourites</button>
+              <select aria-label="Price range" value={priceBand} onChange={(event) => updateFilter("price", event.target.value === "all" ? "" : event.target.value)}>
                 <option value="all">Any price</option>
                 <option value="low">Under ₹50</option>
                 <option value="mid">₹50–150</option>
                 <option value="high">Above ₹150</option>
               </select>
-              <select aria-label="Sort dishes" value={sort} onChange={(event) => setSort(event.target.value)}>
+              <select aria-label="Sort dishes" value={sort} onChange={(event) => updateFilter("sort", event.target.value === "popular" ? "" : event.target.value)}>
                 {SORTS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
               </select>
             </div>
@@ -118,7 +113,7 @@ const Menu = () => {
           {shown.length === 0 ? (
             <div className="menu-empty">
               <p>No dishes match these filters.</p>
-              <button type="button" onClick={() => { setQuery(""); setPriceBand("all"); setFavOnly(false); setParams({}); }}>Clear filters</button>
+              <button type="button" onClick={() => setParams({}, { preventScrollReset: true })}>Clear filters</button>
             </div>
           ) : (
             <div className="menu-grid">
