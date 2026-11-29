@@ -1,102 +1,79 @@
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import "./OrderSuccess.css";
 
-// Cinematic confirmation: food plate loading -> tick/cross -> auto track page
 const OrderSuccess = () => {
   const { id } = useParams();
-  const [params] = useSearchParams();
-  const { url, token, setCartItems, addToCart } = useContext(StoreContext);
-  const navigate = useNavigate();
-  const [phase, setPhase] = useState("loading"); // loading | ok | fail
-  const [order, setOrder] = useState(null);
-  const failed = params.get("failed") === "1";
-  const cod = params.get("cod") === "1";
+  const { url, token, setShowLogin } = useContext(StoreContext);
+  const [result, setResult] = useState(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!token) {
-      navigate("/cart");
-      return;
-    }
-    if (failed) {
-      // server already cleared the cart when the order was created
-      setCartItems({});
-      setPhase("fail");
-      return;
-    }
-    axios
-      .get(url + "/api/order/track/" + id, { headers: { token } })
-      .then((res) => {
-        if (res.data.success) {
-          setOrder(res.data.data.order);
-          setCartItems({});
-          setTimeout(() => setPhase("ok"), 2200);
-        } else setPhase("fail");
-      })
-      .catch(() => setPhase("fail"));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, id]);
+    if (!token) return;
+    const controller = new AbortController();
+    axios.get(url + "/api/order/track/" + id, {
+      headers: { token }, signal: controller.signal, timeout: 10000,
+    }).then(({ data }) => {
+      if (!data.success) throw new Error(data.message || "Order not found.");
+      if (!controller.signal.aborted) setResult({ id, token, attempt, order: data.data.order });
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      const message = axios.isAxiosError(error) ? "Could not check your order right now." : error.message;
+      setResult({ id, token, attempt, error: message });
+    });
+    return () => controller.abort();
+  }, [id, token, url, attempt]);
 
-  const orderAgain = async () => {
-    for (const it of order?.items || []) {
-      const qty = Math.min(it.qty || 1, 10);
-      for (let i = 0; i < qty; i++) await addToCart(it.foodId, it.size || "Regular");
-    }
-    navigate("/cart");
-  };
-
-  useEffect(() => {
-    if (phase !== "ok") return;
-    const t = setTimeout(() => navigate(`/track/${id}`), 3200);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
+  const current = result?.id === id && result.token === token && result.attempt === attempt ? result : null;
+  const order = current?.order;
+  const retry = () => setAttempt((value) => value + 1);
+  const cancelled = order?.status === "CANCELLED";
+  const failed = order?.paymentStatus === "FAILED";
+  const pending = order?.paymentStatus === "PENDING";
+  const confirmed = order && !cancelled && ["COD", "PAID"].includes(order.paymentStatus);
 
   return (
     <div className="success-wrap">
-      {phase === "loading" && (
-        <div className="plate-stage">
-          <div className="steam"><span></span><span></span><span></span></div>
-          <div className="plate">🍛</div>
-          <div className="cloche" />
-          <h2>Cooking your order…</h2>
-          <div className="loadbar"><div /></div>
-        </div>
-      )}
-      {phase === "ok" && (
-        <div className="plate-stage">
-          <div className="tick-circle">
-            <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" /><path d="M14 27l8 8 16-16" /></svg>
-          </div>
-          <h2>Order placed!</h2>
-          <p>
-            {order?.paymentMethod === "cod" || cod
-              ? `Pay ₹${order?.amount} cash on delivery.`
-              : "Payment received. Kitchen started cooking! 👨‍🍳"}
-          </p>
-          <p className="redirect-note">Taking you to live tracking…</p>
-          <div className="loadbar"><div /></div>
-          <Link to={`/track/${id}`} className="track-link">Track now →</Link>
-          {order?.items?.length > 0 && (
-            <button type="button" className="order-again" onClick={orderAgain}>🔁 Order again</button>
-          )}
-        </div>
-      )}
-      {phase === "fail" && (
-        <div className="plate-stage">
-          <div className="cross-circle">
-            <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" /><path d="M17 17l18 18M35 17L17 35" /></svg>
-          </div>
-          <h2>Something failed</h2>
-          <p>Payment was not completed or the order was not found. If any amount was deducted, it will be refunded within 3-5 days.</p>
-          <div className="fail-btns">
-            <Link to="/cart" className="track-link">Try again</Link>
-            <Link to="/myorders" className="ghost-link">My orders</Link>
-          </div>
-        </div>
-      )}
+      <section className="plate-stage" aria-live="polite">
+        {!token ? (
+          <>
+            <h1>Sign in to see this order</h1>
+            <button className="track-link" type="button" onClick={() => setShowLogin(true)}>Sign in</button>
+          </>
+        ) : !current ? (
+          <h1>Checking your order…</h1>
+        ) : current.error ? (
+          <>
+            <h1>Order confirmation unavailable</h1>
+            <p>{current.error}</p>
+            <button className="track-link" type="button" onClick={retry}>Check again</button>
+          </>
+        ) : confirmed ? (
+          <>
+            <div className="tick-circle" aria-hidden="true">
+              <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" /><path d="M14 27l8 8 16-16" /></svg>
+            </div>
+            <h1>Order placed</h1>
+            <p>Order #{id.slice(-6).toUpperCase()}</p>
+            <p>{order.paymentStatus === "PAID" ? `₹${order.amount} paid` : order.mode === "takeaway" ? `Pay ₹${order.amount} at pickup` : `Pay ₹${order.amount} on delivery`}</p>
+            <Link to={`/track/${id}`} className="track-link">Track order</Link>
+          </>
+        ) : (
+          <>
+            <h1>{cancelled ? "Order cancelled" : failed ? "Payment not completed" : pending ? "Payment confirmation pending" : "Order payment status"}</h1>
+            {pending && !cancelled && (
+              <>
+                <p>Check the payment status before placing another order.</p>
+                <button className="track-link" type="button" onClick={retry}>Check again</button>
+              </>
+            )}
+            {failed && !cancelled && <p>If you were charged, contact the restaurant with order #{id.slice(-6).toUpperCase()}.</p>}
+          </>
+        )}
+        {token && <Link to="/myorders" className="ghost-link">My Orders</Link>}
+      </section>
     </div>
   );
 };

@@ -49,7 +49,7 @@ const PlaceOrder = () => {
   const [rzpKey, setRzpKey] = useState(import.meta.env.VITE_RAZORPAY_KEY_ID || "");
 
   const {
-    getTotalCartAmount, token, cartLines, url,
+    getTotalCartAmount, token, cartLines, url, setCartItems,
     phone, setShowLogin,
     coupon, applyCoupon,
   } = useContext(StoreContext);
@@ -210,6 +210,11 @@ const PlaceOrder = () => {
     if (placing || !acceptingOrders) return;
     setPlacing(true);
     try {
+      if (payment === "online" && (!rzpKey || !await loadRazorpayScript())) {
+        toast.error("Online payment is unavailable. Choose Cash on Delivery or try again.");
+        setPlacing(false);
+        return;
+      }
       const orderData = {
         address: {
           name: data.fullName,
@@ -244,18 +249,11 @@ const PlaceOrder = () => {
         return;
       }
 
+      setCartItems({});
       if (response.data.cod) {
         applyCoupon(null);
         toast.success("Order placed! Pay cash on delivery");
-        navigate("/success/" + response.data.orderId + "?cod=1");
-        return;
-      }
-
-      const ok = await loadRazorpayScript();
-      if (!ok || !rzpKey) {
-        toast.error("Payment gateway could not load. Choose Cash on Delivery or try again in a moment.");
-        await axios.post(url + "/api/order/failed", { orderId: response.data.orderId }, { headers: { token } });
-        setPlacing(false);
+        navigate("/success/" + response.data.orderId);
         return;
       }
 
@@ -268,30 +266,36 @@ const PlaceOrder = () => {
         description: "Pure Veg Order Payment",
         order_id: razorpayOrderId,
         handler: async function (resp) {
-          const verifyRes = await axios.post(
-            url + "/api/order/verify",
-            {
-              razorpay_order_id: resp.razorpay_order_id,
-              razorpay_payment_id: resp.razorpay_payment_id,
-              razorpay_signature: resp.razorpay_signature,
-              orderId,
-            },
-            { headers: { token } }
-          );
-          if (verifyRes.data.success) {
-            applyCoupon(null);
-            toast.success("Payment successful");
-            navigate("/success/" + orderId);
-          } else {
-            toast.error("Payment verification failed");
-            navigate("/success/" + orderId + "?failed=1");
+          try {
+            const verifyRes = await axios.post(
+              url + "/api/order/verify",
+              {
+                razorpay_order_id: resp.razorpay_order_id,
+                razorpay_payment_id: resp.razorpay_payment_id,
+                razorpay_signature: resp.razorpay_signature,
+                orderId,
+              },
+              { headers: { token }, timeout: 10000 }
+            );
+            if (verifyRes.data.success) {
+              applyCoupon(null);
+              toast.success("Payment successful");
+            }
+          } catch {
+            toast.info("Checking payment status on the order page.");
           }
+          navigate("/success/" + orderId);
         },
         modal: {
           ondismiss: async function () {
-            await axios.post(url + "/api/order/failed", { orderId }, { headers: { token } });
-            toast.error("Payment cancelled");
-            setPlacing(false);
+            try {
+              await axios.post(url + "/api/order/failed", { orderId }, { headers: { token }, timeout: 8000 });
+            } catch {
+              toast.info("Check My Orders for the latest payment status.");
+            } finally {
+              setPlacing(false);
+              navigate("/success/" + orderId);
+            }
           },
         },
         prefill: {

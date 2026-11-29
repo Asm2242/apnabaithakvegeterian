@@ -1,43 +1,33 @@
-﻿.success-wrap{min-height:70vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
-.plate-stage{text-align:center;max-width:420px;animation:fadeIn 0.5s}
-.plate-stage h2{color:#4A0E0E;font-size:28px;margin:18px 0 8px 0}
-.plate-stage p{color:#8A7A6C}
-.plate{font-size:90px;animation:plateFloat 2s ease-in-out infinite}
-@keyframes plateFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-12px) rotate(4deg)}}
-.steam{display:flex;justify-content:center;gap:14px;margin-bottom:-10px}
-.steam span{width:8px;height:34px;border-radius:8px;background:linear-gradient(#FFD54F55,transparent);animation:steamUp 1.6s ease-in-out infinite}
-.steam span:nth-child(2){animation-delay:0.25s}
-.steam span:nth-child(3){animation-delay:0.5s}
-@keyframes steamUp{0%{transform:translateY(8px) scaleY(0.6);opacity:0}40%{opacity:1}100%{transform:translateY(-10px) scaleY(1.2);opacity:0}}
-.cloche{width:150px;height:14px;margin:6px auto 0 auto;border-radius:50%;background:radial-gradient(ellipse,#4A0E0E22,#0000)}
-.loadbar{width:220px;height:8px;background:#eee;border-radius:8px;margin:20px auto 0 auto;overflow:hidden}
-.loadbar div{height:100%;width:40%;border-radius:8px;background:linear-gradient(90deg,#FF6F00,#FFD54F);animation:loadSlide 1.2s ease-in-out infinite}
-@keyframes loadSlide{0%{margin-left:-40%}100%{margin-left:100%}}
-.tick-circle svg,.cross-circle svg{width:110px;height:110px}
-.tick-circle circle{fill:none;stroke:#0f8a0f;stroke-width:3;stroke-dasharray:157;stroke-dashoffset:157;animation:draw 0.7s ease forwards}
-.tick-circle path{fill:none;stroke:#0f8a0f;stroke-width:4;stroke-linecap:round;stroke-dasharray:40;stroke-dashoffset:40;animation:draw 0.5s 0.6s ease forwards}
-.cross-circle circle{fill:none;stroke:#b3261e;stroke-width:3;stroke-dasharray:157;stroke-dashoffset:157;animation:draw 0.7s ease forwards}
-.cross-circle path{fill:none;stroke:#b3261e;stroke-width:4;stroke-linecap:round;stroke-dasharray:52;stroke-dashoffset:52;animation:draw 0.5s 0.6s ease forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-.redirect-note{font-size:13px;color:#FF6F00 !important;font-weight:600}
-.track-link{display:inline-block;margin-top:16px;background:#FF6F00;color:#fff !important;font-weight:700;border-radius:50px;padding:12px 30px;text-decoration:none}
-.ghost-link{display:inline-block;margin-top:16px;margin-left:10px;color:#FF6F00;font-weight:700}
-.fail-btns{display:flex;gap:6px;justify-content:center;align-items:center}
-html[data-theme="dark"] .plate-stage h2{color:#f3e7d3}
-html[data-theme="dark"] .plate-stage p{color:#c9b896}
-
-
-.order-again {
-  display: block;
-  margin: 14px auto 0;
-  background: transparent;
-  border: 1px solid var(--saffron);
-  color: var(--saffron);
-  border-radius: 50px;
-  padding: 10px 24px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background .2s, color .2s;
+.success-wrap {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 0;
 }
-.order-again:hover { background: var(--saffron); color: #fff; }
 
+.plate-stage {
+  width: min(100%, 460px);
+  padding: clamp(22px, 5vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--cream-2);
+  text-align: center;
+}
+
+.plate-stage h1 { color: var(--text); font-size: clamp(24px, 5vw, 38px); line-height: 1.2; }
+.plate-stage p { margin-top: 8px; color: var(--text-soft); }
+.tick-circle svg { width: 72px; height: 72px; margin-bottom: 12px; }
+.tick-circle circle, .tick-circle path { fill: none; stroke: #429b52; stroke-width: 3; stroke-linecap: round; }
+.plate-stage .track-link, .plate-stage .ghost-link {
+  display: inline-block;
+  min-height: 44px;
+  padding: 12px 16px;
+  margin: 14px 4px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+.plate-stage .track-link { background: #ffd695; color: #421713; }
