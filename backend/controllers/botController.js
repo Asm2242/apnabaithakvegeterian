@@ -6,7 +6,8 @@ import couponModel from "../models/couponModel.js";
 
 // ---------- actions the bot can run (admin only) ----------
 
-const FLOW = ["PLACED", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED"];
+const KITCHEN_FLOW = ["PLACED", "CONFIRMED", "PREPARING", "READY"];
+const payable = { paymentStatus: { $in: ["PAID", "COD"] } };
 
 const botStats = async () => {
     const [pending, today, riders, foods] = await Promise.all([
@@ -18,48 +19,54 @@ const botStats = async () => {
     return `📊 Live: ${pending} active orders • ${today} orders today • ${riders} riders • ${foods} dishes available.`;
 };
 
-// advance every non-final order one step (PLACED->CONFIRMED ... OUT_FOR_DELIVERY->DELIVERED)
+// Bulk actions only advance kitchen stages of paid or COD orders.
 const advanceOrders = async () => {
-    const orders = await orderModel.find({ status: { $nin: ["DELIVERED", "CANCELLED"] } });
+    const orders = await orderModel.find({ ...payable, status: { $in: KITCHEN_FLOW.slice(0, -1) } });
     let moved = 0;
-    for (const o of orders) {
-        const i = FLOW.indexOf(o.status);
-        if (i >= 0 && i < FLOW.length - 1) {
-            o.status = FLOW[i + 1];
-            await o.save();
-            moved++;
-        }
+    for (const order of orders) {
+        const next = KITCHEN_FLOW[KITCHEN_FLOW.indexOf(order.status) + 1];
+        const result = await orderModel.updateOne(
+            { _id: order._id, status: order.status, ...payable },
+            { $set: { status: next } }
+        );
+        moved += result.modifiedCount;
     }
-    return `✅ ${moved} order(s) aage badha diye. Baaki (DELIVERED/CANCELLED) chhoo diye.`;
+    return `✅ ${moved} kitchen order(s) advanced. Ready orders wait for pickup.`;
 };
 
-// assign unassigned READY/OUT_FOR_DELIVERY orders to least-busy on-duty rider
+// Assign ready deliveries to the least-busy on-duty rider.
 const assignRiders = async () => {
     const riders = await userModel.find({ role: "rider", active: true }).select("_id name");
     if (riders.length === 0) return "❌ Koi rider account nahi hai. Pehle Riders tab me rider banao.";
     const profiles = await riderModel.find({ userId: { $in: riders.map((r) => r._id) } });
     const onDuty = profiles.filter((p) => p.onDuty).map((p) => String(p.userId));
-    const pool = onDuty.length ? onDuty : riders.map((r) => String(r._id));
-    const free = await orderModel.find({
-        status: { $in: ["READY", "OUT_FOR_DELIVERY"] },
-        $or: [{ riderId: "" }, { riderId: { $exists: false } }]
-    });
+    if (onDuty.length === 0) return "No riders are on duty. Orders are still waiting for assignment.";
+    const unassignedReady = {
+        ...payable,
+        status: "READY",
+        mode: { $ne: "takeaway" },
+        $or: [{ riderId: "" }, { riderId: null }]
+    };
+    const free = await orderModel.find(unassignedReady).sort({ date: 1 });
     if (free.length === 0) return "Sab orders me rider laga hai. Kuch assign karne ko nahi. 👍";
     const counts = await orderModel.aggregate([
-        { $match: { riderId: { $in: pool }, status: { $nin: ["DELIVERED", "CANCELLED"] } } },
+        { $match: { riderId: { $in: onDuty }, status: { $nin: ["DELIVERED", "CANCELLED"] } } },
         { $group: { _id: "$riderId", n: { $sum: 1 } } }
     ]);
     const load = Object.fromEntries(counts.map((c) => [c._id, c.n]));
-    let ai = 0;
-    for (const o of free) {
-        pool.sort((a, b) => (load[a] || 0) - (load[b] || 0));
-        const pick = pool[ai++ % pool.length];
-        o.riderId = pick;
-        if (o.status === "READY") o.status = "OUT_FOR_DELIVERY";
-        await o.save();
-        load[pick] = (load[pick] || 0) + 1;
+    let assigned = 0;
+    for (const order of free) {
+        const riderId = [...onDuty].sort((a, b) => (load[a] || 0) - (load[b] || 0))[0];
+        const result = await orderModel.updateOne(
+            { _id: order._id, ...unassignedReady },
+            { $set: { riderId } }
+        );
+        if (result.modifiedCount) {
+            load[riderId] = (load[riderId] || 0) + 1;
+            assigned++;
+        }
     }
-    return `🛵 ${free.length} order(s) riders ko assign kar diye (sabse free rider ko pehle).`;
+    return `🛵 ${assigned} ready order(s) assigned to on-duty riders. Riders mark pickup when leaving.`;
 };
 
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -81,11 +88,11 @@ const TUTORIALS = {
     dish: `🍲 Dish add/edit:\nAdmin → Foods → Add dish: naam, category, price, Half/Full (pizza me Small/Regular), photo → Save. Edit ke liye dish par Edit dabao. Bechna band ho to Hide dabao.`,
     rider: `🛵 Rider:\nAdmin → Riders → naam/email/password/phone → Create. Rider apne phone par rider wale URL se login karega, duty ON karega. Order assign: Orders tab me order ke saamne rider chuno.`,
     coupon: `🎟️ Coupon:\nAdmin → Coupons → CODE + value + min order → Save. Customer cart me code dalega. WELCOME50 first-order auto offer hai.`,
-    order: `📦 Orders:\nAdmin → Orders → status filter, payment filter (COD / Online-paid). Status dropdown se aage badhao. "advance all" likho to main sab pending orders ek step aage badha dunga. "assign riders" likho to free riders ko baant dunga.`,
+    order: `📦 Orders:\nAdmin → Orders → status filter, payment filter (COD / Online-paid). Status dropdown se aage badhao. "advance all" likho to main paid aur COD kitchen orders ek step aage badha dunga. "assign riders" likho to free riders ko baant dunga.`,
     otp: `📱 OTP:\nCustomer +91 number → OTP → login. OTP abhi Render Logs me dikhta hai ([OTP dev]). Asli SMS ke liye MSG91 key backend env me daalo.`,
 };
 
-const helpText = () => `🤖 Main Apna Baithak helper hun! Ye kar sakta hun:\n• "report" — live stats\n• "advance all" — sab orders ek step aage\n• "assign riders" — free orders baanto\n• "chai hide karo" — dish on/off\n• "photo upload kaise" — zip tutorial\n• "dish/rider/coupon/order/otp" — tutorial\n• "help" — ye list`;
+const helpText = () => `🤖 Main Apna Baithak helper hun! Ye kar sakta hun:\n• "report" — live stats\n• "advance all" — paid aur COD kitchen orders ek step aage\n• "assign riders" — free orders baanto\n• "chai hide karo" — dish on/off\n• "photo upload kaise" — zip tutorial\n• "dish/rider/coupon/order/otp" — tutorial\n• "help" — ye list`;
 
 // ---------- rule-based brain (no key needed) ----------
 const ruleBrain = async (text) => {

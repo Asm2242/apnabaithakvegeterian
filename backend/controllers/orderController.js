@@ -286,8 +286,24 @@ const updateStatus = async (req, res) => {
     if (["DELIVERED", "CANCELLED"].includes(prevStatus) && prevStatus !== req.body.status) {
       return res.json({ success: false, message: "Order already closed" });
     }
-    order.status = req.body.status;
-    if (req.body.riderId) order.riderId = req.body.riderId;
+    const { status, riderId } = req.body;
+    const advancing = status !== prevStatus && status !== "CANCELLED";
+    const assigning = riderId && riderId !== order.riderId;
+    if ((advancing || assigning) && !["PAID", "COD"].includes(order.paymentStatus)) {
+      return res.json({ success: false, message: "Wait for confirmed payment before fulfilling this order." });
+    }
+    if (assigning) {
+      if (order.mode === "takeaway" || ["DELIVERED", "CANCELLED"].includes(prevStatus)) {
+        return res.json({ success: false, message: "Riders can only be assigned to active deliveries." });
+      }
+      const rider = await userModel.exists({ _id: riderId, role: "rider", active: true });
+      if (!rider) return res.json({ success: false, message: "Choose an active rider." });
+      order.riderId = riderId;
+    }
+    if (advancing && status === "OUT_FOR_DELIVERY" && (!order.riderId || order.mode === "takeaway")) {
+      return res.json({ success: false, message: "Assign a rider before starting delivery." });
+    }
+    order.status = status;
     await order.save();
     if (prevStatus !== req.body.status) {
       const u = await userModel.findById(order.userId).select("phone");

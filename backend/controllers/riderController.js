@@ -52,7 +52,7 @@ const loginRider = async (req, res) => {
 // Orders assigned to this rider (OUT_FOR_DELIVERY + recent delivered)
 const myOrders = async (req, res) => {
     try {
-        const orders = await orderModel.find({ riderId: req.body.userId })
+        const orders = await orderModel.find({ riderId: req.body.userId, paymentStatus: { $in: ["PAID", "COD"] }, mode: { $ne: "takeaway" } })
             .sort({ date: -1 }).limit(50);
         res.json({ success: true, data: orders });
     } catch (error) {
@@ -68,6 +68,9 @@ const updateDeliveryStatus = async (req, res) => {
         const { orderId, status } = req.body;
         const order = await orderModel.findOne({ _id: orderId, riderId: req.body.userId });
         if (!order) return res.json({ success: false, message: "Order not assigned to you" });
+        if (!["PAID", "COD"].includes(order.paymentStatus) || order.mode === "takeaway") {
+            return res.json({ success: false, message: "This order is not eligible for delivery." });
+        }
         if (!["OUT_FOR_DELIVERY", "DELIVERED"].includes(status)) {
             return res.json({ success: false, message: "Invalid status" });
         }
@@ -83,7 +86,7 @@ const updateDeliveryStatus = async (req, res) => {
         }
         if (order.status === status) return res.json({ success: true, message: "Status updated" });
         const result = await orderModel.updateOne(
-            { _id: order._id, riderId: req.body.userId, status: order.status },
+            { _id: order._id, riderId: req.body.userId, status: order.status, paymentStatus: order.paymentStatus },
             { $set: { status } }
         );
         if (!result.modifiedCount) {
