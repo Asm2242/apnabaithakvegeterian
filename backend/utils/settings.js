@@ -1,7 +1,8 @@
 import settingModel from "../models/settingModel.js";
 
 export const SETTING_DEFAULTS = {
-    onlinePayment: true
+    onlinePayment: true,
+    acceptingOrders: true
 };
 
 export const getSetting = async (key) => {

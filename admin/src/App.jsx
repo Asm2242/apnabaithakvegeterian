@@ -28,29 +28,45 @@ function Switch({ checked, onChange, disabled }) {
 }
 
 function Settings({ token }) {
-  const [settings, setSettings] = useState({ onlinePayment: true });
+  const [settings, setSettings] = useState(null);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const res = await api(token).get("/api/admin/settings");
-    if (res.data.success) setSettings(res.data.data);
+    try {
+      const res = await api(token).get("/api/admin/settings", { timeout: 10000 });
+      if (!res.data.success) throw new Error();
+      setSettings(res.data.data);
+    } catch { toast.error("Could not load shop settings"); }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [token]);
 
-  const flip = async (value) => {
+  const flip = async (key, value) => {
     setBusy(true);
-    const res = await api(token).post("/api/admin/settings", {
-      key: "onlinePayment",
-      value,
-    });
-    if (res.data.success) setSettings(res.data.data);
-    else toast.error(res.data.message || "Update fail");
-    setBusy(false);
+    try {
+      const res = await api(token).post("/api/admin/settings", { key, value }, { timeout: 10000 });
+      if (!res.data.success) throw new Error(res.data.message || "Update failed");
+      setSettings(res.data.data);
+    } catch (error) {
+      toast.error(error.message || "Update failed");
+    } finally {
+      setBusy(false);
+    }
   };
+
+  if (!settings) return <div className="card"><button type="button" onClick={load}>Load shop settings</button></div>;
+  const acceptingOrders = settings.acceptingOrders !== false;
 
   return (
     <div className="card">
       <h3>⚙️ Shop Settings</h3>
+      <div className="setting-row">
+        <div className="info">
+          <b>Accepting orders <span className={`pill ${acceptingOrders ? "live" : "off"}`}>{acceptingOrders ? "Open" : "Paused"}</span></b>
+          <small>Pause new orders during a rush. Current orders can still be prepared, dispatched and tracked.</small>
+        </div>
+        <Switch checked={acceptingOrders} disabled={busy} onChange={(value) => flip("acceptingOrders", value)} />
+      </div>
+      <hr />
       <div className="setting-row">
         <div className="info">
           <b>
@@ -67,7 +83,7 @@ function Settings({ token }) {
         <Switch
           checked={settings.onlinePayment}
           disabled={busy}
-          onChange={flip}
+          onChange={(value) => flip("onlinePayment", value)}
         />
       </div>
       <hr />

@@ -74,10 +74,10 @@ const getSettings = async (req, res) => {
 const updateSettings = async (req, res) => {
     try {
         const { key } = req.body;
-        if (key !== "onlinePayment") {
-            return res.json({ success: false, message: "Unknown setting" });
+        if (!["onlinePayment", "acceptingOrders"].includes(key) || typeof req.body.value !== "boolean") {
+            return res.json({ success: false, message: "Invalid setting or value" });
         }
-        await setSetting(key, !!req.body.value);
+        await setSetting(key, req.body.value);
         res.json({ success: true, data: await getAllSettings() });
     } catch (error) {
         console.log(error);

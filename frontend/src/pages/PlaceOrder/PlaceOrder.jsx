@@ -45,6 +45,7 @@ const PlaceOrder = () => {
   const [confirmedAddress, setConfirmedAddress] = useState(null);
   const [editingPin, setEditingPin] = useState(false);
   const [onlineOn, setOnlineOn] = useState(true);
+  const [acceptingOrders, setAcceptingOrders] = useState(true);
   const [rzpKey, setRzpKey] = useState(import.meta.env.VITE_RAZORPAY_KEY_ID || "");
 
   const {
@@ -108,17 +109,20 @@ const PlaceOrder = () => {
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
-  // admin ka online payment switch + razorpay key (backend is source of truth)
   useEffect(() => {
-    axios
-      .get(url + "/api/order/config")
-      .then((res) => {
-        if (res.data.success) {
-          setOnlineOn(!!res.data.data.onlinePayment);
-          if (res.data.data.razorpayKeyId) setRzpKey(res.data.data.razorpayKeyId);
-        }
-      })
-      .catch(() => {});
+    const controller = new AbortController();
+    const refreshConfig = async () => {
+      try {
+        const { data } = await axios.get(url + "/api/order/config", { signal: controller.signal, timeout: 8000 });
+        if (!data.success || controller.signal.aborted) return;
+        setOnlineOn(Boolean(data.data.onlinePayment));
+        setAcceptingOrders(data.data.acceptingOrders !== false);
+        if (data.data.razorpayKeyId) setRzpKey(data.data.razorpayKeyId);
+      } catch { /* Order submission checks the current setting on the server. */ }
+    };
+    refreshConfig();
+    const timer = setInterval(refreshConfig, 15000);
+    return () => { clearInterval(timer); controller.abort(); };
   }, [url]);
 
   useEffect(() => {
@@ -203,7 +207,7 @@ const PlaceOrder = () => {
 
   const placeOrder = async (e) => {
     e.preventDefault();
-    if (placing) return;
+    if (placing || !acceptingOrders) return;
     setPlacing(true);
     try {
       const orderData = {
@@ -301,8 +305,8 @@ const PlaceOrder = () => {
       const rzp = new window.Razorpay(options);
       rzp.open();
     } catch (error) {
-      console.error(error);
-      toast.error("Error placing order");
+      if (error.response?.data?.code === "ORDERS_PAUSED") setAcceptingOrders(false);
+      toast.error(error.response?.data?.message || "Error placing order");
       setPlacing(false);
     }
   };
@@ -316,6 +320,7 @@ const PlaceOrder = () => {
 
   return (
     <div className="checkout-steps">
+      {!acceptingOrders && <p className="pay-off-note" role="status">The kitchen has paused new orders. Your cart is saved. Try again shortly.</p>}
       <div className="mode-toggle">
         {["delivery", "takeaway"].map((m) => (
           <button
@@ -485,8 +490,8 @@ const PlaceOrder = () => {
                 </div>
               </div>
             </div>
-            <button className="place-order-submit" type="submit" disabled={placing}>
-              {placing ? "Processing…" : payment === "online" ? `Pay ₹${grand} securely` : `Place order • ₹${grand}`}
+            <button className="place-order-submit" type="submit" disabled={placing || !acceptingOrders}>
+              {!acceptingOrders ? "Orders paused" : placing ? "Processing…" : payment === "online" ? `Pay ₹${grand} securely` : `Place order • ₹${grand}`}
             </button>
             {payment === "online" && (
               <p className="secure-note">Secure payment by Razorpay. Free delivery above ₹399.</p>

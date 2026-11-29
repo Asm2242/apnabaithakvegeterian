@@ -6,7 +6,7 @@ import foodModel from "../models/foodModel.js";
 import riderModel from "../models/riderModel.js";
 import { couponDiscount } from "./couponController.js";
 import { notifyOwnerNewOrder, notifyCustomer } from "../utils/notify.js";
-import { isOnlinePaymentOn } from "../utils/settings.js";
+import { getAllSettings, getSetting, isOnlinePaymentOn } from "../utils/settings.js";
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -34,10 +34,12 @@ const priceFor = (food, size) => {
 // GET /api/order/config — public shop config for checkout (no auth needed)
 const getConfig = async (req, res) => {
   try {
+    const settings = await getAllSettings();
     res.json({
       success: true,
       data: {
-        onlinePayment: await isOnlinePaymentOn(),
+        onlinePayment: Boolean(settings.onlinePayment),
+        acceptingOrders: settings.acceptingOrders !== false,
         // key_id is public by design — frontend reads it from here so
         // test/live mismatch between deploy envs can never happen again
         razorpayKeyId: process.env.RAZORPAY_KEY_ID || "",
@@ -52,6 +54,14 @@ const getConfig = async (req, res) => {
 const placeOrder = async (req, res) => {
   try {
     const { userId, items, address, landmark, notes, mode, paymentMethod, otpVerified, couponCode, lat, lng } = req.body;
+
+    if (await getSetting("acceptingOrders") === false) {
+      return res.status(409).json({
+        success: false,
+        code: "ORDERS_PAUSED",
+        message: "The kitchen is temporarily paused. Please try again shortly."
+      });
+    }
 
     if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
       return res.json({ success: false, message: "Cart is empty" });
