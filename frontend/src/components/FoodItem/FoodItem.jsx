@@ -31,7 +31,6 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
   const key = `${itemId}__${size}`;
   const qty = cartItems[key] || 0;
   const variantQty = options.reduce((count, option) => count + (cartItems[`${itemId}__${option}`] || 0), 0);
-  const displayPrice = dual ? Math.min(...options.map((option) => priceFor(item, option))) : priceFor(item, size);
   const soldOut = item.available === false;
   const rating = reviewSummary[String(itemId)];
 
@@ -74,12 +73,15 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
 
         <div className="food-card-bottom">
           <div className="food-card-price">
-            {dual && <small>From</small>}
-            <b>₹{displayPrice}</b>
+            {dual && <small>{options.join(" / ")}</small>}
+            <b className={dual ? "food-card-variant-prices" : undefined}>
+              {dual ? options.map((option) => `₹${priceFor(item, option)}`).join(" / ") : `₹${priceFor(item, size)}`}
+            </b>
           </div>
           {dual && !soldOut ? (
-            <button type="button" className="food-card-add" aria-haspopup="dialog" onClick={() => picker.current?.showModal()}>
-              {variantQty > 0 ? `${variantQty} in cart` : <><span>+</span> ADD</>}
+            <button type="button" className="food-card-add food-card-add-variants" aria-haspopup="dialog" onClick={() => picker.current?.showModal()}>
+              <strong>{variantQty > 0 ? `${variantQty} in cart` : "+ ADD"}</strong>
+              <small>{options.length} options</small>
             </button>
           ) : qty === 0 || soldOut ? (
             <button

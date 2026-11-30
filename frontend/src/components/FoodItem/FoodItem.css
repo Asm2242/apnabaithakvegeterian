@@ -311,3 +311,20 @@ html[data-theme="dark"] .food-item { background: #241811; color: var(--text); }
   .food-size-picker { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 20px 20px 0 0; }
   .food-size-sheet { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 }
+
+.food-card-price .food-card-variant-prices {
+  font-size: clamp(.95rem, 2vw, 1.14rem);
+  white-space: nowrap;
+}
+.food-card .food-card-add-variants {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+}
+.food-card-add-variants small {
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: normal;
+}
