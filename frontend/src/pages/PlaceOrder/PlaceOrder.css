@@ -51,7 +51,7 @@
 .mode-toggle button{
     flex: 1;
     border: 1px solid #E8D5B5;
-    background: var(--cream)8EC;
+    background: var(--cream);
     border-radius: 20px;
     padding: 10px;
     font-weight: 600;
@@ -138,7 +138,7 @@ html[data-theme="dark"] .pay-off-note{
 .change-addr-btn{
     width: 100%;
     margin-top: 12px;
-    background: var(--cream)8EC;
+    background: var(--cream);
     color: #FF6F00;
     border: 1px solid #FF6F00;
     border-radius: 8px;
@@ -221,3 +221,40 @@ html[data-theme="dark"] .loc-confirm-pin {
   border-color: #5a4028;
 }
 html[data-theme="dark"] .loc-confirm-coords b { color: #FFD54F; }
+
+.checkout-heading { margin: 0 auto 20px; color: var(--text); }
+.checkout-heading h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; margin-bottom: 6px; }
+.checkout-heading p { color: var(--text-soft); }
+.checkout-steps .stepper { list-style: none; padding: 0; }
+.checkout-steps .place-order { margin: 20px 0 44px; gap: clamp(16px, 4vw, 40px); }
+.checkout-contact-review {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+    margin-bottom: 20px;
+    border: 1px solid var(--line);
+    background: var(--cream-2);
+    border-radius: 16px;
+}
+.checkout-contact-review h2 { font-size: 1.15rem; }
+.checkout-contact-review p { overflow-wrap: anywhere; }
+.checkout-contact-review .back-btn { margin: 0; min-height: 44px; }
+.checkout-items { margin: 10px 0 16px; }
+.checkout-items summary { cursor: pointer; padding: 8px 0; font-weight: 650; }
+.checkout-items ul { list-style: none; padding: 0; }
+.checkout-items li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
+.checkout-steps .place-order-right .place-order-submit { min-height: 48px; }
+.step-card .multi-field > * { min-width: 0; }
+html[data-theme="dark"] .checkout-steps .mode-toggle button.active {
+    background: #ffd695;
+    color: #421713;
+    border-color: #ffd695;
+}
+html[data-theme="dark"] .checkout-steps .stepper .step.now { color: #ffd695; }
+html[data-theme="dark"] .checkout-steps .stepper .step.done { color: #a9dcae; }
+@media (max-width: 700px) {
+    .checkout-steps { padding-inline: 0; }
+    .checkout-steps .place-order-left, .checkout-steps .place-order-right { max-width: none; }
+}

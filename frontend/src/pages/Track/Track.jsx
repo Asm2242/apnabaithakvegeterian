@@ -118,6 +118,7 @@ const Track = () => {
   const info = STATUS_INFO[order.status] || STATUS_INFO.PLACED;
   const closed = order.status === "CANCELLED" || order.status === "DELIVERED";
   const searchingRider = order.status === "READY" && !rider;
+  const takeaway = order.mode === "takeaway";
   const inTransit = order.status === "OUT_FOR_DELIVERY";
   const stage = DELIVERY_STAGES.findIndex(([status]) => status === order.status);
   const gpsTime = rider?.updatedAt ? new Date(rider.updatedAt).getTime() : null;
@@ -128,20 +129,26 @@ const Track = () => {
 
   return (
     <div className="track">
-      <Link className="tracking-orders-link" to="/myorders">My Orders</Link>
+      <header className="tracking-page-heading">
+        <div><h1>Order tracking</h1><p>Order #{id.slice(-6).toUpperCase()}</p></div>
+        <Link className="tracking-orders-link" to="/myorders">My Orders</Link>
+      </header>
       {err && <p role="status">Connection interrupted. Showing the last order update.</p>}
-      <div className="status-hero">
-        <div className="status-emoji">{info.emoji}</div>
-        <h2>{info.title}</h2>
-        <p className="status-sub typing">
-          {searchingRider ? "Waiting for the restaurant to assign a rider." : info.sub}
+      <div className="status-hero" role="status">
+        <div className="status-emoji" aria-hidden="true">{info.emoji}</div>
+        <h2>{takeaway && order.status === "READY" ? "Ready for pickup" : takeaway && order.status === "DELIVERED" ? "Order collected" : info.title}</h2>
+        <p className="status-sub">
+          {takeaway && order.status === "READY" ? "Collect your order at Apna Baithak." : searchingRider ? "Waiting for the restaurant to assign a rider." : info.sub}
         </p>
-        <p className="track-total">₹{order.amount} • {order.paymentMethod === "cod" ? "Pay cash on delivery" : order.paymentStatus}</p>
+        <p className="track-total">₹{order.amount} • {order.paymentMethod === "cod" ? (takeaway ? "Pay at pickup" : "Pay cash on delivery") : order.paymentStatus}</p>
       </div>
 
-      {stage >= 0 && <ol className="delivery-timeline" aria-label="Delivery progress">
+      {stage >= 0 && <ol className="delivery-timeline" aria-label="Order progress">
         {DELIVERY_STAGES.map(([status, label], index) => (
-          <li key={status} className={index <= stage ? "reached" : ""} aria-current={index === stage ? "step" : undefined}>{label}</li>
+          takeaway && status === "OUT_FOR_DELIVERY" ? null :
+            <li key={status} className={index <= stage ? "reached" : ""} aria-current={index === stage ? "step" : undefined}>
+              {takeaway && status === "DELIVERED" ? "Collected" : label}
+            </li>
         ))}
       </ol>}
 
@@ -181,6 +188,13 @@ const Track = () => {
         </div>
       )}
 
+      {!takeaway && order.address && (
+        <section className="help-box tracking-address">
+          <h3>Delivery address</h3>
+          <p>{typeof order.address === "string" ? order.address : [order.address.street, order.address.city, order.address.zipcode].filter(Boolean).join(", ")}</p>
+          {order.landmark && <small>{order.landmark}</small>}
+        </section>
+      )}
       <div className="track-items">
         <h3>Your items</h3>
         <ul>

@@ -123,3 +123,13 @@ html[data-theme="dark"] .steps li.done{color:#f3e7d3}
     text-decoration: underline;
     text-underline-offset: .2em;
 }
+
+.track { max-width: 760px; padding: 0; }
+.tracking-page-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.tracking-page-heading h1 { font-size: clamp(27px, 4vw, 39px); line-height: 1.1; }
+.tracking-page-heading p { margin-top: 4px; color: var(--text-soft); }
+.tracking-page-heading .tracking-orders-link { margin-bottom: 0; padding: 10px 0; }
+.track .status-hero { text-align: left; background: #421713; border-color: #9a673a; }
+.track .status-emoji { font-size: 32px; animation: none; }
+.track .delivery-timeline { grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); }
+.tracking-address p, .tracking-address small { color: var(--text-soft); overflow-wrap: anywhere; }

@@ -49,7 +49,7 @@ const PlaceOrder = () => {
   const [rzpKey, setRzpKey] = useState(import.meta.env.VITE_RAZORPAY_KEY_ID || "");
 
   const {
-    getTotalCartAmount, token, cartLines, url, setCartItems,
+    getTotalCartAmount, token, cartLines, url, setCartItems, food_list, priceFor,
     phone, setShowLogin,
     coupon, applyCoupon,
   } = useContext(StoreContext);
@@ -319,11 +319,19 @@ const PlaceOrder = () => {
   const discount = coupon?.discount || 0;
   const delivery = deliveryFee(subtotal, mode);
   const grand = Math.max(0, subtotal - discount) + delivery;
+  const contents = step === "payment" ? cartLines().flatMap((line) => {
+    const dish = food_list.find((item) => String(item._id) === line.foodId);
+    return dish ? [{ ...line, name: dish.name, amount: priceFor(dish, line.size) * line.qty }] : [];
+  }) : [];
 
   if (token && loadingDetails) return <p role="status">Loading saved checkout details…</p>;
 
   return (
     <div className="checkout-steps">
+      <header className="checkout-heading">
+        <h1>Checkout</h1>
+        <p>{step === "payment" ? "Review your order and choose how to pay." : mode === "takeaway" ? "Confirm who is collecting the order." : "Confirm where we should deliver and who to contact."}</p>
+      </header>
       {!acceptingOrders && <p className="pay-off-note" role="status">The kitchen has paused new orders. Your cart is saved. Try again shortly.</p>}
       <div className="mode-toggle">
         {["delivery", "takeaway"].map((m) => (
@@ -331,6 +339,7 @@ const PlaceOrder = () => {
             key={m}
             type="button"
             className={mode === m ? "active" : ""}
+            aria-pressed={mode === m}
             disabled={savingDetails || placing}
             onClick={() => {
               setMode(m);
@@ -343,16 +352,16 @@ const PlaceOrder = () => {
         ))}
       </div>
 
-      <div className="stepper">
-        {["Pin", "Details", "Payment"].map((s, i) => {
-          const idx = ["pin", "details", "payment"].indexOf(step);
+      <ol className="stepper" aria-label="Checkout progress">
+        {(mode === "delivery" ? [["pin", "Location"], ["details", "Contact"], ["payment", "Payment"]] : [["details", "Contact"], ["payment", "Payment"]]).map(([key, label], i, steps) => {
+          const idx = steps.findIndex(([value]) => value === step);
           return (
-            <div key={s} className={`step ${i < idx ? "done" : ""} ${i === idx ? "now" : ""}`}>
-              <span>{i + 1}</span> {s}
-            </div>
+            <li key={key} className={`step ${i < idx ? "done" : ""} ${i === idx ? "now" : ""}`} aria-current={i === idx ? "step" : undefined}>
+              <span>{i + 1}</span> {label}
+            </li>
           );
         })}
-      </div>
+      </ol>
 
       {step === "pin" && mode === "delivery" && (
         confirmedAddress && pin && !editingPin ? (
@@ -441,21 +450,29 @@ const PlaceOrder = () => {
       {step === "payment" && (
         <form onSubmit={placeOrder} className="place-order">
           <div className="place-order-left">
-            <h2 className="font24">💳 Payment</h2>
+            <section className="checkout-contact-review" aria-label="Order contact">
+              <div>
+                <h2>{mode === "delivery" ? "Deliver to" : "Takeaway contact"}</h2>
+                <p><b>{data.fullName}</b> · {cleanMobile(data.phone || phone)}</p>
+                {mode === "delivery" && <p>{[data.flat, data.street, data.city, data.zipcode].filter(Boolean).join(", ")}</p>}
+              </div>
+              <button type="button" className="back-btn" disabled={placing} onClick={() => setStep("details")}>Edit</button>
+            </section>
+            <h2 className="font24">Payment method</h2>
             <div className="pay-methods">
               <label className={payment === "online" ? "active" : ""}>
                 <input
                   type="radio"
                   name="payment"
                   checked={payment === "online"}
-                  disabled={!onlineOn}
+                  disabled={!onlineOn || placing}
                   onChange={() => setPayment("online")}
                 />
                 <span><b>Online Payment</b><small>UPI, card, netbanking — pay now</small></span>
               </label>
               <label className={payment === "cod" ? "active" : ""}>
-                <input type="radio" name="payment" checked={payment === "cod"} onChange={() => setPayment("cod")} />
-                <span><b>Cash on Delivery</b><small>Pay cash when order arrives</small></span>
+                <input type="radio" name="payment" checked={payment === "cod"} disabled={placing} onChange={() => setPayment("cod")} />
+                <span><b>{mode === "takeaway" ? "Cash at pickup" : "Cash on delivery"}</b><small>{mode === "takeaway" ? "Pay at the restaurant" : "Pay when your order arrives"}</small></span>
               </label>
             </div>
             {!onlineOn && (
@@ -463,11 +480,19 @@ const PlaceOrder = () => {
                 Online payment is temporarily disabled — Cash on Delivery has been selected.
               </p>
             )}
-            <button type="button" className="back-btn" onClick={() => setStep("details")}>← Details</button>
           </div>
           <div className="place-order-right">
             <div className="cart-total">
-              <h2>Order Summary</h2>
+              <h2>Order summary</h2>
+              {contents.length > 0 && <details className="checkout-items">
+                <summary>{contents.reduce((count, item) => count + item.qty, 0)} items in this order</summary>
+                <ul>{contents.map((item) => (
+                  <li key={`${item.foodId}__${item.size}`}>
+                    <span>{item.qty} × {item.name}{item.size === "Regular" ? "" : ` (${item.size})`}</span>
+                    <b>₹{item.amount}</b>
+                  </li>
+                ))}</ul>
+              </details>}
               <div>
                 <div className="cart-total-details">
                   <p>Subtotal</p>
@@ -485,7 +510,7 @@ const PlaceOrder = () => {
                 )}
                 <div className="cart-total-details">
                   <p>Delivery Fee</p>
-                  <p>₹{delivery}</p>
+                  <p>{delivery === 0 ? "Free" : `₹${delivery}`}</p>
                 </div>
                 <hr />
                 <div className="cart-total-details">
