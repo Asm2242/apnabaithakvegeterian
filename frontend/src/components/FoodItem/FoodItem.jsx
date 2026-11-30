@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useId, useRef } from "react";
 import { Link } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import "./FoodItem.css";
@@ -14,6 +14,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
     isPizza,
     hasHalfFull,
     defaultSize,
+    sizesFor,
     wishlist,
     toggleWish,
     reviewSummary,
@@ -23,10 +24,14 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
   const itemId = item._id || id;
   const wished = wishlist.includes(itemId);
   const dual = isPizza(item) || hasHalfFull(item);
-  const options = isPizza(item) ? ["Small", "Regular"] : ["Half", "Full"];
-  const [size, setSize] = useState(defaultSize(item));
+  const options = dual ? sizesFor(item) : [];
+  const size = defaultSize(item);
+  const picker = useRef(null);
+  const pickerTitle = useId();
   const key = `${itemId}__${size}`;
   const qty = cartItems[key] || 0;
+  const variantQty = options.reduce((count, option) => count + (cartItems[`${itemId}__${option}`] || 0), 0);
+  const displayPrice = dual ? Math.min(...options.map((option) => priceFor(item, option))) : priceFor(item, size);
   const soldOut = item.available === false;
   const rating = reviewSummary[String(itemId)];
 
@@ -67,27 +72,16 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
         </h3>
         <p className="food-card-desc">{desc}</p>
 
-        {dual && (
-          <div className="food-card-sizes" role="group" aria-label="Choose size">
-            {options.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={size === s}
-                className={size === s ? "size-chip active" : "size-chip"}
-                onClick={() => setSize(s)}
-              >
-                {s} <span>₹{priceFor(item, s)}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
         <div className="food-card-bottom">
           <div className="food-card-price">
-            <b>₹{priceFor(item, size)}</b>
+            {dual && <small>From</small>}
+            <b>₹{displayPrice}</b>
           </div>
-          {qty === 0 ? (
+          {dual && !soldOut ? (
+            <button type="button" className="food-card-add" aria-haspopup="dialog" onClick={() => picker.current?.showModal()}>
+              {variantQty > 0 ? `${variantQty} in cart` : <><span>+</span> ADD</>}
+            </button>
+          ) : qty === 0 || soldOut ? (
             <button
               type="button"
               className="food-card-add"
@@ -109,6 +103,41 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
           {rating?.count ? `${rating.count} ${rating.count === 1 ? "review" : "reviews"}` : "Rate this dish"}
         </Link>
       </div>
+      {dual && !soldOut && (
+        <dialog
+          ref={picker}
+          className="food-size-picker"
+          aria-labelledby={pickerTitle}
+          onClick={(event) => { if (event.target === event.currentTarget) picker.current.close(); }}
+        >
+          <div className="food-size-sheet">
+            <header>
+              <div><h2 id={pickerTitle}>{name}</h2><p>Choose a size</p></div>
+              <button type="button" className="food-size-close" aria-label="Close size picker" onClick={() => picker.current.close()}>×</button>
+            </header>
+            <ul>
+              {options.map((option) => {
+                const count = cartItems[`${itemId}__${option}`] || 0;
+                return (
+                  <li key={option}>
+                    <div><strong>{option}</strong><span>₹{priceFor(item, option)}</span></div>
+                    {count > 0 ? (
+                      <div className="food-size-quantity">
+                        <button type="button" aria-label={`Remove one ${option}`} onClick={() => removeFromCart(itemId, option)}>−</button>
+                        <output aria-label={`${option} quantity`}>{count}</output>
+                        <button type="button" aria-label={`Add one ${option}`} onClick={() => addToCart(itemId, option)}>+</button>
+                      </div>
+                    ) : (
+                      <button type="button" className="food-size-add" aria-label={`Add ${option}`} onClick={() => addToCart(itemId, option)}>Add</button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <button type="button" className="food-size-done" onClick={() => picker.current.close()}>Done</button>
+          </div>
+        </dialog>
+      )}
     </article>
   );
 };
