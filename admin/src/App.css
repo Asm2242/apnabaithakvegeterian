@@ -51,7 +51,7 @@ body {
     var(--bg);
 }
 
-.admin header {
+.admin > header {
   position: sticky;
   top: 0;
   z-index: 20;
@@ -65,7 +65,7 @@ body {
   box-shadow: var(--shadow);
 }
 
-.admin header b {
+.admin > header b {
   font-size: 20px;
   letter-spacing: 0.3px;
   color: #fff7ea;
@@ -74,7 +74,7 @@ body {
   gap: 10px;
 }
 
-.admin header b::before {
+.admin > header b::before {
   content: "🍽️";
   font-size: 22px;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
@@ -715,7 +715,7 @@ body[data-theme="dark"] .login-card {
 .food-item-actions .switch input:checked ~ .thumb { transform: translateX(26px); }
 
 @media (max-width: 620px) {
-  .admin header { padding: 12px 14px; }
+  .admin > header { padding: 12px 14px; }
   .admin main { padding: 18px 12px 60px; }
   .stat b { font-size: 24px; }
   .food-item-card { flex-direction: column; }
