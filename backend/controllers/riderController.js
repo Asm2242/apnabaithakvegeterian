@@ -1,3 +1,4 @@
+import { orderStatusUpdate } from "../utils/orderProgress.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import Razorpay from "razorpay";
@@ -87,7 +88,7 @@ const updateDeliveryStatus = async (req, res) => {
         if (order.status === status) return res.json({ success: true, message: "Status updated" });
         const result = await orderModel.updateOne(
             { _id: order._id, riderId: req.body.userId, status: order.status, paymentStatus: order.paymentStatus },
-            { $set: { status } }
+            { $set: orderStatusUpdate(status) }
         );
         if (!result.modifiedCount) {
             return res.json({ success: false, message: "Order changed. Refresh your assignments." });

@@ -20,6 +20,7 @@ const orderSchema = new mongoose.Schema({
     // CANCELLED anytime
     status: { type: String, default: "PLACED" },
     date: { type: Date, default: Date.now },
+    statusTimes: { type: Map, of: Date },
     // online (Razorpay) or COD
     paymentMethod: { type: String, enum: ["online", "cod"], default: "online" },
     // PENDING / PAID / COD / FAILED / REFUNDED

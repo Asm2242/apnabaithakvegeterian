@@ -171,3 +171,31 @@ html[data-theme="dark"] .steps li.done{color:#f3e7d3}
 @media (max-width: 780px) {
     .tracking-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+.tracking-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tracking-header-actions button,
+.tracking-initial button {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--cream-2);
+    color: var(--text);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+.tracking-header-actions button:disabled { opacity: .65; cursor: default; }
+.tracking-initial { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.tracking-initial a { text-decoration: underline; }
+.tracking-progress {
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--cream-2);
+}
+.tracking-progress header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tracking-progress header span, .tracking-progress time { color: var(--text-soft); font-size: .8rem; font-weight: 500; }
+.track .tracking-progress .delivery-timeline { border: 0; padding: 0; }
+.tracking-progress li { display: grid; align-content: start; gap: 4px; }
+.tracking-progress li[aria-current="step"] { border-color: #357149; }

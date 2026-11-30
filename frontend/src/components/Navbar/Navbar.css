@@ -166,8 +166,6 @@ html[data-theme="dark"] .navbar {
     background: linear-gradient(135deg, #FF8F00, #FF6F00) !important;
 }
 
-.drop-heart { color: #e91e63; font-size: 16px; }
-
 /* ---- expanding search bar under navbar ---- */
 .navbar-search-bar {
     position: absolute;
@@ -253,45 +251,39 @@ html[data-theme="dark"] .navbar-search-bar input {
     transform: translateY(-1px);
 }
 
-.navbar-profile{
-    position: relative;
-
-}
-.navbar-profile-dropdown{
+.navbar-profile { position: relative; }
+.navbar-profile-dropdown {
     position: absolute;
-    display: none;
+    z-index: 2;
+    top: calc(100% + 8px);
     right: 0;
-    z-index: 1;
-}
-.navbar-profile-dropdown li{
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    cursor: pointer;
-    list-style: none;
-}
-.navbar-profile-dropdown img{
-    width: 20px;
-}
-.navbar-profile-dropdown li:hover{
-    color: var(--saffron);
-}
-.navbar-profile:hover .navbar-profile-dropdown{
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background-color: var(--cream);
-    padding: 12px 25px;
+    min-width: 164px;
+    padding: 6px;
     border-radius: 12px;
     border: 1px solid var(--line);
-    outline: 2px solid rgba(255, 213, 79, 0.4);
+    background: var(--cream);
     box-shadow: var(--card-shadow-lg);
+    list-style: none;
 }
-.navbar-profile hr{
-    background-color: var(--line);
-    height: 1px;
-    border: none;
+.navbar .navbar-profile-dropdown :is(a, button) {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    font: inherit;
 }
+.navbar .navbar-profile-dropdown :is(a, button):hover {
+    background: var(--cream-2);
+    box-shadow: none;
+    transform: none;
+}
+.nav-small-item { display: none; }
 
 .hamburger {
     display: none;
@@ -329,7 +321,7 @@ html[data-theme="dark"] .navbar-search-bar input {
     .navbar-right button { font-size: 14px; padding: 7px 16px; }
 }
 
-@media (max-width:750px) {
+@media (max-width:1050px) {
     .hamburger { display: flex; }
     .navbar-menu {
         position: absolute;
@@ -342,11 +334,11 @@ html[data-theme="dark"] .navbar-search-bar input {
         background: var(--cream);
         border-bottom: 2px solid rgba(255, 111, 0, 0.55);
         box-shadow: 0 18px 30px -12px rgba(74, 14, 14, 0.35);
-        max-height: 0;
-        overflow: hidden;
-        transition: max-height 0.35s ease;
+        display: none;
+        max-height: calc(100dvh - 80px);
+        overflow: auto;
     }
-    .navbar-menu.open { max-height: 320px; }
+    .navbar-menu.open { display: flex; }
     .navbar-menu li { width: 100%; text-align: center; }
     .navbar-menu a { display: block; padding: 14px 0; }
     .navbar-menu a::after { left: 50%; transform: translateX(-50%); width: 0; }
@@ -355,4 +347,32 @@ html[data-theme="dark"] .navbar-search-bar input {
     .navbar-right { gap: 10px; }
     .navbar-right button { padding: 7px 14px; font-size: 13px; }
     .navbar-right > img { display: none; }
+}
+.navbar .navbar-right .nav-icon-btn, .navbar .navbar-right .theme-btn, .navbar .navbar-right .hamburger {
+    min-width: 38px;
+    min-height: 38px;
+    padding: 6px;
+    align-items: center;
+    justify-content: center;
+}
+.navbar-search-bar input { min-width: 0; }
+@media (max-width: 560px) {
+    .navbar .navbar-right { gap: 4px; }
+    .navbar .brand { gap: 6px; }
+    .navbar .brand-logo { width: 34px; height: 34px; }
+    .navbar .text-logo { font-size: clamp(16px, 4vw, 20px); }
+    .navbar .text-logo span { font-size: 9px; letter-spacing: .4px; }
+    .navbar .navbar-right .theme-btn, .navbar .navbar-right .wish-link { display: none; }
+    .navbar .nav-small-item { display: block; }
+    .nav-small-item button {
+        width: 100%;
+        min-height: 44px;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+    }
+    .navbar .navbar-right .hamburger span { width: 20px; }
+    .navbar .navbar-right .signin-btn { white-space: nowrap; padding-inline: 8px; }
 }

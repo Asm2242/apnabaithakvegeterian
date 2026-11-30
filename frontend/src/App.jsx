@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { lazy, Suspense, useContext, useState } from "react";
 import Home from "./pages/Home/Home";
 import Footer from "./components/Footer/Footer";
 import Feedback from "./components/Feedback/Feedback";
@@ -10,9 +10,7 @@ import LoginPopup from "./components/LoginPopup/LoginPopup";
 import OtpGate from "./components/OtpGate/OtpGate";
 import LocationGate from "./components/LocationGate/LocationGate";
 import PlaceOrder from "./pages/PlaceOrder/PlaceOrder";
-import MyOrders from "./pages/MyOrders/MyOrders";
 import Profile from "./pages/Profile/Profile";
-import Track from "./pages/Track/Track";
 import Menu from "./pages/Menu/Menu";
 import OrderSuccess from "./pages/OrderSuccess/OrderSuccess";
 import { ToastContainer } from "react-toastify";
@@ -26,6 +24,9 @@ import MobileCartBar from "./components/MobileCartBar/MobileCartBar";
 import About from "./pages/About/About";
 import Contact from "./pages/Contact/Contact";
 import FoodDetail from "./pages/FoodDetail/FoodDetail";
+
+const MyOrders = lazy(() => import("./pages/MyOrders/MyOrders"));
+const Track = lazy(() => import("./pages/Track/Track"));
 
 const App = () => {
   const { token, showLogin, setShowLogin, theme } = useContext(StoreContext);
@@ -85,22 +86,24 @@ const App = () => {
       {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <></>}
       <main className="app">
         <Navbar setShowLogin={setShowLogin} />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/wishlist" element={<Wishlist />} />
-          <Route path="/order" element={<PlaceOrder />} />
-          <Route path="/myorders" element={<MyOrders />} />
-          <Route path="/verify" element={<Verify />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/track/:id" element={<Track />} />
-          <Route path="/menu" element={<Menu />} />
-          <Route path="/food/:id" element={<FoodDetail />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/success/:id" element={<OrderSuccess />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <Suspense fallback={<p role="status">Loading page…</p>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/order" element={<PlaceOrder />} />
+            <Route path="/myorders" element={<MyOrders />} />
+            <Route path="/verify" element={<Verify />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/track/:id" element={<Track />} />
+            <Route path="/menu" element={<Menu />} />
+            <Route path="/food/:id" element={<FoodDetail />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/success/:id" element={<OrderSuccess />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
       <ScrollTop />
       <MobileCartBar />

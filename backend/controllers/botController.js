@@ -1,3 +1,4 @@
+import { orderStatusUpdate } from "../utils/orderProgress.js";
 import orderModel from "../models/orderModel.js";
 import foodModel from "../models/foodModel.js";
 import userModel from "../models/userModel.js";
@@ -27,7 +28,7 @@ const advanceOrders = async () => {
         const next = KITCHEN_FLOW[KITCHEN_FLOW.indexOf(order.status) + 1];
         const result = await orderModel.updateOne(
             { _id: order._id, status: order.status, ...payable },
-            { $set: { status: next } }
+            { $set: orderStatusUpdate(next) }
         );
         moved += result.modifiedCount;
     }

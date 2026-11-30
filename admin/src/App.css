@@ -51,72 +51,61 @@ body {
     var(--bg);
 }
 
-.admin > header {
+.admin > .admin-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 14px 24px;
-  background: linear-gradient(115deg, #3b1d0c 0%, #7c2d12 55%, #b45309 130%);
+  padding: 0 24px;
+  background: #35271e;
+  color: #fcf8ed;
   box-shadow: var(--shadow);
 }
 
-.admin > header b {
-  font-size: 20px;
-  letter-spacing: 0.3px;
-  color: #fff7ea;
+.admin-header-top {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.admin > header b::before {
-  content: "🍽️";
-  font-size: 22px;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
-}
-
-.admin nav {
-  display: flex;
-  gap: 6px;
+  justify-content: space-between;
   flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 0;
+  border-bottom: 1px solid #ffffff25;
+}
+
+.admin-brand, .admin-header-actions {
+  display: flex;
   align-items: center;
+  gap: 8px;
+}
+.admin-brand strong { font-size: clamp(1rem, 4vw, 1.25rem); letter-spacing: .02em; }
+.admin-brand span { padding: 4px 7px; border-radius: 6px; background: #ffffff16; color: #ffe8c0; font-size: .75rem; font-weight: 700; }
+
+.admin-header nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 7px 2px;
+  scrollbar-width: thin;
 }
 
-.admin nav button {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffeed3;
-  padding: 8px 15px;
-  border-radius: 999px;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
+.admin-header button {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #f5e6d5;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 650;
   text-transform: capitalize;
-  letter-spacing: 0.2px;
-  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+  cursor: pointer;
 }
-
-.admin nav button:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-1px); }
-
-.admin nav button.active {
-  background: linear-gradient(135deg, var(--brand-2), var(--brand));
-  color: #3b1d0c;
-  border-color: transparent;
-  box-shadow: 0 6px 18px -6px rgba(245, 158, 11, 0.8);
-}
-
-.admin nav button.ghost { background: transparent; }
-
-.theme-btn {
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
-  background: rgba(0, 0, 0, 0.25) !important;
-  min-width: 44px;
-}
+.admin-header-actions button { border-color: #ffffff28; }
+.admin-header button:hover { background: #ffffff1c; }
+.admin-header button:focus-visible { outline: 2px solid #f7d393; outline-offset: 1px; }
+.admin-header button[aria-current="page"] { background: #f7d393; color: #332611; }
 
 .admin main {
   max-width: 1120px;
@@ -433,34 +422,7 @@ body[data-theme="dark"] .login-card {
 }
 .food-search:focus { border-color: var(--brand); box-shadow: 0 0 0 4px var(--ring); }
 
-/* ---------- filters / badges ---------- */
-.filters { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 16px; }
-
-.filters button {
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--muted);
-  border-radius: 999px;
-  padding: 7px 14px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  margin: 0;
-  transition: all 0.18s ease;
-}
-
-.filters button:hover { border-color: var(--brand); color: var(--brand-deep); }
-
-.filters button.active {
-  background: linear-gradient(135deg, var(--brand-2), var(--brand));
-  color: #2c1a10;
-  border-color: transparent;
-  box-shadow: 0 6px 16px -8px rgba(217, 119, 6, 0.9);
-}
-
-.order-card .order-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
-.order-card .order-head > b { font-size: 20px; color: var(--brand-deep); }
-
+/* ---------- badges ---------- */
 .badge {
   background: var(--bg-2);
   border: 1px solid var(--line);
@@ -475,8 +437,6 @@ body[data-theme="dark"] .login-card {
 .badge.brown { background: rgba(217, 119, 6, 0.16); color: var(--warn); border-color: transparent; }
 .badge.red { background: rgba(220, 38, 38, 0.13); color: var(--bad); border-color: transparent; }
 
-.order-card ul { margin: 8px 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
-.order-card ul li { margin: 3px 0; }
 
 .food-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 
@@ -715,7 +675,7 @@ body[data-theme="dark"] .login-card {
 .food-item-actions .switch input:checked ~ .thumb { transform: translateX(26px); }
 
 @media (max-width: 620px) {
-  .admin > header { padding: 12px 14px; }
+  .admin > .admin-header { padding: 0 12px; }
   .admin main { padding: 18px 12px 60px; }
   .stat b { font-size: 24px; }
   .food-item-card { flex-direction: column; }
@@ -725,40 +685,6 @@ body[data-theme="dark"] .login-card {
 .Toastify__toast { border-radius: 12px !important; font-family: inherit !important; box-shadow: var(--shadow-lg) !important; }
 
 
-.export-btn {
-  margin-left: auto;
-  background: linear-gradient(135deg,#2E7D32,#1B5E20) !important;
-  color: #fff !important;
-  border-color: transparent !important;
-}
-.export-btn:disabled { opacity: .45; cursor: not-allowed; }
-
-
-.dispatch-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 20px;
-  margin: 20px 0;
-  background: #f2f6ef;
-  color: #203822;
-  border: 1px solid #d4e1d2;
-  border-radius: 16px;
-}
-.dispatch-panel h2 { margin: 0 0 6px; }
-.dispatch-panel p { margin: 0; }
-.dispatch-panel input { width: min(100%, 320px); }
-.dispatch-copy-id {
-  font-variant-numeric: tabular-nums;
-  color: inherit;
-  background: transparent;
-  border: 1px solid currentColor;
-  border-radius: 8px;
-  padding: 4px 8px;
-  cursor: pointer;
-}
 .dispatch-signal {
   display: flex;
   flex-wrap: wrap;

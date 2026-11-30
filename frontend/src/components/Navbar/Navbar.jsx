@@ -1,40 +1,67 @@
-import { useContext, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { assets } from "../../assets/assets";
 import { StoreContext } from "../../Context/StoreContext";
 import "./Navbar.css";
 import PropTypes from "prop-types";
 
+const NAV_LINKS = [
+  ["/", "Home"],
+  ["/menu", "Menu"],
+  ["/about", "About"],
+  ["/contact", "Contact us"],
+  ["/myorders", "My Orders"],
+];
+
 const Navbar = ({ setShowLogin }) => {
-  const [menu, setMenu] = useState("home");
-  const [open, setOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [panel, setPanel] = useState("");
   const [q, setQ] = useState("");
   const { cartItems, wishlist, token, setToken, theme, toggleTheme } = useContext(StoreContext);
   const navigate = useNavigate();
+  const location = useLocation();
+  const nav = useRef(null);
+  const trigger = useRef(null);
 
-  const close = () => setOpen(false);
+  const close = () => setPanel("");
+  const togglePanel = (name, button) => {
+    trigger.current = button;
+    setPanel((previous) => previous === name ? "" : name);
+  };
 
   useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === "Escape") {
-        setSearchOpen(false);
-        setOpen(false);
+    setPanel("");
+  }, [location.key]);
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape" && panel) {
+        setPanel("");
+        trigger.current?.focus();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    const onOutsideClick = (event) => {
+      if (!nav.current?.contains(event.target)) setPanel("");
+    };
+    if (panel) {
+      window.addEventListener("keydown", onKey);
+      document.addEventListener("pointerdown", onOutsideClick);
+    }
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onOutsideClick);
+    };
+  }, [panel]);
+
   const cartCount = Object.values(cartItems || {}).reduce((a, b) => a + (b || 0), 0);
   const wishCount = (wishlist || []).length;
+  const themeLabel = theme === "light" ? "Use dark theme" : "Use light theme";
 
-  const doSearch = (e) => {
-    e.preventDefault();
+  const doSearch = (event) => {
+    event.preventDefault();
     const query = q.trim();
     if (!query) return;
     navigate(`/menu?q=${encodeURIComponent(query)}`);
     setQ("");
-    setSearchOpen(false);
     close();
   };
 
@@ -43,127 +70,87 @@ const Navbar = ({ setShowLogin }) => {
     localStorage.removeItem("ab_phone");
     localStorage.removeItem("ab_phone_verified");
     setToken("");
+    close();
     navigate("/");
   };
 
   return (
-    <div className={`navbar ${open ? "nav-open" : ""}`}>
-      {/* <Link to='/'><img className='logo' src={assets.logo} alt="" /></Link> */}
+    <nav className="navbar" aria-label="Main menu" ref={nav}>
       <Link to="/" className="brand" onClick={close}>
-        <img className="brand-logo" src={assets.baithakLogo} alt="Apna Baithak logo" />
+        <img className="brand-logo" src={assets.baithakLogo} alt="" />
         <span className="text-logo">
           Apna Baithak
-          <span>Pure Veg • Lucknow</span>
+          <span>Pure Veg · Lucknow</span>
         </span>
       </Link>
-      <ul className={`navbar-menu ${open ? "open" : ""}`}>
-        <li>
-          <Link
-            to="/"
-            onClick={() => { setMenu("home"); close(); }}
-            className={`${menu === "home" ? "active" : ""}`}
-          >
-            Home
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/menu"
-            onClick={() => { setMenu("menu"); close(); }}
-            className={`${menu === "menu" ? "active" : ""}`}
-          >
-            Menu
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/about"
-            onClick={() => { setMenu("about"); close(); }}
-            className={`${menu === "about" ? "active" : ""}`}
-          >
-            About
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/contact"
-            onClick={() => { setMenu("contact"); close(); }}
-            className={`${menu === "contact" ? "active" : ""}`}
-          >
-            Contact us
-          </Link>
-        </li>
-        <li><Link to="/myorders" onClick={() => { setMenu(""); close(); }}>My Orders</Link></li>
+      <ul id="navbar-links" className={`navbar-menu ${panel === "menu" ? "open" : ""}`}>
+        {NAV_LINKS.map(([to, label]) => <li key={to}><NavLink end={to === "/"} to={to} onClick={close}>{label}</NavLink></li>)}
+        <li className="nav-small-item"><NavLink to="/wishlist" onClick={close}>Wishlist</NavLink></li>
+        <li className="nav-small-item"><button type="button" onClick={toggleTheme}>{themeLabel}</button></li>
       </ul>
       <div className="navbar-right">
-        <button className="theme-btn" onClick={toggleTheme} title="Dark / light">
+        <button type="button" className="theme-btn" onClick={toggleTheme} aria-label={themeLabel}>
           {theme === "light" ? "🌙" : "☀️"}
         </button>
         <button
+          type="button"
           className="nav-icon-btn"
-          onClick={() => setSearchOpen((o) => !o)}
-          aria-label="Search"
-          title="Search dishes"
+          onClick={(event) => togglePanel("search", event.currentTarget)}
+          aria-label="Search dishes"
+          aria-expanded={panel === "search"}
+          aria-controls="navbar-search"
         >
           <img src={assets.search_icon} alt="" />
         </button>
         <Link to="/wishlist" className="nav-icon-btn wish-link" onClick={close} title="My wishlist" aria-label="My wishlist">
           <span className="wish-heart">❤</span>
-          {wishCount > 0 && <span className="icon-badge wish-badge">{wishCount}</span>}
+          {wishCount > 0 && <span className="icon-badge wish-badge" aria-hidden="true">{wishCount}</span>}
         </Link>
-        <Link to="/cart" className="nav-icon-btn cart-link" onClick={close} title="Cart">
-          <img src={assets.basket_icon} alt="Cart" />
-          {cartCount > 0 && <span className="icon-badge cart-badge">{cartCount}</span>}
+        <Link to="/cart" className="nav-icon-btn cart-link" onClick={close} aria-label={cartCount ? `Cart, ${cartCount} items` : "Cart"}>
+          <img src={assets.basket_icon} alt="" />
+          {cartCount > 0 && <span className="icon-badge cart-badge" aria-hidden="true">{cartCount}</span>}
         </Link>
         {!token ? (
-          <button className="signin-btn" onClick={() => setShowLogin(true)}>Sign In</button>
+          <button type="button" className="signin-btn" onClick={() => { close(); setShowLogin(true); }}>Sign in</button>
         ) : (
           <div className="navbar-profile">
-            <img src={assets.profile_icon} alt="" />
-            <ul className="navbar-profile-dropdown">
-              <li onClick={() => navigate("/profile")}>
-                {" "}
-                <img src={assets.profile_icon} alt="" /> <p>Profile</p>
-              </li>
-              <li onClick={() => navigate("/wishlist")}>
-                {" "}
-                <span className="drop-heart">❤</span> <p>Wishlist</p>
-              </li>
-              <li onClick={() => navigate("/myorders")}>
-                {" "}
-                <img src={assets.bag_icon} alt="" /> <p>Orders</p>
-              </li>
-              <li className="nav-divider" aria-hidden="true"><hr /></li>
-              <li onClick={logout}>
-                {" "}
-                <img src={assets.logout_icon} alt="" /> <p>Logout</p>
-              </li>
-            </ul>
+            <button type="button" className="nav-icon-btn" aria-label="Account" aria-expanded={panel === "account"} aria-controls="navbar-account" onClick={(event) => togglePanel("account", event.currentTarget)}>
+              <img src={assets.profile_icon} alt="" />
+            </button>
+            {panel === "account" && <ul id="navbar-account" className="navbar-profile-dropdown">
+              <li><Link to="/profile" onClick={close}>Profile</Link></li>
+              <li><Link to="/wishlist" onClick={close}>Wishlist</Link></li>
+              <li><Link to="/myorders" onClick={close}>My orders</Link></li>
+              <li><button type="button" onClick={logout}>Log out</button></li>
+            </ul>}
           </div>
         )}
         <button
-          className={`hamburger ${open ? "open" : ""}`}
-          aria-label="Menu"
-          onClick={() => setOpen((o) => !o)}
+          type="button"
+          className={`hamburger ${panel === "menu" ? "open" : ""}`}
+          aria-label="Navigation"
+          aria-expanded={panel === "menu"}
+          aria-controls="navbar-links"
+          onClick={(event) => togglePanel("menu", event.currentTarget)}
         >
-          <span></span>
-          <span></span>
-          <span></span>
+          <span></span><span></span><span></span>
         </button>
       </div>
-      {searchOpen && (
-        <form className="navbar-search-bar" onSubmit={doSearch}>
+      {panel === "search" && (
+        <form id="navbar-search" className="navbar-search-bar" onSubmit={doSearch}>
           <input
             autoFocus
+            type="search"
+            aria-label="Search dishes"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search dishes… e.g. paneer, momos, thali"
+            onChange={(event) => setQ(event.target.value)}
+            placeholder="Search paneer, momos or thali"
           />
           <button type="submit" className="ns-go">Search</button>
-          <button type="button" className="ns-close" onClick={() => setSearchOpen(false)}>✕</button>
+          <button type="button" className="ns-close" aria-label="Close search" onClick={() => { close(); trigger.current?.focus(); }}>×</button>
         </form>
       )}
-    </div>
+    </nav>
   );
 };
 

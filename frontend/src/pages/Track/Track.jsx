@@ -16,7 +16,20 @@ const STATUS_INFO = {
   READY: { emoji: "📦", title: "Packing your order…", sub: "Waiting for your rider to pick it up." },
   OUT_FOR_DELIVERY: { emoji: "🛵", title: "Rider is on the way!", sub: "Follow your delivery below." },
   DELIVERED: { emoji: "🎉", title: "Delivered! Enjoy!", sub: "Don't forget to rate us ⭐" },
-  CANCELLED: { emoji: "❌", title: "Order cancelled", sub: "Call +91 94549 99442 for help." },
+  CANCELLED: { emoji: "❌", title: "Order cancelled", sub: "Contact the restaurant if you have a question." },
+  PENDING: { emoji: "💳", title: "Waiting for payment confirmation", sub: "Check this order again before paying a second time." },
+  FAILED: { emoji: "💳", title: "Payment was not completed", sub: "If your account was charged, contact the restaurant with this order number." },
+  REFUNDED: { emoji: "↩", title: "Payment refunded", sub: "Contact the restaurant if you have a question about the refund." },
+};
+
+const orderTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit",
+});
+
+const stageTime = (order, status) => {
+  const value = order.statusTimes?.[status] || (status === "PLACED" ? order.date : null);
+  const date = value && new Date(value);
+  return date && Number.isFinite(date.getTime()) ? date : null;
 };
 
 const Track = () => {
@@ -24,6 +37,8 @@ const Track = () => {
   const { url, token, setShowLogin } = useContext(StoreContext);
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastChecked, setLastChecked] = useState(null);
   const [botOpen, setBotOpen] = useState(false);
   const [reqType, setReqType] = useState("cancel");
   const [reqText, setReqText] = useState("");
@@ -39,36 +54,65 @@ const Track = () => {
         headers: { token }, signal, timeout: 8000,
       });
       if (!res.data.success) throw new Error(res.data.message || "Could not load order");
-      setData(res.data.data);
+      if (signal?.aborted) return false;
+      setData({ ...res.data.data, token });
+      setLastChecked(new Date());
       setErr("");
+      return ["DELIVERED", "CANCELLED"].includes(res.data.data.order.status) ||
+        ["FAILED", "REFUNDED"].includes(res.data.data.order.paymentStatus);
     } catch (error) {
-      if (!axios.isCancel(error)) setErr(error.response ? "Could not refresh order" : error.message);
+      if (!signal?.aborted && !axios.isCancel(error)) setErr(error.response ? "Could not refresh order" : error.message);
+      return false;
     }
   };
 
-  const loadReqs = async () => {
+  const loadReqs = async (signal) => {
     try {
       const res = await axios.get(url + "/api/order/requests/" + id, {
-        headers: { token },
+        headers: { token }, signal, timeout: 8000,
       });
-      if (res.data.success) setMyReqs(res.data.data);
+      if (res.data.success && !signal?.aborted) setMyReqs(res.data.data);
     } catch { /* ignore */ }
   };
+
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!token) return;
     setData(null);
     setPinEditor(false);
     setNewPin(null);
+    setMyReqs([]);
+    setLastChecked(null);
     setErr("");
+  }, [token, id]);
+
+  useEffect(() => {
+    if (!token) return;
     const controller = new AbortController();
-    load(controller.signal);
-    loadReqs();
-    const trackingTimer = setInterval(() => load(controller.signal), 10000);
-    const requestsTimer = setInterval(loadReqs, 20000);
+    let trackingTimer;
+    const poll = async () => {
+      setRefreshing(true);
+      const finished = await load(controller.signal);
+      if (controller.signal.aborted) return;
+      setRefreshing(false);
+      if (!finished) trackingTimer = setTimeout(poll, 10000);
+    };
+    poll();
     return () => {
       controller.abort();
-      clearInterval(trackingTimer);
+      clearTimeout(trackingTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, id, refreshKey]);
+
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    loadReqs(controller.signal);
+    const requestsTimer = setInterval(() => loadReqs(controller.signal), 20000);
+    return () => {
+      controller.abort();
       clearInterval(requestsTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,15 +156,27 @@ const Track = () => {
 
   if (!token) return <div className="track"><p>Sign in to track this order.</p><button type="button" onClick={() => setShowLogin(true)}>Sign in</button></div>;
 
-  if (!data || String(data.order._id) !== id) return <div className="track"><p role="status">{err || "Loading live status…"}</p></div>;
+  if (!data || data.token !== token || String(data.order._id) !== id) return (
+    <div className="track tracking-initial">
+      <p role="status">{err || "Loading live status…"}</p>
+      {err && <button type="button" onClick={() => setRefreshKey((value) => value + 1)}>Try again</button>}
+      <Link to="/myorders">My Orders</Link>
+    </div>
+  );
 
   const { order, rider } = data;
-  const info = STATUS_INFO[order.status] || STATUS_INFO.PLACED;
-  const closed = order.status === "CANCELLED" || order.status === "DELIVERED";
+  const cancelled = order.status === "CANCELLED";
+  const paymentIssue = ["PENDING", "FAILED", "REFUNDED"].includes(order.paymentStatus);
+  const info = STATUS_INFO[cancelled || !paymentIssue ? order.status : order.paymentStatus] || STATUS_INFO.PLACED;
+  const closed = cancelled || order.status === "DELIVERED" || paymentIssue;
   const searchingRider = order.status === "READY" && !rider;
   const takeaway = order.mode === "takeaway";
   const inTransit = order.status === "OUT_FOR_DELIVERY";
   const stage = DELIVERY_STAGES.findIndex(([status]) => status === order.status);
+  const timeline = (paymentIssue && !cancelled ? [] : DELIVERY_STAGES)
+    .filter(([status]) => !(takeaway && status === "OUT_FOR_DELIVERY"))
+    .filter(([status]) => !cancelled || status === "PLACED" || stageTime(order, status))
+    .concat(cancelled ? [["CANCELLED", "Cancelled"]] : []);
   const gpsTime = rider?.updatedAt ? new Date(rider.updatedAt).getTime() : null;
   const gpsAge = Number.isFinite(gpsTime) ? Math.max(0, Math.floor((Date.now() - gpsTime) / 1000)) : null;
   const hasFix = Number.isFinite(rider?.lat) && Number.isFinite(rider?.lng) && gpsAge != null;
@@ -131,7 +187,10 @@ const Track = () => {
     <div className="track">
       <header className="tracking-page-heading">
         <div><h1>Order tracking</h1><p>Order #{id.slice(-6).toUpperCase()}</p></div>
-        <Link className="tracking-orders-link" to="/myorders">My Orders</Link>
+        <div className="tracking-header-actions">
+          <Link className="tracking-orders-link" to="/myorders">My Orders</Link>
+          <button type="button" onClick={() => setRefreshKey((value) => value + 1)} disabled={refreshing}>{refreshing ? "Checking…" : "Refresh"}</button>
+        </div>
       </header>
       {err && <p className="tracking-connection" role="status">Connection interrupted. Showing the last order update.</p>}
       <div className="tracking-layout">
@@ -141,20 +200,33 @@ const Track = () => {
               <span>{takeaway ? "Pickup order" : "Delivery order"}</span>
               <span className="status-emoji" aria-hidden="true">{info.emoji}</span>
             </div>
-            <h2>{takeaway && order.status === "READY" ? "Ready for pickup" : takeaway && order.status === "DELIVERED" ? "Order collected" : info.title}</h2>
+            <h2>{!paymentIssue && takeaway && order.status === "READY" ? "Ready for pickup" : !paymentIssue && takeaway && order.status === "DELIVERED" ? "Order collected" : info.title}</h2>
             <p className="status-sub">
-              {takeaway && order.status === "READY" ? "Collect your order at Apna Baithak." : searchingRider ? "Waiting for the restaurant to assign a rider." : info.sub}
+              {!paymentIssue && takeaway && order.status === "READY" ? "Collect your order at Apna Baithak." : !paymentIssue && searchingRider ? "Waiting for the restaurant to assign a rider." : info.sub}
             </p>
           </div>
 
-          {stage >= 0 && <ol className="delivery-timeline" aria-label="Order progress">
-            {DELIVERY_STAGES.map(([status, label], index) => (
-              takeaway && status === "OUT_FOR_DELIVERY" ? null :
-                <li key={status} className={index <= stage ? "reached" : ""} aria-current={index === stage ? "step" : undefined}>
-                  {takeaway && status === "DELIVERED" ? "Collected" : label}
-                </li>
-            ))}
-          </ol>}
+          {timeline.length > 0 && (
+            <section className="tracking-progress" aria-labelledby="tracking-progress-heading">
+              <header>
+                <h3 id="tracking-progress-heading">Order progress</h3>
+                {lastChecked && <span>Checked {orderTime.format(lastChecked)}</span>}
+              </header>
+              <ol className="delivery-timeline" aria-label="Order progress">
+                {timeline.map(([status, label]) => {
+                  const current = status === order.status;
+                  const reached = cancelled || DELIVERY_STAGES.findIndex(([value]) => value === status) <= stage;
+                  const time = reached ? stageTime(order, status) : null;
+                  return (
+                    <li key={status} className={reached ? "reached" : ""} aria-current={current ? "step" : undefined}>
+                      <span>{takeaway && status === "DELIVERED" ? "Collected" : label}</span>
+                      {time && <time dateTime={time.toISOString()}>{orderTime.format(time)}</time>}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
 
           {!closed && order.mode !== "takeaway" && (
             <section className="tracking-map-card" aria-labelledby="tracking-map-heading">

@@ -8,6 +8,7 @@ import PropTypes from "prop-types";
 const StoreContextProvider = (props) => {
   const url = import.meta.env.VITE_API_URL || "http://localhost:4000";
   const [food_list, setFoodList] = useState([]);
+  const [menuState, setMenuState] = useState("loading");
   const [reviewSummary, setReviewSummary] = useState({});
   // cart key: "<foodId>__<Size>" so Half/Full/Small/Regular stay separate
   // guests keep their cart in localStorage so a refresh does not wipe it
@@ -73,7 +74,8 @@ const StoreContextProvider = (props) => {
     setCartItems((prev) => ({ ...prev, [key]: (prev[key] || 0) + 1 }));
     if (token) {
       try {
-        await axios.post(url + "/api/cart/add", { itemId: key }, { headers: { token } });
+        const { data } = await axios.post(url + "/api/cart/add", { itemId: key }, { headers: { token }, timeout: 10000 });
+        if (!data?.success) throw new Error(data?.message || "Cart update failed");
       } catch (error) {
         // server rejected it — undo the optimistic update
         setCartItems((prev) => {
@@ -83,8 +85,10 @@ const StoreContextProvider = (props) => {
           return next;
         });
         console.error("Could not sync cart:", error.message);
+        return false;
       }
     }
+    return true;
   };
 
   const removeFromCart = async (itemId, size = "Regular") => {
@@ -149,12 +153,15 @@ const StoreContextProvider = (props) => {
   }, []);
 
   const fetchFoodList = useCallback(async () => {
+    setMenuState("loading");
     try {
-      const response = await axios.get(url + "/api/food/list");
-      setFoodList(Array.isArray(response.data?.data) ? response.data.data : []);
+      const { data } = await axios.get(url + "/api/food/list", { timeout: 10000 });
+      if (!data?.success || !Array.isArray(data.data)) throw new Error("Menu unavailable");
+      setFoodList(data.data);
+      setMenuState("ready");
     } catch (error) {
+      setMenuState("error");
       console.error("Could not load menu:", error.message);
-      setFoodList([]);
     }
   }, [url]);
 
@@ -264,6 +271,8 @@ const StoreContextProvider = (props) => {
     url,
     imgUrl,
     food_list,
+    menuState,
+    refreshMenu: fetchFoodList,
     menu_list,
     reviewSummary,
     refreshReviews: fetchReviewSummary,

@@ -1,3 +1,4 @@
+import { orderStatusUpdate } from "../utils/orderProgress.js";
 import Razorpay from "razorpay";
 import crypto from "crypto";
 import orderModel from "../models/orderModel.js";
@@ -281,41 +282,57 @@ const updateStatus = async (req, res) => {
     }
     const order = await orderModel.findById(req.body.orderId);
     if (!order) return res.json({ success: false, message: "Order not found" });
+    const { status, riderId, expectedStatus, expectedRiderId } = req.body;
     const prevStatus = order.status;
-    // terminal orders cannot be moved backwards; prevents accidental reopening
-    if (["DELIVERED", "CANCELLED"].includes(prevStatus) && prevStatus !== req.body.status) {
+    const previousRider = order.riderId || "";
+    const conflict = () => res.status(409).json({
+      success: false, message: "This order changed. Refresh the dispatch queue and try again."
+    });
+    if ((expectedStatus !== undefined && expectedStatus !== prevStatus) ||
+        (expectedRiderId !== undefined && expectedRiderId !== previousRider)) {
+      return conflict();
+    }
+    if (["DELIVERED", "CANCELLED"].includes(prevStatus) && prevStatus !== status) {
       return res.json({ success: false, message: "Order already closed" });
     }
-    const { status, riderId } = req.body;
-    const advancing = status !== prevStatus && status !== "CANCELLED";
-    const assigning = riderId && riderId !== order.riderId;
-    if ((advancing || assigning) && !["PAID", "COD"].includes(order.paymentStatus)) {
+    const changingStatus = status !== prevStatus;
+    const assigning = riderId && riderId !== previousRider;
+    if (((changingStatus && status !== "CANCELLED") || assigning) && !["PAID", "COD"].includes(order.paymentStatus)) {
       return res.json({ success: false, message: "Wait for confirmed payment before fulfilling this order." });
     }
+
+    const patch = changingStatus ? orderStatusUpdate(status) : {};
     if (assigning) {
-      if (order.mode === "takeaway" || ["DELIVERED", "CANCELLED"].includes(prevStatus)) {
+      if (order.mode === "takeaway" || ["DELIVERED", "CANCELLED"].includes(prevStatus) || status === "CANCELLED") {
         return res.json({ success: false, message: "Riders can only be assigned to active deliveries." });
       }
       const rider = await userModel.exists({ _id: riderId, role: "rider", active: true });
       if (!rider) return res.json({ success: false, message: "Choose an active rider." });
-      order.riderId = riderId;
+      patch.riderId = riderId;
     }
-    if (advancing && status === "OUT_FOR_DELIVERY" && (!order.riderId || order.mode === "takeaway")) {
+    if (changingStatus && status === "OUT_FOR_DELIVERY" && (!(patch.riderId || previousRider) || order.mode === "takeaway")) {
       return res.json({ success: false, message: "Assign a rider before starting delivery." });
     }
-    order.status = status;
-    await order.save();
-    if (prevStatus !== req.body.status) {
+    if (changingStatus || assigning) {
+      const result = await orderModel.updateOne({
+        _id: order._id,
+        status: prevStatus,
+        riderId: previousRider || { $in: ["", null] },
+        ...((status !== "CANCELLED" || assigning) && { paymentStatus: order.paymentStatus })
+      }, { $set: patch });
+      if (!result.matchedCount) return conflict();
+    }
+    if (changingStatus) {
       const u = await userModel.findById(order.userId).select("phone");
       const stepMsg = {
         CONFIRMED: "confirmed! Cooking will start soon.",
         PREPARING: "is being cooked fresh.",
-        READY: "is ready! Rider arriving soon.",
+        READY: order.mode === "takeaway" ? "is ready for pickup." : "is ready for rider pickup.",
         OUT_FOR_DELIVERY: "is on the way! Rider coming to you.",
-        DELIVERED: "delivered. Enjoy! Rate us ⭐",
+        DELIVERED: order.mode === "takeaway" ? "was collected. Enjoy!" : "was delivered. Enjoy!",
         CANCELLED: "was cancelled. Call +91 94549 99442 for help."
-      }[order.status];
-      if (stepMsg) notifyCustomer(u?.phone, `Apna Baithak: your order ${stepMsg}`);
+      }[status];
+      if (stepMsg) notifyCustomer(order.phone || u?.phone, `Apna Baithak: your order ${stepMsg}`);
     }
     res.json({ success: true, message: "Status Updated" });
   } catch (error) {

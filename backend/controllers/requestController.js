@@ -1,3 +1,4 @@
+import { orderStatusUpdate } from "../utils/orderProgress.js";
 import orderModel from "../models/orderModel.js";
 import orderRequestModel from "../models/orderRequestModel.js";
 import { notifyCustomer } from "../utils/notify.js";
@@ -73,19 +74,23 @@ const resolveRequest = async (req, res) => {
         if (r.status !== "pending") {
             return res.json({ success: false, message: "Request already handled" });
         }
-        r.status = action;
-        r.adminNote = String(adminNote || "").slice(0, 300);
-        await r.save();
         if (r.type === "cancel" && action === "resolved") {
-            const order = await orderModel.findByIdAndUpdate(
-                r.orderId, { status: "CANCELLED" }, { new: true }
+            const order = await orderModel.findOneAndUpdate(
+                { _id: r.orderId, status: { $nin: ["DELIVERED", "CANCELLED"] } },
+                { $set: orderStatusUpdate("CANCELLED") },
+                { new: true }
             );
             if (order) {
                 const user = await (await import("../models/userModel.js")).default
                     .findById(order.userId).select("phone");
-                notifyCustomer(user?.phone, `Apna Baithak: your order is cancelled as requested. Refund (if paid) in 3-5 days.`);
+                notifyCustomer(order.phone || user?.phone, "Apna Baithak: your order was cancelled. Contact the restaurant if you have a payment question.");
+            } else if (!await orderModel.exists({ _id: r.orderId, status: "CANCELLED" })) {
+                return res.json({ success: false, message: "This order can no longer be cancelled." });
             }
         }
+        r.status = action;
+        r.adminNote = String(adminNote || "").slice(0, 300);
+        await r.save();
         res.json({ success: true, message: "Done" });
     } catch (error) {
         console.log(error);

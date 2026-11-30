@@ -1,159 +1,89 @@
-﻿import axios from "axios";
-import { useEffect, useRef, useState } from "react";
+import axios from "axios";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-import { MapContainer, TileLayer, Marker, Popup, Polyline } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 import { QRCodeSVG } from "qrcode.react";
+import "react-toastify/dist/ReactToastify.css";
+import DeliveryCard, { formatAmount, hasCashDue, isOpen } from "./DeliveryCard";
 import { getPos, watchPos } from "./lib/location";
-import { voyagerUrl, cartoAttribution, CARTO_SUBDOMAINS, getRoadRoute } from "./lib/mapTiles";
 import "./App.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
+const syncClock = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const deliveryPriority = { OUT_FOR_DELIVERY: 0, READY: 1 };
+const queueViews = [
+  { id: "active", label: "Active", empty: "No active assignments" },
+  { id: "pickup", label: "Pickup", empty: "No pickups waiting" },
+  { id: "dropoff", label: "En route", empty: "No orders out for delivery" },
+  { id: "cash", label: "Cash due", empty: "No cash payments due" },
+  { id: "history", label: "History", empty: "No completed or cancelled orders" },
+];
 
-// Apna Baithak shop — every delivery route starts here
-const SHOP_LAT = 26.9381402;
-const SHOP_LNG = 80.9129123;
+const apiError = (error, fallback) => error.response?.data?.message || (axios.isAxiosError(error) ? fallback : error.message) || fallback;
 
-const shopIcon = L.divIcon({
-  className: "rm-shop",
-  html: "<div>🍽️</div>",
-  iconSize: [34, 34],
-  iconAnchor: [17, 17],
-});
-
-const homeIcon = L.divIcon({
-  className: "rm-home",
-  html: "<div>🏠</div>",
-  iconSize: [34, 34],
-  iconAnchor: [17, 30],
-});
-
-const youIcon = L.divIcon({
-  className: "rm-you",
-  html: "<div>🔵</div>",
-  iconSize: [30, 30],
-  iconAnchor: [15, 15],
-});
-
-// km between two pins (for "X km left")
-const kmBetween = (a, b) => {
-  const R = 6371;
-  const dLa = ((b[0] - a[0]) * Math.PI) / 180;
-  const dLo = ((b[1] - a[1]) * Math.PI) / 180;
-  const s =
-    Math.sin(dLa / 2) ** 2 +
-    Math.cos((a[0] * Math.PI) / 180) *
-      Math.cos((b[0] * Math.PI) / 180) *
-      Math.sin(dLo / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(s));
-};
-
-// mini map per order: road-following route shop -> customer pin + YOU live marker
-const OrderMap = ({ order, livePos }) => {
-  const shop = [SHOP_LAT, SHOP_LNG];
-  const cust =
-    order.lat != null && order.lng != null ? [order.lat, order.lng] : null;
-  const from = livePos || shop;
-
-  // real road route (with turns) instead of a straight line
-  const [route, setRoute] = useState(null); // { coords, distance, duration }
-  const lastReq = useRef("");
+function PaymentDialog({ order, url, busy, error, onRetry, onCheck, onClose }) {
+  const dialog = useRef(null);
 
   useEffect(() => {
-    if (!cust) return;
-    const key =
-      cust[0].toFixed(3) + "," + cust[1].toFixed(3) + "|" +
-      from[0].toFixed(3) + "," + from[1].toFixed(3);
-    if (lastReq.current === key) return;
-    lastReq.current = key;
-    let dead = false;
-    getRoadRoute(from, cust)
-      .then((r) => { if (!dead) setRoute(r); })
-      .catch(() => { if (!dead) setRoute(null); });
-    return () => { dead = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cust?.[0], cust?.[1], from?.[0], from?.[1]]);
+    dialog.current.showModal();
+  }, []);
 
-  const linePath = route?.coords?.length ? route.coords : cust ? [from, cust] : null;
+  const dismiss = () => {
+    dialog.current.close();
+    onClose();
+  };
 
   return (
-    <div className="rider-minimap">
-      <MapContainer center={cust || shop} zoom={14} scrollWheelZoom={false}>
-        <TileLayer
-          attribution={cartoAttribution}
-          url={voyagerUrl()}
-          subdomains={CARTO_SUBDOMAINS}
-        />
-        <Marker position={shop} icon={shopIcon}>
-          <Popup>Apna Baithak (pickup)</Popup>
-        </Marker>
-        {cust && (
+    <dialog
+      ref={dialog}
+      className="rider-payment-dialog"
+      aria-labelledby="rider-payment-title"
+      onCancel={(event) => { event.preventDefault(); if (!busy) dismiss(); }}
+    >
+      <div className="rider-payment-dialog-inner">
+        <div className="rider-payment-dialog-heading">
+          <div><p>Doorstep payment</p><h2 id="rider-payment-title">{formatAmount(order.amount)}</h2></div>
+          <button className="rider-button rider-button-secondary" type="button" disabled={busy} onClick={dismiss}>Close</button>
+        </div>
+        {error && <p className="rider-notice" role="alert">{error}</p>}
+        {url ? (
           <>
-            <Marker position={cust} icon={homeIcon}>
-              <Popup>Customer drop 📍 — EXACT pin</Popup>
-            </Marker>
-            {linePath && (
-              <>
-                <Polyline positions={linePath} pathOptions={{ color: "#ffffff", weight: 9, opacity: 0.9 }} />
-                <Polyline positions={linePath} pathOptions={{ color: "#1A73E8", weight: 4, opacity: 0.95 }} />
-              </>
-            )}
+            <div className="rider-qr"><QRCodeSVG value={url} size={220} /></div>
+            <p>Ask the customer to scan and pay. Check the payment before recording the order as paid.</p>
+            <button className="rider-button rider-button-primary" type="button" onClick={onCheck} disabled={busy}>{busy ? "Checking…" : "Check payment"}</button>
           </>
+        ) : busy ? (
+          <p role="status">Creating payment link…</p>
+        ) : (
+          <button className="rider-button rider-button-primary" type="button" onClick={onRetry}>Retry payment link</button>
         )}
-        {livePos && (
-          <Marker position={livePos} icon={youIcon}>
-            <Popup>You are here 🔵</Popup>
-          </Marker>
-        )}
-      </MapContainer>
-      {!cust && (
-        <div className="no-pin-banner">
-          Customer didn't drop a pin — call customer for exact address
-        </div>
-      )}
-      {route && (
-        <div className="route-eta">
-          🛵 {(route.distance / 1000).toFixed(1)} km • ~{Math.max(1, Math.round(route.duration / 60))} min
-        </div>
-      )}
-      {cust ? (
-        <p className="dist-line">
-          📍 Customer pin{livePos ? (route
-            ? ` — ${(route.distance / 1000).toFixed(1)} km by road, ~${Math.max(1, Math.round(route.duration / 60))} min`
-            : ` — ${kmBetween(livePos, cust).toFixed(1)} km straight line`) : " locked"}
-        </p>
-      ) : (
-        <p className="no-pin">The customer did not drop a pin — go by the address.</p>
-      )}
-    </div>
+      </div>
+    </dialog>
   );
-};
+}
 
-const destOf = (o) => {
-  // customer dropped pin first (exact), else address text
-  if (o.lat != null && o.lng != null) return `${o.lat},${o.lng}`;
-  const a = typeof o.address === "string" ? o.address : o.address?.street || "";
-  return `${a} ${o.address?.city || "Lucknow"} ${o.address?.zipcode || ""}`.trim();
-};
-
-// Apna Baithak Rider — separate delivery partner app
-const App = () => {
-  const [token, setToken] = useState(localStorage.getItem("ab_rider_token") || "");
+function App() {
+  const [token, setToken] = useState(() => localStorage.getItem("ab_rider_token") || "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
   const [orders, setOrders] = useState([]);
-  const [onDuty, setOnDuty] = useState(localStorage.getItem("ab_duty") === "1");
-  const [gps, setGps] = useState(null); // { lat, lng, accuracy, at }
-  const [qrOrder, setQrOrder] = useState(null); // order for QR modal
+  const [onDuty, setOnDuty] = useState(() => localStorage.getItem("ab_duty") === "1");
+  const [gps, setGps] = useState(null);
+  const [qrOrder, setQrOrder] = useState(null);
   const [qrUrl, setQrUrl] = useState("");
   const [qrBusy, setQrBusy] = useState(false);
+  const [qrError, setQrError] = useState("");
   const [dutyBusy, setDutyBusy] = useState(false);
+  const [orderBusy, setOrderBusy] = useState(null);
   const [queueState, setQueueState] = useState("loading");
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastSync, setLastSync] = useState(null);
+  const [view, setView] = useState("active");
+  const [dutyClock, setDutyClock] = useState(Date.now);
   const lastSent = useRef(0);
+  const request = useRef(0);
 
-  const auth = { headers: { token } };
+  const auth = { headers: { token }, timeout: 10000 };
 
   useEffect(() => {
     if (!token || !onDuty) return;
@@ -209,265 +139,262 @@ const App = () => {
     };
   }, [token, onDuty]);
 
-  const load = async (signal) => {
+  useEffect(() => {
+    if (!onDuty) return;
+    const timer = setInterval(() => setDutyClock(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, [onDuty]);
+
+  const load = useCallback(async (signal) => {
+    const id = ++request.current;
+    setRefreshing(true);
     try {
-      const res = await axios.get(API + "/api/rider/myorders", {
+      const { data } = await axios.get(API + "/api/rider/myorders", {
         headers: { token }, signal, timeout: 8000,
       });
-      if (!res.data.success) throw new Error("Could not load orders");
-      setOrders(res.data.data);
-      setQueueState("ready");
+      if (!data.success || !Array.isArray(data.data)) throw new Error();
+      if (id === request.current) {
+        setOrders(data.data);
+        setQueueState("ready");
+        setLastSync(Date.now());
+      }
     } catch (error) {
-      if (!axios.isCancel(error)) setQueueState("error");
+      if (!axios.isCancel(error) && id === request.current) setQueueState("error");
+    } finally {
+      if (id === request.current) setRefreshing(false);
     }
-  };
+  }, [token]);
 
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
     load(controller.signal);
     const timer = setInterval(() => load(controller.signal), 12000);
-    return () => { clearInterval(timer); controller.abort(); };
-  }, [token]);
+    return () => {
+      request.current++;
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, [token, load]);
 
-  const login = async (e) => {
-    e.preventDefault();
+  const login = async (event) => {
+    event.preventDefault();
+    if (signingIn) return;
+    setSigningIn(true);
     try {
-      const res = await axios.post(API + "/api/rider/login", { email, password });
-      if (res.data.success) {
-        setToken(res.data.token);
-        localStorage.setItem("ab_rider_token", res.data.token);
-        toast.success("Welcome, " + res.data.name);
-      } else toast.error(res.data.message);
-    } catch {
-      toast.error("Login failed");
+      const { data } = await axios.post(API + "/api/rider/login", { email: email.trim(), password }, { timeout: 10000 });
+      if (!data.success) throw new Error(data.message || "Sign-in failed.");
+      localStorage.setItem("ab_rider_token", data.token);
+      setToken(data.token);
+      setPassword("");
+    } catch (error) {
+      toast.error(apiError(error, "Could not sign in. Try again."));
+    } finally {
+      setSigningIn(false);
     }
-  };
-
-  const logout = async () => {
-    if (onDuty && !await updateDuty(false)) return;
-    setToken("");
-    localStorage.removeItem("ab_rider_token");
-    localStorage.removeItem("ab_duty");
-    setOrders([]);
-    setQueueState("loading");
-  };
-
-  const setStatus = async (orderId, status) => {
-    try {
-      const res = await axios.post(
-        API + "/api/rider/status",
-        { orderId, status },
-        auth
-      );
-      if (res.data.success) {
-        toast.success(status === "DELIVERED" ? "Delivered!" : "Picked up. Delivery started.");
-        load();
-      } else toast.error(res.data.message);
-    } catch {
-      toast.error("Update failed");
-    }
-  };
-
-  const markDelivered = (orderId) => setStatus(orderId, "DELIVERED");
-  const markPickedUp = (orderId) => setStatus(orderId, "OUT_FOR_DELIVERY");
-
-  const collectMoney = async (orderId) => {
-    if (!window.confirm("Cash received? Please confirm.")) return;
-    try {
-      const res = await axios.post(API + "/api/rider/collect", { orderId }, auth);
-      if (res.data.success) {
-              <p className="cash-done">💰 Cash collected ✓</p>
-        load();
-      } else toast.error(res.data.message);
-    } catch {
-      toast.error("Failed");
-    }
-  };
-
-  // Razorpay payment link QR (doorstep online payment)
-  const openQr = async (o) => {
-    setQrOrder(o);
-    setQrUrl("");
-    setQrBusy(true);
-    try {
-      const res = await axios.post(API + "/api/rider/paylink", { orderId: o._id }, auth);
-      if (res.data.success && !res.data.paid) {
-        setQrUrl(res.data.short_url);
-      } else if (res.data.paid) {
-        toast.success("Already paid ✓");
-        setQrOrder(null);
-        load();
-      } else toast.error(res.data.message);
-    } catch {
-      toast.error("Link fail");
-    }
-    setQrBusy(false);
-  };
-
-  const checkPaid = async () => {
-    if (!qrOrder) return;
-    setQrBusy(true);
-    try {
-      const res = await axios.post(API + "/api/rider/paycheck", { orderId: qrOrder._id }, auth);
-      if (res.data.paid) {
-        toast.success("Payment received ✓");
-        setQrOrder(null);
-        setQrUrl("");
-        load();
-      } else toast.info(res.data.message || "Not paid yet");
-    } catch {
-      toast.error("Check fail");
-    }
-    setQrBusy(false);
   };
 
   const updateDuty = async (next) => {
     if (dutyBusy) return false;
     setDutyBusy(true);
     try {
-      const res = await axios.post(API + "/api/rider/location", { onDuty: next }, { ...auth, timeout: 8000 });
-      if (!res.data.success) throw new Error("Could not update duty");
+      const { data } = await axios.post(API + "/api/rider/location", { onDuty: next }, auth);
+      if (!data.success) throw new Error(data.message || "Could not update duty.");
       setOnDuty(next);
-      if (next) localStorage.setItem("ab_duty", "1");
-      else {
+      setDutyClock(Date.now());
+      if (next) {
+        localStorage.setItem("ab_duty", "1");
+      } else {
         localStorage.removeItem("ab_duty");
         setGps(null);
       }
       return true;
-    } catch {
-      toast.error("Could not update duty. Try again.");
+    } catch (error) {
+      toast.error(apiError(error, "Could not update duty. Try again."));
       return false;
     } finally {
       setDutyBusy(false);
     }
   };
 
+  const logout = async () => {
+    if (dutyBusy || (onDuty && !await updateDuty(false))) return;
+    request.current++;
+    setToken("");
+    localStorage.removeItem("ab_rider_token");
+    localStorage.removeItem("ab_duty");
+    setOrders([]);
+    setQueueState("loading");
+    setLastSync(null);
+    setView("active");
+  };
+
+  const patchOrder = (orderId, patch) => setOrders((previous) => previous.map((order) => order._id === orderId ? { ...order, ...patch } : order));
+
+  const updateOrder = async (order, endpoint, update, notice) => {
+    if (orderBusy) return;
+    setOrderBusy(order._id);
+    try {
+      const { data } = await axios.post(API + `/api/rider/${endpoint}`, { orderId: order._id, ...update }, auth);
+      if (!data.success) throw new Error(data.message || "Could not update order.");
+      patchOrder(order._id, endpoint === "collect" ? { cashCollected: true } : update);
+      toast.success(notice);
+      await load();
+    } catch (error) {
+      toast.error(apiError(error, "Could not update order. Try again."));
+    } finally {
+      setOrderBusy(null);
+    }
+  };
+
+  const setStatus = (order, status) => {
+    if (status === "DELIVERED" && hasCashDue(order) && !window.confirm("Cash is still due. Mark this order delivered?")) return;
+    updateOrder(order, "status", { status }, status === "DELIVERED" ? "Order delivered" : "Pickup confirmed");
+  };
+
+  const collectCash = (order) => {
+    if (!window.confirm(`Confirm you received ${formatAmount(order.amount)} in cash?`)) return;
+    updateOrder(order, "collect", {}, "Cash received");
+  };
+
+  const closeQr = () => {
+    setQrOrder(null);
+    setQrUrl("");
+    setQrError("");
+  };
+
+  const openQr = async (order) => {
+    setQrOrder(order);
+    setQrUrl("");
+    setQrError("");
+    setQrBusy(true);
+    try {
+      const { data } = await axios.post(API + "/api/rider/paylink", { orderId: order._id }, auth);
+      if (!data.success) throw new Error(data.message || "Could not create payment link.");
+      if (data.paid) {
+        patchOrder(order._id, { paymentStatus: "PAID" });
+        toast.success("Payment already received");
+        closeQr();
+        await load();
+      } else if (data.short_url) {
+        setQrUrl(data.short_url);
+      } else {
+        throw new Error("Payment link is unavailable.");
+      }
+    } catch (error) {
+      setQrError(apiError(error, "Could not create payment link. Try again."));
+    } finally {
+      setQrBusy(false);
+    }
+  };
+
+  const checkPaid = async () => {
+    setQrBusy(true);
+    setQrError("");
+    try {
+      const { data } = await axios.post(API + "/api/rider/paycheck", { orderId: qrOrder._id }, auth);
+      if (!data.success) throw new Error(data.message || "Could not check payment.");
+      if (data.paid) {
+        patchOrder(qrOrder._id, { paymentStatus: "PAID" });
+        toast.success("Payment received");
+        closeQr();
+        await load();
+      } else {
+        toast.info("Payment is still pending.");
+      }
+    } catch (error) {
+      setQrError(apiError(error, "Could not check payment. Try again."));
+    } finally {
+      setQrBusy(false);
+    }
+  };
+
   if (!token) {
     return (
-      <main className="rider-wrap">
+      <main className="rider-login">
         <ToastContainer />
-        <form onSubmit={login} className="rider-card">
-          <h1>Apna Baithak <span>Rider</span></h1>
-          <p>Delivery partner login</p>
-          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Rider email" type="email" required />
-          <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" required />
-          <button type="submit">Login</button>
-          <small>Account admin banayega (Admin panel â†’ Riders)</small>
+        <form onSubmit={login} className="rider-login-card">
+          <p className="rider-login-brand">Apna Baithak</p>
+          <h1>Delivery partner sign-in</h1>
+          <p>Use the account provided by your restaurant admin.</p>
+          <label>Email<input value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" type="email" required /></label>
+          <label>Password<input value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" type="password" required /></label>
+          <button className="rider-button rider-button-primary" type="submit" disabled={signingIn}>{signingIn ? "Signing in…" : "Sign in"}</button>
         </form>
       </main>
     );
   }
 
-  const active = orders.filter((o) => o.status !== "DELIVERED" && o.status !== "CANCELLED");
-  const done = orders.filter((o) => o.status === "DELIVERED");
+  const active = orders.filter(isOpen).sort((a, b) => (deliveryPriority[a.status] ?? 2) - (deliveryPriority[b.status] ?? 2));
+  const pickups = active.filter((order) => order.status !== "OUT_FOR_DELIVERY");
+  const enRoute = active.filter((order) => order.status === "OUT_FOR_DELIVERY");
+  const cashOrders = orders.filter(hasCashDue);
+  const history = orders.filter((order) => !isOpen(order));
+  const delivered = history.filter((order) => order.status === "DELIVERED");
+  const visible = { active, pickup: pickups, dropoff: enRoute, cash: cashOrders, history }[view];
+  const cashOutstanding = cashOrders.reduce((sum, order) => sum + (Number(order.amount) || 0), 0);
+  const gpsFresh = onDuty && gps?.at && dutyClock - gps.at < 90000;
+  const gpsNote = !onDuty ? "Location sharing paused" : gps?.error || (gpsFresh ? `Location shared · ±${gps.accuracy} m` : gps?.at ? "Location update overdue" : "Waiting for GPS");
+  const livePos = gpsFresh && Number.isFinite(gps.lat) && Number.isFinite(gps.lng) ? [gps.lat, gps.lng] : null;
 
   return (
     <div className="rider-app">
       <ToastContainer />
-      <header>
-        <div className="rider-title">
-          <b>Apna Baithak Rider</b>
-          <p className="gps-line">
-            {onDuty ? gps?.error || (gps?.at ? `GPS shared · ±${gps.accuracy} m` : "Waiting for GPS…") : "Off duty · Location sharing paused"}
-          </p>
-        </div>
-        <div>
-          <button className={onDuty ? "duty on" : "duty"} onClick={() => updateDuty(!onDuty)} disabled={dutyBusy}>
-            {onDuty ? "On Duty ✓" : "Off Duty"}
-          </button>
-          <button onClick={logout} className="ghost" disabled={dutyBusy}>Logout</button>
+      <header className="rider-header">
+        <div className="rider-header-inner">
+          <div className="rider-brand"><span>Apna Baithak</span><strong>Rider workspace</strong></div>
+          <div className="rider-account">
+            <button className="rider-button rider-duty" type="button" aria-label="Available for deliveries" aria-pressed={onDuty} onClick={() => updateDuty(!onDuty)} disabled={dutyBusy}>
+              {dutyBusy ? "Updating…" : onDuty ? "On duty" : "Off duty"}
+            </button>
+            <button type="button" className="rider-button rider-signout" onClick={logout} disabled={dutyBusy || Boolean(orderBusy)}>Sign out</button>
+          </div>
         </div>
       </header>
-      <main>
-        <section className="rider-queue-heading">
-          <div><h2>Delivery queue</h2><p>{active.length} active · {done.length} recent deliveries</p></div>
-          <button type="button" onClick={() => load()}>Refresh</button>
+      <main className="rider-main">
+        <div className="rider-main-heading">
+          <div><h1>My deliveries</h1><p>{gpsNote}</p></div>
+          <button className="rider-button rider-button-secondary" type="button" onClick={() => load()} disabled={refreshing}>
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
+        </div>
+        <div className="rider-summary" aria-label="Queue summary">
+          <div><span>Pickup queue</span><strong>{pickups.length}</strong></div>
+          <div><span>En route</span><strong>{enRoute.length}</strong></div>
+          <div><span>Recent deliveries</span><strong>{delivered.length}</strong></div>
+          <div><span>Cash to collect</span><strong>{formatAmount(cashOutstanding)}</strong></div>
+        </div>
+        <section className="rider-queue" aria-label="Delivery queue">
+          <div className="rider-queue-controls">
+            <div className="rider-filters" role="group" aria-label="Filter deliveries">
+              {queueViews.map(({ id, label }) => (
+                <button key={id} className="rider-button" aria-pressed={view === id} type="button" onClick={() => setView(id)}>{label}</button>
+              ))}
+            </div>
+            {lastSync && <p>Synced {syncClock.format(lastSync)}</p>}
+          </div>
+          {queueState === "error" && <p className="rider-notice" role="status">Could not refresh assignments. {lastSync ? "Showing the last synced orders." : "Use Refresh to try again."}</p>}
+          {queueState === "loading" && <p role="status">Loading assignments…</p>}
+          {queueState === "ready" && visible.length === 0 && (
+            <div className="rider-empty"><h2>{queueViews.find((entry) => entry.id === view).empty}</h2></div>
+          )}
+          <div className="rider-delivery-grid">
+            {visible.map((order) => (
+              <DeliveryCard
+                key={order._id} order={order} livePos={livePos}
+                busy={Boolean(orderBusy)} onStatus={setStatus} onCash={collectCash} onQr={openQr}
+              />
+            ))}
+          </div>
         </section>
-        {queueState === "error" && <p role="status">Could not refresh assignments. Retrying…</p>}
-        {queueState === "loading" && <p role="status">Loading assignments…</p>}
-        {active.map((o) => (
-          <div key={o._id} className="rider-card">
-            <strong className="rider-order-stage">{o.status.replaceAll("_", " ")}</strong>
-            <b>₹{o.amount}</b> • {o.paymentMethod === "cod" ? "COLLECT CASH" : o.paymentStatus} • {o.mode}
-            <p>{o.customerName} • {o.phone}</p>
-            {o.phone && (
-              <a
-                className="nav-btn call-btn"
-                href={`tel:+91${String(o.phone).replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "")}`}
-              >
-                📞 Call customer
-              </a>
-            )}
-            <p>{typeof o.address === "string" ? o.address : o.address?.street}, {o.address?.city} {o.address?.zipcode}</p>
-            {o.landmark && <p>Landmark: {o.landmark}</p>}
-            <OrderMap order={o} livePos={onDuty && gps?.lat != null ? [gps.lat, gps.lng] : null} />
-            <ul>{(o.items || []).map((it, i) => (
-              <li key={i}>{it.name} ({it.size}) Ã— {it.qty}</li>
-            ))}</ul>
-            <a
-              href={`https://www.google.com/maps/dir/?api=1&origin=${onDuty && gps?.lat != null ? `${gps.lat},${gps.lng}` : `${SHOP_LAT},${SHOP_LNG}`}&destination=${encodeURIComponent(destOf(o))}&travelmode=driving`}
-              target="_blank"
-              rel="noreferrer"
-              className="nav-btn"
-            >
-              🗺️ Choose Route & Navigate
-            </a>
-            {o.status === "READY" ? (
-              <button onClick={() => markPickedUp(o._id)} className="deliver-btn pickup">
-                🛵 Picked Up — Start Delivery
-              </button>
-            ) : o.status === "OUT_FOR_DELIVERY" && (
-              <button onClick={() => markDelivered(o._id)} className="deliver-btn">
-                ✅ Mark Delivered
-              </button>
-            )}
-            {o.paymentMethod === "cod" && !o.cashCollected ? (
-              <button onClick={() => collectMoney(o._id)} className="deliver-btn cash">
-                💰 Money Collected (₹{o.amount} cash)
-              </button>
-            ) : o.paymentMethod === "cod" ? (
-              <p className="cash-done">💰 Cash collected ✓</p>
-            ) : null}
-            {(o.paymentMethod !== "cod" && o.paymentStatus !== "PAID") || (o.paymentMethod === "cod" && !o.cashCollected) ? (
-              <button onClick={() => openQr(o)} className="deliver-btn qr">
-                📍± Razorpay QR (₹{o.amount})
-              </button>
-            ) : null}
-          </div>
-        ))}
-        {queueState === "ready" && active.length === 0 && <p>No active deliveries assigned.</p>}
-        <h2>Delivered ({done.length})</h2>
-        {done.slice(0, 20).map((o) => (
-          <div key={o._id} className="rider-card done">
-            <b>₹{o.amount}</b> • {o.customerName} • {new Date(o.date).toLocaleString("en-IN")}
-          </div>
-        ))}
       </main>
       {qrOrder && (
-        <div className="qr-modal" onClick={() => { setQrOrder(null); setQrUrl(""); }}>
-          <div className="qr-box" onClick={(e) => e.stopPropagation()}>
-            <h3>Scan & Pay ₹{qrOrder.amount}</h3>
-            {qrBusy && !qrUrl ? (
-              <p>Creating Razorpay link…</p>
-            ) : qrUrl ? (
-              <>
-                <QRCodeSVG value={qrUrl} size={230} />
-                <p>Apna Baithak • Razorpay secure</p>
-                <p className="qr-note">Customer scans â†’ pay via UPI/card</p>
-                <button onClick={checkPaid} disabled={qrBusy} className="check-btn">
-                  {qrBusy ? "Checking…" : "✓ Check payment"}
-                </button>
-              </>
-            ) : null}
-            <br />
-            <button onClick={() => { setQrOrder(null); setQrUrl(""); }}>Close</button>
-          </div>
-        </div>
+        <PaymentDialog order={qrOrder} url={qrUrl} busy={qrBusy} error={qrError}
+          onCheck={checkPaid} onRetry={() => openQr(qrOrder)} onClose={closeQr}
+        />
       )}
     </div>
   );
-};
+}
 
 export default App;
-

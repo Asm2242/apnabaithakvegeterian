@@ -13,11 +13,12 @@ const SORTS = [
 ];
 
 const Menu = () => {
-  const { food_list, menu_list, reviewSummary, wishlist } = useContext(StoreContext);
+  const { food_list, menu_list, reviewSummary, wishlist, menuState, refreshMenu } = useContext(StoreContext);
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
   const sort = SORTS.some((option) => option.key === params.get("sort")) ? params.get("sort") : "popular";
   const favOnly = params.get("favourites") === "1";
+  const availableOnly = params.get("available") === "1";
   const priceBand = params.get("price") || "all";
   const active = params.get("category") || "All";
 
@@ -35,6 +36,7 @@ const Menu = () => {
     let list = food_list.filter((f) => {
       if (active !== "All" && f.category !== active) return false;
       if (favOnly && !wishlist.includes(String(f._id))) return false;
+      if (availableOnly && f.available === false) return false;
       const p = f.halfPrice ?? f.price;
       if (priceBand === "low" && p >= 50) return false;
       if (priceBand === "mid" && (p < 50 || p > 150)) return false;
@@ -58,10 +60,10 @@ const Menu = () => {
         );
         break;
       default:
-        list = [...list].sort((a, b) => (b.bestSeller ? 1 : 0) - (a.bestSeller ? 1 : 0));
+        list = [...list].sort((a, b) => Number(a.available === false) - Number(b.available === false) || Number(Boolean(b.bestSeller)) - Number(Boolean(a.bestSeller)));
     }
     return list;
-  }, [food_list, active, query, sort, reviewSummary, favOnly, priceBand, wishlist]);
+  }, [food_list, active, query, sort, reviewSummary, favOnly, availableOnly, priceBand, wishlist]);
 
   return (
     <div className="menu-page">
@@ -94,9 +96,10 @@ const Menu = () => {
           <div className="menu-results-head">
             <div>
               <h2 id="menu-results-heading">{active === "All" ? "All dishes" : active}</h2>
-              <p role="status">{shown.length} {shown.length === 1 ? "dish" : "dishes"}</p>
+              {menuState === "ready" && <p role="status">{shown.length} {shown.length === 1 ? "dish" : "dishes"}</p>}
             </div>
             <div className="menu-filters">
+              <button type="button" aria-pressed={availableOnly} onClick={() => updateFilter("available", availableOnly ? "" : "1")}>Available now</button>
               <button type="button" aria-pressed={favOnly} onClick={() => updateFilter("favourites", favOnly ? "" : "1")}>Favourites</button>
               <select aria-label="Price range" value={priceBand} onChange={(event) => updateFilter("price", event.target.value === "all" ? "" : event.target.value)}>
                 <option value="all">Any price</option>
@@ -110,10 +113,14 @@ const Menu = () => {
             </div>
           </div>
 
-          {shown.length === 0 ? (
+          {menuState === "loading" ? (
+            <p className="menu-empty" role="status">Loading the menu…</p>
+          ) : menuState === "error" ? (
+            <div className="menu-empty" role="status"><p>Could not load the menu.</p><button type="button" onClick={refreshMenu}>Try again</button></div>
+          ) : shown.length === 0 ? (
             <div className="menu-empty">
-              <p>No dishes match these filters.</p>
-              <button type="button" onClick={() => setParams({}, { preventScrollReset: true })}>Clear filters</button>
+              <p>{food_list.length ? "No dishes match these filters." : "The menu is empty right now."}</p>
+              {food_list.length > 0 && <button type="button" onClick={() => setParams({}, { preventScrollReset: true })}>Clear filters</button>}
             </div>
           ) : (
             <div className="menu-grid">

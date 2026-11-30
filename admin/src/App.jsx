@@ -5,6 +5,7 @@ import "react-toastify/dist/ReactToastify.css";
 import "./App.css";
 import "./overview.css";
 import Foods from "./Foods";
+import DispatchDesk from "./DispatchDesk";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const FLOW = ["PLACED", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
@@ -129,172 +130,6 @@ function Login({ onLogin }) {
         <button type="submit">Login</button>
       </form>
     </main>
-  );
-}
-
-function Orders({ token }) {
-  const [orders, setOrders] = useState([]);
-  const [riders, setRiders] = useState([]);
-  const [filter, setFilter] = useState("all");
-  const [paymentFilter, setPaymentFilter] = useState("all");
-  const [stats, setStats] = useState({});
-  const [query, setQuery] = useState("");
-  const [loadError, setLoadError] = useState(false);
-  const [savingOrder, setSavingOrder] = useState(null);
-
-  const load = async (signal) => {
-    const client = api(token);
-    try {
-      const [o, r, s] = await Promise.all([
-        client.get("/api/order/list", { signal, timeout: 10000 }),
-        client.get("/api/rider/list", { signal, timeout: 10000 }),
-        client.get("/api/admin/stats", { signal, timeout: 10000 }),
-      ]);
-      if (!o.data.success || !r.data.success) throw new Error("Dispatch unavailable");
-      setOrders(o.data.data);
-      setRiders(r.data.data);
-      if (s.data.success) setStats(s.data.data);
-      setLoadError(false);
-    } catch (error) {
-      if (!axios.isCancel(error)) setLoadError(true);
-    }
-  };
-  useEffect(() => {
-    const controller = new AbortController();
-    load(controller.signal);
-    const timer = setInterval(() => load(controller.signal), 15000);
-    return () => { clearInterval(timer); controller.abort(); };
-  }, [token]);
-
-  const setStatus = async (orderId, status, riderId) => {
-    if (savingOrder) return;
-    setSavingOrder(orderId);
-    try {
-      const res = await api(token).post("/api/order/status", { orderId, status, riderId }, { timeout: 10000 });
-      if (!res.data.success) throw new Error(res.data.message || "Could not update order");
-      await load();
-    } catch (error) {
-      toast.error(error.message || "Could not update order");
-    } finally {
-      setSavingOrder(null);
-    }
-  };
-  const activeOrders = orders.filter((o) => ["PAID", "COD"].includes(o.paymentStatus) && !["DELIVERED", "CANCELLED"].includes(o.status));
-  const normalizedQuery = query.trim().toLowerCase();
-  const shown = orders.filter((o) => (filter === "all" || o.status === filter) &&
-    (paymentFilter === "all" || o.paymentStatus === paymentFilter) &&
-    [o._id, o.customerName, o.phone].some((value) => String(value || "").toLowerCase().includes(normalizedQuery)));
-  const ridersById = new Map(riders.map((rider) => [rider._id, rider]));
-  const copyOrderId = async (orderId) => {
-    try {
-      await navigator.clipboard.writeText(orderId);
-      toast.success("Order ID copied");
-    } catch { toast.error("Could not copy order ID. You can find it in the CSV export."); }
-  };
-  const exportCsv = () => {
-    const rows = [
-      ["Order ID", "Date", "Customer", "Phone", "Amount", "Payment", "Status", "Items"],
-      ...shown.map((o) => [
-        o._id,
-        new Date(o.date).toLocaleString("en-IN"),
-        o.customerName || "",
-        o.phone || "",
-        o.amount,
-        `${o.paymentMethod || ""} / ${o.paymentStatus || ""}`,
-        o.status,
-        (o.items || []).map((i) => `${i.name} x${i.qty}`).join("; ")
-      ])
-    ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const href = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = `apna-baithak-orders-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(href);
-    toast.success(`${shown.length} orders exported`);
-  };
-  return (
-    <div>
-      <div className="stats">
-        <div className="stat"><b>{stats.todayOrders ?? 0}</b><span>Today Orders</span></div>
-        <div className="stat"><b>{stats.pendingOrders ?? 0}</b><span>Live / Pending</span></div>
-        <div className="stat"><b>{stats.foods ?? 0}</b><span>Dishes</span></div>
-        <div className="stat"><b>{stats.soldOut ?? 0}</b><span>Sold Out</span></div>
-        <div className="stat"><b>{stats.customers ?? 0}</b><span>Customers</span></div>
-        <div className="stat"><b>{stats.riders ?? 0}</b><span>Riders</span></div>
-        <div className="stat"><b>{stats.avgRating ? `${stats.avgRating} ★` : "—"}</b><span>Avg Rating ({stats.reviewCount ?? 0})</span></div>
-      </div>
-      <section className="dispatch-panel" aria-label="Dispatch overview">
-        <div>
-          <h2>Dispatch desk</h2>
-          <p>{activeOrders.filter((o) => o.status === "READY" && !o.riderId).length} ready to assign · {activeOrders.filter((o) => o.status === "OUT_FOR_DELIVERY").length} on the road · {riders.filter((r) => r.profile?.onDuty).length} riders on duty</p>
-        </div>
-        <input aria-label="Search orders" placeholder="Order ID, customer or phone" value={query} onChange={(event) => setQuery(event.target.value)} />
-      </section>
-      {loadError && <p role="status">Dispatch refresh failed. Showing the latest available data.</p>}
-      <div className="filters">
-        {["all", ...FLOW].map((s) => (
-          <button key={s} className={filter === s ? "active" : ""} onClick={() => setFilter(s)}>{s}</button>
-        ))}
-        <select aria-label="Filter by payment status" value={paymentFilter} onChange={(event) => setPaymentFilter(event.target.value)}>
-          <option value="all">All payment statuses</option>
-          <option value="PAID">Paid online</option>
-          <option value="COD">Cash on delivery</option>
-          <option value="PENDING">Payment pending</option>
-          <option value="FAILED">Payment failed</option>
-          <option value="REFUNDED">Refunded</option>
-        </select>
-        <button className="export-btn" onClick={exportCsv} disabled={!shown.length} title="Download filtered orders as CSV">
-          ⬇️ Export CSV
-        </button>
-      </div>
-      {shown.map((o) => {
-        const rider = ridersById.get(o.riderId);
-        const closed = ["DELIVERED", "CANCELLED"].includes(o.status);
-        const readyToFulfil = ["PAID", "COD"].includes(o.paymentStatus);
-        return (
-        <div key={o._id} className="card order-card">
-          <div className="order-head">
-            <b>₹{o.amount}</b>
-            <span className="badge">{o.status}</span>
-            <span className={`badge ${o.paymentStatus === "PAID" ? "green" : o.paymentStatus === "COD" ? "brown" : "red"}`}>
-              {o.paymentMethod?.toUpperCase()} • {o.paymentStatus}
-              {o.cashCollected ? " • 💰 collected" : ""}
-            </span>
-            <span>{o.mode}</span>
-            <button type="button" className="dispatch-copy-id" onClick={() => copyOrderId(o._id)} title="Copy full order ID" aria-label={`Copy order ID ending in ${o._id.slice(-6)}`}>#{o._id.slice(-6).toUpperCase()}</button>
-          </div>
-          <p>{o.customerName} • {o.phone}</p>
-          <ul>{(o.items || []).map((it, i) => (
-            <li key={i}>{it.name} ({it.size}) × {it.qty} — ₹{it.price * it.qty}</li>
-          ))}</ul>
-          {!closed && rider && <RiderSignal rider={rider} />}
-          <div className="row">
-            <select
-              aria-label="Order status"
-              disabled={closed || Boolean(savingOrder)}
-              value={o.status}
-              onChange={(e) => setStatus(o._id, e.target.value, o.riderId || undefined)}
-            >
-              {FLOW.map((s) => <option key={s} value={s} disabled={!readyToFulfil && s !== o.status && s !== "CANCELLED"}>{s}</option>)}
-            </select>
-            <select
-              aria-label="Assigned rider"
-              disabled={closed || !readyToFulfil || o.mode === "takeaway" || Boolean(savingOrder)}
-              value={o.riderId || ""}
-              onChange={(e) => setStatus(o._id, o.status, e.target.value || undefined)}
-            >
-              <option value="" disabled>Select rider</option>
-              {riders.map((r) => <option key={r._id} value={r._id}>{r.name} · {r.profile?.onDuty ? "On duty" : "Off duty"}</option>)}
-            </select>
-          </div>
-        </div>
-        );
-      })}
-      {shown.length === 0 && <p className="empty">No orders in this filter.</p>}
-    </div>
   );
 }
 
@@ -876,23 +711,27 @@ function App() {
   return (
     <div className="admin">
       <ToastContainer theme={theme} position="top-right" />
-      <header>
-        <b>Apna Baithak Admin</b>
-        <nav>
-          {["overview", "orders", "requests", "foods", "riders", "customers", "coupons", "settings", "feedback", "reviews", "chat"].map((t) => (
-            <button key={t} className={tab === t ? "active" : ""} onClick={() => setTab(t)}>
-              {t === "chat" ? "🤖 chat" : t === "settings" ? "⚙️ settings" : t === "reviews" ? "⭐ reviews" : t === "overview" ? "📊 overview" : t}
+      <header className="admin-header">
+        <div className="admin-header-top">
+          <div className="admin-brand"><strong>Apna Baithak</strong><span>Admin</span></div>
+          <div className="admin-header-actions">
+            <button type="button" className="theme-btn" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+              {theme === "dark" ? "☀️" : "🌙"}
+            </button>
+            <button type="button" onClick={logout}>Log out</button>
+          </div>
+        </div>
+        <nav aria-label="Admin sections">
+          {["overview", "orders", "requests", "foods", "riders", "customers", "coupons", "settings", "feedback", "reviews", "chat"].map((section) => (
+            <button key={section} type="button" aria-current={tab === section ? "page" : undefined} onClick={() => setTab(section)}>
+              {section === "chat" ? "AI helper" : section}
             </button>
           ))}
-          <button className="theme-btn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-            {theme === "dark" ? "☀️" : "🌙"}
-          </button>
-          <button className="ghost" onClick={logout}>Logout</button>
         </nav>
       </header>
       <main>
         {tab === "overview" && <Overview token={token} onTab={setTab} />}
-        {tab === "orders" && <Orders token={token} />}
+        {tab === "orders" && <DispatchDesk token={token} api={api} RiderSignal={RiderSignal} />}
         {tab === "requests" && <Requests token={token} />}
         {tab === "foods" && <Foods token={token} apiBase={API} />}
         {tab === "riders" && <Riders token={token} />}
