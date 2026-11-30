@@ -5,6 +5,7 @@ import "react-toastify/dist/ReactToastify.css";
 import "./App.css";
 import "./overview.css";
 import Foods from "./Foods";
+import CustomerChat from "./CustomerChat";
 import DispatchDesk from "./DispatchDesk";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
@@ -198,7 +199,7 @@ function Riders({ token }) {
   );
 }
 
-function Customers({ token }) {
+function Customers({ token, onMessage }) {
   const [list, setList] = useState([]);
   const load = async () => {
     const res = await api(token).get("/api/admin/customers");
@@ -217,7 +218,10 @@ function Customers({ token }) {
             <b>{c.name}</b> • {c.email} • {c.phone || "no phone"}{" "}
             {c.phoneVerified ? "✓ verified" : "• not verified"} {!c.active && "• DISABLED"}
           </div>
-          <button onClick={() => toggle(c._id, c.active)}>{c.active ? "Disable" : "Enable"}</button>
+          <div className="row">
+            {c.active !== false && <button type="button" onClick={() => onMessage(c._id)}>Message</button>}
+            <button onClick={() => toggle(c._id, c.active)}>{c.active ? "Disable" : "Enable"}</button>
+          </div>
         </div>
       ))}
       {list.length === 0 && <p className="empty">No customers yet.</p>}
@@ -394,6 +398,18 @@ function Reviews({ token }) {
       load();
     } catch { toast.error("Could not dismiss reports"); }
   };
+  const [savingPlacement, setSavingPlacement] = useState(null);
+  const updatePlacement = async (review, field, checked) => {
+    setSavingPlacement(review._id);
+    try {
+      const { data } = await api(token).patch(`/api/review/${review._id}/placement`, { [field]: checked });
+      if (!data.success) throw new Error();
+      setList((previous) => previous.map((item) => item._id === review._id ? {
+        ...item, showOnReviews: data.showOnReviews, showOnHome: data.showOnHome
+      } : item));
+    } catch { toast.error("Could not update review placement"); }
+    finally { setSavingPlacement(null); }
+  };
   const visible = list.filter((review) => !reportedOnly || review.reportCount > 0)
     .sort((a, b) => (b.reportCount || 0) - (a.reportCount || 0));
   return (
@@ -412,6 +428,10 @@ function Reviews({ token }) {
             {r.reportCount > 0 && <p>{r.reportCount} customer report(s)</p>}
             {r.hasPhoto && <a href={`${API}/api/review/${r._id}/photo`} target="_blank" rel="noreferrer">View customer photo</a>}
             {r.comment ? <p className="food-item-desc">{r.comment}</p> : <p className="food-item-desc"><i>No comment</i></p>}
+          </div>
+          <div className="review-placements">
+            <label><input type="checkbox" disabled={Boolean(savingPlacement)} checked={r.showOnReviews !== false} onChange={(event) => updatePlacement(r, "showOnReviews", event.target.checked)} /> Reviews page</label>
+            <label><input type="checkbox" disabled={Boolean(savingPlacement)} checked={r.showOnHome === true} onChange={(event) => updatePlacement(r, "showOnHome", event.target.checked)} /> Feature on homepage</label>
           </div>
           <div className="row">
             {r.reportCount > 0 && <button type="button" onClick={() => dismiss(r._id)}>Dismiss reports</button>}
@@ -692,6 +712,7 @@ function Overview({ token, onTab }) {
 function App() {
   const [token, setToken] = useState(localStorage.getItem("ab_admin_token") || "");
   const [tab, setTab] = useState("orders");
+  const [chatCustomer, setChatCustomer] = useState("");
   const [theme, setTheme] = useState(localStorage.getItem("ab_admin_theme") || "dark");
 
   useEffect(() => {
@@ -722,9 +743,9 @@ function App() {
           </div>
         </div>
         <nav aria-label="Admin sections">
-          {["overview", "orders", "requests", "foods", "riders", "customers", "coupons", "settings", "feedback", "reviews", "chat"].map((section) => (
+          {["overview", "orders", "requests", "foods", "riders", "customers", "coupons", "settings", "feedback", "reviews", "inbox", "chat"].map((section) => (
             <button key={section} type="button" aria-current={tab === section ? "page" : undefined} onClick={() => setTab(section)}>
-              {section === "chat" ? "AI helper" : section}
+              {section === "chat" ? "AI helper" : section === "inbox" ? "Customer chat" : section}
             </button>
           ))}
         </nav>
@@ -735,11 +756,12 @@ function App() {
         {tab === "requests" && <Requests token={token} />}
         {tab === "foods" && <Foods token={token} apiBase={API} />}
         {tab === "riders" && <Riders token={token} />}
-        {tab === "customers" && <Customers token={token} />}
+        {tab === "customers" && <Customers token={token} onMessage={(id) => { setChatCustomer(id); setTab("inbox"); }} />}
         {tab === "coupons" && <Coupons token={token} />}
         {tab === "settings" && <Settings token={token} />}
         {tab === "feedback" && <Feedback token={token} />}
         {tab === "reviews" && <Reviews token={token} />}
+        {tab === "inbox" && <CustomerChat token={token} api={api} initialCustomer={chatCustomer} />}
         {tab === "chat" && <Chat token={token} />}
       </main>
     </div>

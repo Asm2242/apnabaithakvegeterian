@@ -1,0 +1,18 @@
+.customer-inbox { max-width: 760px; margin: 28px auto 70px; display: grid; gap: 16px; }
+.customer-inbox h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; }
+.customer-inbox :is(header, .inbox-device) p { color: var(--text-soft); }
+.inbox-device, .inbox-thread, .inbox-compose { border: 1px solid var(--line); border-radius: 16px; padding: 16px; background: var(--cream-2); }
+.inbox-device, .inbox-gift { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.inbox-thread { display: grid; gap: 12px; }
+.inbox-thread article { min-width: 0; max-width: 92%; justify-self: start; overflow-wrap: anywhere; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--cream); }
+.inbox-thread article.inbox-own { justify-self: end; background: var(--cream-3); }
+.inbox-message-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.inbox-message-meta time, .inbox-thread article small { color: var(--text-soft); font-size: .875rem; }
+.inbox-thread article > p { white-space: pre-wrap; margin-top: 5px; }
+.inbox-gift { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.inbox-gift a { text-decoration: underline; }
+.customer-inbox button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: #244936; color: #fff9ed; font: inherit; font-weight: 650; cursor: pointer; }
+.customer-inbox button:disabled { opacity: .65; cursor: default; }
+.inbox-compose label { display: grid; gap: 6px; font-weight: 650; }
+.inbox-compose textarea { width: 100%; resize: vertical; padding: 10px; background: var(--cream); color: var(--text); border: 1px solid var(--line); border-radius: 9px; font: inherit; }
+.inbox-compose button { margin-top: 10px; }

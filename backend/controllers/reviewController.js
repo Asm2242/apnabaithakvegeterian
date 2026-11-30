@@ -143,4 +143,41 @@ const dismissReviewReports = async (req, res) => {
     }
 };
 
-export { addReview, listSummaries, listReviews, deleteReview, adminList, getReviewPhoto, reportReview, dismissReviewReports };
+const publicReviewFeed = async (req, res) => {
+    try {
+        const home = req.query.placement === "home";
+        const page = Math.floor(Math.min(100, Math.max(1, Number(req.query.page) || 1)));
+        const limit = home ? 8 : 24;
+        const rows = await reviewModel.find(home ? { showOnHome: true } : { showOnReviews: { $ne: false } })
+            .select("foodId userName rating comment createdAt hasPhoto")
+            .sort({ createdAt: -1, _id: -1 })
+            .skip(home ? 0 : (page - 1) * limit)
+            .limit(limit + 1).lean();
+        const reviews = rows.slice(0, limit);
+        const foods = await foodModel.find({ _id: { $in: reviews.map((row) => row.foodId) } }).select("name").lean();
+        const names = new Map(foods.map((food) => [String(food._id), food.name]));
+        res.json({ success: true, reviews: reviews.map((row) => ({
+            ...row, foodName: names.get(String(row.foodId)) || null
+        })), more: !home && page < 100 && rows.length > limit });
+    } catch {
+        res.status(500).json({ success: false, message: "Could not load reviews." });
+    }
+};
+
+const updateReviewPlacement = async (req, res) => {
+    try {
+        const patch = {};
+        for (const key of ["showOnReviews", "showOnHome"]) {
+            if (typeof req.body[key] === "boolean") patch[key] = req.body[key];
+        }
+        if (!Object.keys(patch).length) return res.status(400).json({ success: false, message: "Choose a review placement." });
+        const review = await reviewModel.findByIdAndUpdate(req.params.id, { $set: patch }, { new: true })
+            .select("showOnReviews showOnHome");
+        if (!review) return res.status(404).json({ success: false, message: "Review not found." });
+        res.json({ success: true, showOnReviews: review.showOnReviews !== false, showOnHome: review.showOnHome === true });
+    } catch {
+        res.status(400).json({ success: false, message: "Could not update review placement." });
+    }
+};
+
+export { addReview, listSummaries, listReviews, deleteReview, adminList, getReviewPhoto, reportReview, dismissReviewReports, publicReviewFeed, updateReviewPlacement };

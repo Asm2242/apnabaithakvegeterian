@@ -1,3 +1,4 @@
+import { queueMenuPush } from "../utils/customerPush.js";
 import { orderStatusUpdate } from "../utils/orderProgress.js";
 import orderModel from "../models/orderModel.js";
 import foodModel from "../models/foodModel.js";
@@ -80,6 +81,7 @@ const toggleDish = async (name) => {
     if (!dish) return `"${name}" naam ki dish nahi mili. Foods tab me naam check karo.`;
     dish.available = !dish.available;
     await dish.save();
+    queueMenuPush();
     return `${dish.available ? "✅" : "🚫"} ${dish.name} ab ${dish.available ? "Available" : "Sold out"} hai.`;
 };
 

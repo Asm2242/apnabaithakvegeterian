@@ -24,7 +24,8 @@
     "nodemon": "^3.1.9",
     "razorpay": "^2.9.6",
     "stripe": "^14.25.0",
-    "validator": "^13.12.0"
+    "validator": "^13.12.0",
+    "web-push": "^4.0.0"
   },
   "keywords": [],
   "description": ""

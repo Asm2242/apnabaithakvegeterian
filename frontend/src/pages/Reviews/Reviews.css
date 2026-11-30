@@ -1,0 +1,12 @@
+.public-reviews { margin: 28px auto 60px; }
+.public-reviews h1 { font-size: clamp(2rem, 5vw, 3rem); }
+.public-review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 13px; margin-top: 15px; }
+.public-review-card { min-width: 0; display: grid; align-content: start; gap: 8px; padding: 14px; background: var(--cream-2); border: 1px solid var(--line); border-radius: 14px; overflow-wrap: anywhere; }
+.public-review-meta { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.public-review-meta span { white-space: nowrap; color: var(--maroon); font-weight: 700; }
+.public-review-card a { text-decoration: underline; }
+.public-review-card time { color: var(--text-soft); font-size: .875rem; }
+.public-review-card img { display: block; width: 100%; max-height: 210px; object-fit: contain; border-radius: 10px; }
+.public-reviews-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; }
+.public-reviews-pagination button { min-height: 44px; padding: 8px 12px; background: var(--cream-2); color: var(--text); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+.public-reviews-pagination button:disabled { opacity: .6; cursor: default; }

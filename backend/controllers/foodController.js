@@ -1,3 +1,4 @@
+import { queueMenuPush } from "../utils/customerPush.js";
 import foodModel from "../models/foodModel.js";
 import fs from 'fs'
 import path from 'path';
@@ -112,6 +113,7 @@ const addFood = async (req, res) => {
         sortOrder: Number(req.body.sortOrder) || 0,
     })
     await food.save();
+    queueMenuPush();
     res.json({ success: true, message: "Food Added" })
     } catch (error) {
         console.log(error);
@@ -140,7 +142,9 @@ const updateFood = async (req, res) => {
             patch.halfPrice = null;
             patch.fullPrice = null;
         }
-        await foodModel.findByIdAndUpdate(req.body.id, patch);
+        const result = await foodModel.updateOne({ _id: req.body.id }, { $set: patch });
+        if (!result.matchedCount) return res.json({ success: false, message: "Dish not found" });
+        if (result.modifiedCount) queueMenuPush();
         res.json({ success: true, message: "Food Updated" });
     } catch (error) {
         console.log(error);
@@ -159,6 +163,7 @@ const removeFood = async (req, res) => {
         }
 
         await foodModel.findByIdAndDelete(req.body.id)
+        if (food) queueMenuPush();
         res.json({ success: true, message: "Food Removed" })
 
     } catch (error) {
@@ -236,6 +241,7 @@ const bulkPhotos = async (req, res) => {
                 suggestions.push({ file, options });
             }
         }
+        if (updated.length) queueMenuPush();
         res.json({
             success: true,
             message: `${updated.length} photos lag gayi, ${pending.length} match nahi hui.`,
@@ -291,6 +297,7 @@ const bulkConfirm = async (req, res) => {
             const left = fs.readdirSync(dir);
             if (left.length === 0) fs.rmdirSync(dir);
         } catch (e) { /* ignore */ }
+        if (applied.length) queueMenuPush();
         res.json({
             success: true,
             message: `${applied.length} photos accept karke laga di.`,

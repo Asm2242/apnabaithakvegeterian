@@ -1,3 +1,4 @@
+import customerMessageRouter from "./routes/customerMessageRoute.js";
 import express from "express";
 import cors from "cors";
 import { connectDB } from "./config/db.js";
@@ -72,6 +73,7 @@ app.use("/api/admin", adminRouter);
 app.use("/api/coupon", couponRouter);
 app.use("/api/feedback", feedbackRouter);
 app.use("/api/review", reviewRouter);
+app.use("/api/inbox", customerMessageRouter);
 
 app.get("/", (req, res) => {
   res.send("API Working");

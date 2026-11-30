@@ -1,7 +1,9 @@
+import axios from "axios";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { assets } from "../../assets/assets";
 import { StoreContext } from "../../Context/StoreContext";
+import { disableDevicePush } from "../../lib/devicePush";
 import "./Navbar.css";
 import PropTypes from "prop-types";
 
@@ -16,7 +18,8 @@ const NAV_LINKS = [
 const Navbar = ({ setShowLogin }) => {
   const [panel, setPanel] = useState("");
   const [q, setQ] = useState("");
-  const { cartItems, wishlist, token, setToken, theme, toggleTheme } = useContext(StoreContext);
+  const [unread, setUnread] = useState(null);
+  const { cartItems, wishlist, token, url, setToken, theme, toggleTheme } = useContext(StoreContext);
   const navigate = useNavigate();
   const location = useLocation();
   const nav = useRef(null);
@@ -52,6 +55,24 @@ const Navbar = ({ setShowLogin }) => {
     };
   }, [panel]);
 
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    const check = () => axios.get(`${url}/api/inbox/unread`, { headers: { token }, signal: controller.signal, timeout: 8000 })
+      .then(({ data }) => {
+        if (data.success && !controller.signal.aborted) setUnread({ token, count: data.unread });
+      }).catch(() => {});
+    check();
+    const timer = setInterval(check, 30000);
+    window.addEventListener("apna-inbox-change", check);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      window.removeEventListener("apna-inbox-change", check);
+    };
+  }, [url, token]);
+  const unreadCount = unread?.token === token ? unread.count : 0;
+
   const cartCount = Object.values(cartItems || {}).reduce((a, b) => a + (b || 0), 0);
   const wishCount = (wishlist || []).length;
   const themeLabel = theme === "light" ? "Use dark theme" : "Use light theme";
@@ -66,6 +87,7 @@ const Navbar = ({ setShowLogin }) => {
   };
 
   const logout = () => {
+    disableDevicePush(url, token).catch(() => {});
     localStorage.removeItem("token");
     localStorage.removeItem("ab_phone");
     localStorage.removeItem("ab_phone_verified");
@@ -85,6 +107,8 @@ const Navbar = ({ setShowLogin }) => {
       </Link>
       <ul id="navbar-links" className={`navbar-menu ${panel === "menu" ? "open" : ""}`}>
         {NAV_LINKS.map(([to, label]) => <li key={to}><NavLink end={to === "/"} to={to} onClick={close}>{label}</NavLink></li>)}
+        <li className="nav-small-item"><NavLink to="/inbox" onClick={close}>Inbox{unreadCount > 0 && ` (${unreadCount})`}</NavLink></li>
+        <li><NavLink to="/reviews" onClick={close}>Reviews</NavLink></li>
         <li className="nav-small-item"><NavLink to="/wishlist" onClick={close}>Wishlist</NavLink></li>
         <li className="nav-small-item"><button type="button" onClick={toggleTheme}>{themeLabel}</button></li>
       </ul>
@@ -114,10 +138,12 @@ const Navbar = ({ setShowLogin }) => {
           <button type="button" className="signin-btn" onClick={() => { close(); setShowLogin(true); }}>Sign in</button>
         ) : (
           <div className="navbar-profile">
-            <button type="button" className="nav-icon-btn" aria-label="Account" aria-expanded={panel === "account"} aria-controls="navbar-account" onClick={(event) => togglePanel("account", event.currentTarget)}>
+            <button type="button" className="nav-icon-btn" aria-label={unreadCount ? `Account, ${unreadCount} unread messages` : "Account"} aria-expanded={panel === "account"} aria-controls="navbar-account" onClick={(event) => togglePanel("account", event.currentTarget)}>
               <img src={assets.profile_icon} alt="" />
+              {unreadCount > 0 && <span className="icon-badge cart-badge" aria-hidden="true">{Math.min(unreadCount, 99)}</span>}
             </button>
             {panel === "account" && <ul id="navbar-account" className="navbar-profile-dropdown">
+              <li><Link to="/inbox" onClick={close}>Inbox{unreadCount > 0 && ` (${unreadCount})`}</Link></li>
               <li><Link to="/profile" onClick={close}>Profile</Link></li>
               <li><Link to="/wishlist" onClick={close}>Wishlist</Link></li>
               <li><Link to="/myorders" onClick={close}>My orders</Link></li>

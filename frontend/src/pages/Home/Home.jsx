@@ -1,22 +1,25 @@
+import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import Header from "../../components/Header/Header";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { StoreContext } from "../../Context/StoreContext";
 import { isActiveOrder, useCustomerOrders } from "../../lib/useCustomerOrders";
+import ReviewCards from "../Reviews/ReviewCards";
 import "./Home.css";
 
-const TESTIMONIALS = [
-  { name: "Rahul Verma", area: "Eldeco City", text: "Thali was amazing — pure home-style taste. The whole family loved it!", stars: 5 },
-  { name: "Priya Singh", area: "IIM Road", text: "Best pure veg food in Lucknow. Hot delivery, great packaging.", stars: 5 },
-  { name: "Amit Kumar", area: "Gomti Nagar", text: "Ordered a combo for 6 people. Value for money and tasty.", stars: 4 },
-  { name: "Sneha Gupta", area: "Hazratganj", text: "Momos and maggi taste like street style but hygienic. Highly recommended!", stars: 5 },
-];
-
 const Home = () => {
-  const { food_list, menu_list, reviewSummary } = useContext(StoreContext);
+  const { url, food_list, menu_list, reviewSummary } = useContext(StoreContext);
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [featured, setFeatured] = useState([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    axios.get(`${url}/api/review/feed`, { params: { placement: "home" }, signal: controller.signal, timeout: 8000 })
+      .then(({ data }) => { if (data.success && Array.isArray(data.reviews) && !controller.signal.aborted) setFeatured(data.reviews); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [url]);
   const { orders } = useCustomerOrders();
   const activeOrder = orders.find(isActiveOrder);
   const combos = food_list.filter((f) => f.category === "Combo").slice(0, 4);
@@ -163,21 +166,10 @@ const Home = () => {
       <section className="home-section testimonials-section">
         <div className="home-section-head">
           <h2>What customers say</h2>
+          <Link to="/reviews">Read reviews</Link>
         </div>
-        <div className="testimonials-grid">
-          {TESTIMONIALS.map((t, i) => (
-            <div key={i} className="testimonial-card">
-              <div className="testimonial-stars">{"⭐".repeat(t.stars)}</div>
-              <p className="testimonial-text">&ldquo;{t.text}&rdquo;</p>
-              <div className="testimonial-author">
-                <b>{t.name}</b>
-                <span>{t.area}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+        {featured.length > 0 && <ReviewCards reviews={featured} apiUrl={url} />}
       </section>
-
     </>
   );
 };
