@@ -56,8 +56,11 @@ const OrderSuccess = () => {
               <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" /><path d="M14 27l8 8 16-16" /></svg>
             </div>
             <h1>Order placed</h1>
-            <p>Order #{id.slice(-6).toUpperCase()}</p>
-            <p>{order.paymentStatus === "PAID" ? `₹${order.amount} paid` : order.mode === "takeaway" ? `Pay ₹${order.amount} at pickup` : `Pay ₹${order.amount} on delivery`}</p>
+            <dl className="confirmation-details">
+              <div><dt>Order number</dt><dd>#{id.slice(-6).toUpperCase()}</dd></div>
+              <div><dt>Order type</dt><dd>{order.mode === "takeaway" ? "Pickup" : "Delivery"}</dd></div>
+              <div><dt>{order.paymentStatus === "PAID" ? "Paid online" : order.mode === "takeaway" ? "Pay at pickup" : "Pay on delivery"}</dt><dd>₹{order.amount}</dd></div>
+            </dl>
             <Link to={`/track/${id}`} className="track-link">Track order</Link>
           </>
         ) : (

@@ -1,7 +1,7 @@
 import { deliveryFee } from "../../lib/deliveryPricing";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
 import LocationPicker from "../../components/LocationPicker/LocationPicker";
@@ -319,172 +319,179 @@ const PlaceOrder = () => {
   const discount = coupon?.discount || 0;
   const delivery = deliveryFee(subtotal, mode);
   const grand = Math.max(0, subtotal - discount) + delivery;
-  const contents = step === "payment" ? cartLines().flatMap((line) => {
+  const contents = cartLines().flatMap((line) => {
     const dish = food_list.find((item) => String(item._id) === line.foodId);
     return dish ? [{ ...line, name: dish.name, amount: priceFor(dish, line.size) * line.qty }] : [];
-  }) : [];
+  });
 
   if (token && loadingDetails) return <p role="status">Loading saved checkout details…</p>;
 
   return (
     <div className="checkout-steps">
       <header className="checkout-heading">
-        <h1>Checkout</h1>
-        <p>{step === "payment" ? "Review your order and choose how to pay." : mode === "takeaway" ? "Confirm who is collecting the order." : "Confirm where we should deliver and who to contact."}</p>
+        <div><Link to="/cart" className="checkout-back-link">Back to cart</Link><h1>Checkout</h1></div>
+        <div className="checkout-shop"><strong>Apna Baithak</strong><span>Eldeco City, Lucknow</span></div>
       </header>
       {!acceptingOrders && <p className="pay-off-note" role="status">The kitchen has paused new orders. Your cart is saved. Try again shortly.</p>}
-      <div className="mode-toggle">
-        {["delivery", "takeaway"].map((m) => (
-          <button
-            key={m}
-            type="button"
-            className={mode === m ? "active" : ""}
-            aria-pressed={mode === m}
-            disabled={savingDetails || placing}
-            onClick={() => {
-              setMode(m);
-              if (m === "takeaway") setStep("details");
-              else setStep("pin");
-            }}
-          >
-            {m === "delivery" ? "🛵 Delivery" : "🛍️ Takeaway"}
-          </button>
-        ))}
-      </div>
-
-      <ol className="stepper" aria-label="Checkout progress">
-        {(mode === "delivery" ? [["pin", "Location"], ["details", "Contact"], ["payment", "Payment"]] : [["details", "Contact"], ["payment", "Payment"]]).map(([key, label], i, steps) => {
-          const idx = steps.findIndex(([value]) => value === step);
-          return (
-            <li key={key} className={`step ${i < idx ? "done" : ""} ${i === idx ? "now" : ""}`} aria-current={i === idx ? "step" : undefined}>
-              <span>{i + 1}</span> {label}
-            </li>
-          );
-        })}
-      </ol>
-
-      {step === "pin" && mode === "delivery" && (
-        confirmedAddress && pin && !editingPin ? (
-          <div className="step-card loc-confirm-card">
-            <h2>Confirm delivery details</h2>
-            <p><b>{data.fullName}</b> · {data.phone}</p>
-            <p>{[data.flat, data.street, data.city, data.zipcode].filter(Boolean).join(", ")}</p>
-            <p className="muted">Delivery pin saved with this address</p>
-            <button type="button" className="place-order-submit" onClick={() => saveDetails()} disabled={savingDetails}>Confirm &amp; continue to payment</button>
-            <button type="button" className="back-btn" disabled={savingDetails} onClick={() => { setConfirmedAddress(null); setStep("details"); }}>Edit address or contact</button>
-            <button type="button" className="back-btn" disabled={savingDetails} onClick={() => setEditingPin(true)}>Edit map pin</button>
+      <div className="checkout-layout">
+        <div className="checkout-main">
+          <div className="mode-toggle" role="group" aria-label="Order type">
+            {["delivery", "takeaway"].map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={mode === m ? "active" : ""}
+                aria-pressed={mode === m}
+                disabled={savingDetails || placing}
+                onClick={() => {
+                  setMode(m);
+                  if (m === "takeaway") setStep("details");
+                  else setStep("pin");
+                }}
+              >
+                {m === "delivery" ? "🛵 Delivery" : "🛍️ Takeaway"}
+              </button>
+            ))}
           </div>
-        ) : pin && !editingPin ? (
-          <div className="step-card loc-confirm-card">
-            <h2>📍 Confirm your delivery location</h2>
-            <p className="muted">We will deliver to this pinned spot.</p>
-            <div className="loc-confirm-pin">
-              <div className="loc-confirm-icon">📍</div>
-              <div className="loc-confirm-coords">
-                <b>{pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}</b>
-                <small>Exact GPS pin — rider will navigate here</small>
+
+          <ol className="stepper" aria-label="Checkout progress">
+            {(mode === "delivery" ? [["pin", "Location"], ["details", "Contact"], ["payment", "Payment"]] : [["details", "Contact"], ["payment", "Payment"]]).map(([key, label], i, steps) => {
+              const idx = steps.findIndex(([value]) => value === step);
+              return (
+                <li key={key} className={`step ${i < idx ? "done" : ""} ${i === idx ? "now" : ""}`} aria-current={i === idx ? "step" : undefined}>
+                  <span>{i + 1}</span> {label}
+                </li>
+              );
+            })}
+          </ol>
+
+          {step === "pin" && mode === "delivery" && (
+            confirmedAddress && pin && !editingPin ? (
+              <div className="step-card loc-confirm-card">
+                <h2>Confirm delivery details</h2>
+                <p><b>{data.fullName}</b> · {data.phone}</p>
+                <p>{[data.flat, data.street, data.city, data.zipcode].filter(Boolean).join(", ")}</p>
+                <p className="muted">Delivery pin saved with this address</p>
+                <div className="checkout-edit-actions">
+                  <button type="button" className="back-btn" disabled={savingDetails} onClick={() => { setConfirmedAddress(null); setStep("details"); }}>Edit details</button>
+                  <button type="button" className="back-btn" disabled={savingDetails} onClick={() => setEditingPin(true)}>Edit pin</button>
+                </div>
+                <button type="button" className="place-order-submit" onClick={() => saveDetails()} disabled={savingDetails}>{savingDetails ? "Saving…" : "Confirm and continue"}</button>
               </div>
-            </div>
-            <button className="place-order-submit" onClick={savePin}>
-              ✅ Confirm & continue →
-            </button>
-            <button className="back-btn" onClick={() => setEditingPin(true)}>
-              ✏️ Edit location
-            </button>
-          </div>
-        ) : (
-          <div className="step-card">
-            <h2>📍 Drop your location pin</h2>
-            <p className="muted">The rider will come straight to this pin. Tap the map or use GPS.</p>
-            <LocationPicker
-              value={pin ? [pin.lat, pin.lng] : null}
-              onChange={(next) => { setPin(next); setConfirmedAddress(null); }}
-            />
-            <button className="place-order-submit" onClick={savePin}>
-              Save pin & continue →
-            </button>
-          </div>
-        )
-      )}
-
-      {(step === "details" || (step === "pin" && mode === "takeaway")) && (
-        <div className="step-card popup-look">
-          <h2>👤 Personal details</h2>
-          {saved.length > 0 && mode === "delivery" && (
-            <div className="saved-chips">
-              {saved.slice(0, 3).map((a) => (
-                <button key={a._id} type="button" onClick={() => pickSaved(a)}>
-                  📍 {a.label || a.street?.slice(0, 22) || "Address"}
+            ) : pin && !editingPin ? (
+              <div className="step-card loc-confirm-card">
+                <h2>📍 Confirm your delivery location</h2>
+                <p className="muted">We will deliver to this pinned spot.</p>
+                <div className="loc-confirm-pin">
+                  <div className="loc-confirm-icon">📍</div>
+                  <div className="loc-confirm-coords">
+                    <b>{pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}</b>
+                    <small>Exact GPS pin — rider will navigate here</small>
+                  </div>
+                </div>
+                <button className="place-order-submit" onClick={savePin}>
+                  ✅ Confirm & continue →
                 </button>
-              ))}
+                <button className="back-btn" onClick={() => setEditingPin(true)}>
+                  ✏️ Edit location
+                </button>
+              </div>
+            ) : (
+              <div className="step-card">
+                <h2>📍 Drop your location pin</h2>
+                <p className="muted">The rider will come straight to this pin. Tap the map or use GPS.</p>
+                <LocationPicker
+                  value={pin ? [pin.lat, pin.lng] : null}
+                  onChange={(next) => { setPin(next); setConfirmedAddress(null); }}
+                />
+                <button className="place-order-submit" onClick={savePin}>
+                  Save pin & continue →
+                </button>
+              </div>
+            )
+          )}
+
+          {(step === "details" || (step === "pin" && mode === "takeaway")) && (
+            <div className="step-card popup-look">
+              <h2>👤 Personal details</h2>
+              {saved.length > 0 && mode === "delivery" && (
+                <div className="saved-chips">
+                  {saved.slice(0, 3).map((a) => (
+                    <button key={a._id} type="button" onClick={() => pickSaved(a)}>
+                      📍 {a.label || a.street?.slice(0, 22) || "Address"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <form onSubmit={saveDetails}>
+                <input name="fullName" autoComplete="name" value={data.fullName} onChange={onChangeHandler} placeholder="Full name" required />
+                <div className="multi-field">
+                  <input name="phone" type="tel" autoComplete="tel" value={data.phone} onChange={onChangeHandler} placeholder="10-digit mobile" required />
+                  <input name="altPhone" value={data.altPhone} onChange={onChangeHandler} placeholder="Alt number (optional)" />
+                </div>
+                {mode === "delivery" && (
+                  <>
+                    <input name="flat" value={data.flat} onChange={onChangeHandler} placeholder="Block / Building / Apartment / Flat" />
+                    <input name="street" value={data.street} onChange={onChangeHandler} placeholder="House / flat, street" required />
+                    <div className="multi-field">
+                      <input name="city" value={data.city} onChange={onChangeHandler} placeholder="City" required />
+                      <input name="zipcode" value={data.zipcode} onChange={onChangeHandler} placeholder="Pincode" required />
+                    </div>
+                    <input name="landmark" value={data.landmark} onChange={onChangeHandler} placeholder="Landmark (optional)" />
+                    <input name="notes" value={data.notes} onChange={onChangeHandler} placeholder="Cooking instructions (optional)" />
+                  </>
+                )}
+                <div className="step-btns">
+                  {mode === "delivery" && (
+                    <button type="button" className="back-btn" onClick={() => setStep("pin")}>← Pin</button>
+                  )}
+                  <button type="submit" className="place-order-submit" disabled={savingDetails}>{savingDetails ? "Saving…" : "Save & confirm details"}</button>
+                </div>
+              </form>
             </div>
           )}
-          <form onSubmit={saveDetails}>
-            <input name="fullName" autoComplete="name" value={data.fullName} onChange={onChangeHandler} placeholder="Full name" required />
-            <div className="multi-field">
-              <input name="phone" type="tel" autoComplete="tel" value={data.phone} onChange={onChangeHandler} placeholder="10-digit mobile" required />
-              <input name="altPhone" value={data.altPhone} onChange={onChangeHandler} placeholder="Alt number (optional)" />
-            </div>
-            {mode === "delivery" && (
-              <>
-                <input name="flat" value={data.flat} onChange={onChangeHandler} placeholder="Block / Building / Apartment / Flat" />
-                <input name="street" value={data.street} onChange={onChangeHandler} placeholder="House / flat, street" required />
-                <div className="multi-field">
-                  <input name="city" value={data.city} onChange={onChangeHandler} placeholder="City" required />
-                  <input name="zipcode" value={data.zipcode} onChange={onChangeHandler} placeholder="Pincode" required />
-                </div>
-                <input name="landmark" value={data.landmark} onChange={onChangeHandler} placeholder="Landmark (optional)" />
-                <input name="notes" value={data.notes} onChange={onChangeHandler} placeholder="Cooking instructions (optional)" />
-              </>
-            )}
-            <div className="step-btns">
-              {mode === "delivery" && (
-                <button type="button" className="back-btn" onClick={() => setStep("pin")}>← Pin</button>
-              )}
-              <button type="submit" className="place-order-submit" disabled={savingDetails}>{savingDetails ? "Saving…" : "Save & confirm details"}</button>
-            </div>
-          </form>
-        </div>
-      )}
 
-      {step === "payment" && (
-        <form onSubmit={placeOrder} className="place-order">
-          <div className="place-order-left">
-            <section className="checkout-contact-review" aria-label="Order contact">
-              <div>
-                <h2>{mode === "delivery" ? "Deliver to" : "Takeaway contact"}</h2>
-                <p><b>{data.fullName}</b> · {cleanMobile(data.phone || phone)}</p>
-                {mode === "delivery" && <p>{[data.flat, data.street, data.city, data.zipcode].filter(Boolean).join(", ")}</p>}
+          {step === "payment" && (
+            <form onSubmit={placeOrder} className="place-order" id="checkout-order-form">
+              <div className="place-order-left">
+                <section className="checkout-contact-review" aria-label="Order contact">
+                  <div>
+                    <h2>{mode === "delivery" ? "Deliver to" : "Takeaway contact"}</h2>
+                    <p><b>{data.fullName}</b> · {cleanMobile(data.phone || phone)}</p>
+                    {mode === "delivery" && <p>{[data.flat, data.street, data.city, data.zipcode].filter(Boolean).join(", ")}</p>}
+                  </div>
+                  <button type="button" className="back-btn" disabled={placing} onClick={() => setStep("details")}>Edit</button>
+                </section>
+                <h2 className="font24">Payment method</h2>
+                <div className="pay-methods">
+                  <label className={payment === "online" ? "active" : ""}>
+                    <input
+                      type="radio"
+                      name="payment"
+                      checked={payment === "online"}
+                      disabled={!onlineOn || placing}
+                      onChange={() => setPayment("online")}
+                    />
+                    <span><b>Online Payment</b><small>UPI, card, netbanking — pay now</small></span>
+                  </label>
+                  <label className={payment === "cod" ? "active" : ""}>
+                    <input type="radio" name="payment" checked={payment === "cod"} disabled={placing} onChange={() => setPayment("cod")} />
+                    <span><b>{mode === "takeaway" ? "Cash at pickup" : "Cash on delivery"}</b><small>{mode === "takeaway" ? "Pay at the restaurant" : "Pay when your order arrives"}</small></span>
+                  </label>
+                </div>
+                {!onlineOn && (
+                  <p className="pay-off-note">
+                    Online payment is temporarily disabled — Cash on Delivery has been selected.
+                  </p>
+                )}
               </div>
-              <button type="button" className="back-btn" disabled={placing} onClick={() => setStep("details")}>Edit</button>
-            </section>
-            <h2 className="font24">Payment method</h2>
-            <div className="pay-methods">
-              <label className={payment === "online" ? "active" : ""}>
-                <input
-                  type="radio"
-                  name="payment"
-                  checked={payment === "online"}
-                  disabled={!onlineOn || placing}
-                  onChange={() => setPayment("online")}
-                />
-                <span><b>Online Payment</b><small>UPI, card, netbanking — pay now</small></span>
-              </label>
-              <label className={payment === "cod" ? "active" : ""}>
-                <input type="radio" name="payment" checked={payment === "cod"} disabled={placing} onChange={() => setPayment("cod")} />
-                <span><b>{mode === "takeaway" ? "Cash at pickup" : "Cash on delivery"}</b><small>{mode === "takeaway" ? "Pay at the restaurant" : "Pay when your order arrives"}</small></span>
-              </label>
-            </div>
-            {!onlineOn && (
-              <p className="pay-off-note">
-                Online payment is temporarily disabled — Cash on Delivery has been selected.
-              </p>
-            )}
-          </div>
-          <div className="place-order-right">
+            </form>
+          )}
+        </div>
+          <aside className="place-order-right" aria-label="Order bill">
             <div className="cart-total">
               <h2>Order summary</h2>
-              {contents.length > 0 && <details className="checkout-items">
+              {contents.length > 0 && <details className="checkout-items" open={step === "payment" ? true : undefined}>
                 <summary>{contents.reduce((count, item) => count + item.qty, 0)} items in this order</summary>
                 <ul>{contents.map((item) => (
                   <li key={`${item.foodId}__${item.size}`}>
@@ -509,25 +516,26 @@ const PlaceOrder = () => {
                   </>
                 )}
                 <div className="cart-total-details">
-                  <p>Delivery Fee</p>
+                  <p>{mode === "takeaway" ? "Pickup" : "Delivery fee"}</p>
                   <p>{delivery === 0 ? "Free" : `₹${delivery}`}</p>
                 </div>
                 <hr />
                 <div className="cart-total-details">
-                  <b>Total</b>
+                  <b>To pay</b>
                   <b>₹{grand}</b>
                 </div>
               </div>
             </div>
-            <button className="place-order-submit" type="submit" disabled={placing || !acceptingOrders}>
-              {!acceptingOrders ? "Orders paused" : placing ? "Processing…" : payment === "online" ? `Pay ₹${grand} securely` : `Place order • ₹${grand}`}
-            </button>
-            {payment === "online" && (
-              <p className="secure-note">Secure payment by Razorpay. Free delivery above ₹399.</p>
+            {step === "payment" && (
+              <div className="checkout-pay-actions">
+                <button className="place-order-submit" type="submit" form="checkout-order-form" disabled={placing || !acceptingOrders || subtotal <= 0}>
+                  {!acceptingOrders ? "Orders paused" : placing ? "Processing…" : payment === "online" ? `Pay ₹${grand}` : `Place order · ₹${grand}`}
+                </button>
+                {payment === "online" && <p className="secure-note">Secure online payment by Razorpay</p>}
+              </div>
             )}
-          </div>
-        </form>
-      )}
+          </aside>
+      </div>
     </div>
   );
 };

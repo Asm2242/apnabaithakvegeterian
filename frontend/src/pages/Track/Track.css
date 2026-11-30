@@ -133,3 +133,41 @@ html[data-theme="dark"] .steps li.done{color:#f3e7d3}
 .track .status-emoji { font-size: 32px; animation: none; }
 .track .delivery-timeline { grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); }
 .tracking-address p, .tracking-address small { color: var(--text-soft); overflow-wrap: anywhere; }
+
+.track { max-width: 1080px; margin: 30px auto 60px; }
+.tracking-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(265px, 1fr); align-items: start; gap: clamp(16px, 3vw, 30px); }
+.tracking-main, .tracking-sidebar { display: grid; min-width: 0; gap: 14px; }
+.track .tracking-page-heading { padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+.tracking-connection { padding: 10px 14px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.track .status-hero {
+    margin: 0;
+    padding: clamp(16px, 3vw, 28px);
+    background: #244936;
+    border: 1px solid #466f54;
+    border-radius: 18px;
+}
+.track .status-hero h2 { margin: 6px 0; font-size: clamp(24px, 4vw, 34px); line-height: 1.15; }
+.tracking-status-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #d6ecd7; font-weight: 700; }
+.track .status-sub { color: #f6f9ed; }
+.track .delivery-timeline { margin: 0; border-radius: 14px; }
+.track .delivery-timeline .reached { border-color: #559367; }
+.tracking-map-card, .tracking-sidebar .help-box, .tracking-sidebar .track-items, .tracking-main .help-box, .tracking-main .rider-box {
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--cream-2);
+    box-shadow: none;
+}
+.tracking-map-card header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.tracking-map-card header span { border-radius: 999px; padding: 5px 10px; color: var(--text); background: var(--cream-3); font-size: .875rem; }
+.tracking-map-card header .tracking-gps-live { background: #d5edd7; color: #244936; }
+.tracking-map-card .live-map { margin: 0; isolation: isolate; }
+.tracking-line-items li, .tracking-amount { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.tracking-line-items li b { white-space: nowrap; }
+.tracking-amount { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); color: var(--text); }
+.tracking-payment { color: var(--text-soft); margin-top: 4px; font-size: .875rem; }
+@media (max-width: 780px) {
+    .tracking-layout { grid-template-columns: minmax(0, 1fr); }
+}

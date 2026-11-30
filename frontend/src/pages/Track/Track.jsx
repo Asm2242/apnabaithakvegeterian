@@ -133,135 +133,151 @@ const Track = () => {
         <div><h1>Order tracking</h1><p>Order #{id.slice(-6).toUpperCase()}</p></div>
         <Link className="tracking-orders-link" to="/myorders">My Orders</Link>
       </header>
-      {err && <p role="status">Connection interrupted. Showing the last order update.</p>}
-      <div className="status-hero" role="status">
-        <div className="status-emoji" aria-hidden="true">{info.emoji}</div>
-        <h2>{takeaway && order.status === "READY" ? "Ready for pickup" : takeaway && order.status === "DELIVERED" ? "Order collected" : info.title}</h2>
-        <p className="status-sub">
-          {takeaway && order.status === "READY" ? "Collect your order at Apna Baithak." : searchingRider ? "Waiting for the restaurant to assign a rider." : info.sub}
-        </p>
-        <p className="track-total">₹{order.amount} • {order.paymentMethod === "cod" ? (takeaway ? "Pay at pickup" : "Pay cash on delivery") : order.paymentStatus}</p>
-      </div>
-
-      {stage >= 0 && <ol className="delivery-timeline" aria-label="Order progress">
-        {DELIVERY_STAGES.map(([status, label], index) => (
-          takeaway && status === "OUT_FOR_DELIVERY" ? null :
-            <li key={status} className={index <= stage ? "reached" : ""} aria-current={index === stage ? "step" : undefined}>
-              {takeaway && status === "DELIVERED" ? "Collected" : label}
-            </li>
-        ))}
-      </ol>}
-
-      {!closed && order.mode !== "takeaway" && (
-        <LiveMap
-          rider={gpsIsLive ? rider : null}
-          riderLabel={inTransit && !gpsIsLive ? "Waiting for a fresh rider location." : null}
-          customer={deliveryPin}
-        />
-      )}
-
-      {!closed && order.mode !== "takeaway" && !deliveryPin && (
-        <section className="help-box">
-          <h3>Add your delivery pin</h3>
-          <p>Mark the location of the address on this order so your rider can navigate to it.</p>
-          <div className="help-btns">
-            <button type="button" disabled={savingPin} onClick={() => setPinEditor((open) => !open)}>{pinEditor ? "Close map picker" : "Choose delivery pin"}</button>
-            {pinEditor && <button type="button" disabled={!newPin || savingPin} onClick={savePin}>{savingPin ? "Saving…" : "Save and share pin"}</button>}
-          </div>
-          {pinEditor && <LocationPicker value={newPin ? [newPin.lat, newPin.lng] : null} onChange={setNewPin} />}
-        </section>
-      )}
-
-      {rider && !closed && (
-        <div className="rider-box">
-          <div className="rider-head">
-            <div className="rider-avatar">{(rider.name || "R")[0]}</div>
-            <div>
-              <b>{rider.name}</b>
-              <p>{inTransit ? "On the way with your order" : "Assigned to your order"}</p>
-              {inTransit && <p className={gpsIsLive ? "gps-fresh" : "gps-stale"}>
-                {gpsIsLive ? `GPS updated ${gpsAge}s ago` : "Waiting for fresh GPS"}
-              </p>}
+      {err && <p className="tracking-connection" role="status">Connection interrupted. Showing the last order update.</p>}
+      <div className="tracking-layout">
+        <div className="tracking-main">
+          <div className="status-hero" role="status">
+            <div className="tracking-status-meta">
+              <span>{takeaway ? "Pickup order" : "Delivery order"}</span>
+              <span className="status-emoji" aria-hidden="true">{info.emoji}</span>
             </div>
-            {rider.phone && <a href={`tel:${rider.phone}`} className="call-btn">Call rider</a>}
+            <h2>{takeaway && order.status === "READY" ? "Ready for pickup" : takeaway && order.status === "DELIVERED" ? "Order collected" : info.title}</h2>
+            <p className="status-sub">
+              {takeaway && order.status === "READY" ? "Collect your order at Apna Baithak." : searchingRider ? "Waiting for the restaurant to assign a rider." : info.sub}
+            </p>
           </div>
-        </div>
-      )}
 
-      {!takeaway && order.address && (
-        <section className="help-box tracking-address">
-          <h3>Delivery address</h3>
-          <p>{typeof order.address === "string" ? order.address : [order.address.street, order.address.city, order.address.zipcode].filter(Boolean).join(", ")}</p>
-          {order.landmark && <small>{order.landmark}</small>}
-        </section>
-      )}
-      <div className="track-items">
-        <h3>Your items</h3>
-        <ul>
-          {(order.items || []).map((it, i) => (
-            <li key={i}>{it.name} ({it.size}) × {it.qty} — ₹{it.price * it.qty}</li>
-          ))}
-        </ul>
-      </div>
+          {stage >= 0 && <ol className="delivery-timeline" aria-label="Order progress">
+            {DELIVERY_STAGES.map(([status, label], index) => (
+              takeaway && status === "OUT_FOR_DELIVERY" ? null :
+                <li key={status} className={index <= stage ? "reached" : ""} aria-current={index === stage ? "step" : undefined}>
+                  {takeaway && status === "DELIVERED" ? "Collected" : label}
+                </li>
+            ))}
+          </ol>}
 
-      <div className="help-box">
-        <h3>Help & Support</h3>
-        <div className="help-btns">
-          <a href="tel:+919454999442">📞 Call restaurant</a>
-          <a
-            href={`https://wa.me/919454999442?text=${encodeURIComponent(`Hi Apna Baithak! Order ${order._id} help chahiye.`)}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            💬 WhatsApp us
-          </a>
-          {!closed && (
-            <button onClick={() => setBotOpen((v) => !v)}>
-              🤖 {botOpen ? "Close helper" : "Talk to helper"}
-            </button>
+          {!closed && order.mode !== "takeaway" && (
+            <section className="tracking-map-card" aria-labelledby="tracking-map-heading">
+              <header>
+                <h3 id="tracking-map-heading">Delivery map</h3>
+                <span className={gpsIsLive ? "tracking-gps-live" : ""}>{gpsIsLive ? "Live GPS" : inTransit ? "Waiting for GPS" : "Awaiting pickup"}</span>
+              </header>
+              <LiveMap
+                rider={gpsIsLive ? rider : null}
+                riderLabel={inTransit && !gpsIsLive ? "Waiting for a fresh rider location." : null}
+                customer={deliveryPin}
+              />
+            </section>
           )}
-        </div>
-        {botOpen && !closed && (
-          <div className="aibot">
-            <p>Cancel, remove or change an item — send a request and the restaurant will see it instantly:</p>
-            <div className="aibot-types">
-              {[
-                ["cancel", "Cancel order"],
-                ["remove_item", "Remove item"],
-                ["change_item", "Change item"],
-                ["other", "Other"],
-              ].map(([v, label]) => (
-                <button
-                  key={v}
-                  className={reqType === v ? "active" : ""}
-                  onClick={() => setReqType(v)}
-                >
-                  {label}
-                </button>
-              ))}
+
+          {!closed && order.mode !== "takeaway" && !deliveryPin && (
+            <section className="help-box">
+              <h3>Add your delivery pin</h3>
+              <p>Mark the location of the address on this order so your rider can navigate to it.</p>
+              <div className="help-btns">
+                <button type="button" disabled={savingPin} onClick={() => setPinEditor((open) => !open)}>{pinEditor ? "Close map picker" : "Choose delivery pin"}</button>
+                {pinEditor && <button type="button" disabled={!newPin || savingPin} onClick={savePin}>{savingPin ? "Saving…" : "Save and share pin"}</button>}
+              </div>
+              {pinEditor && <LocationPicker value={newPin ? [newPin.lat, newPin.lng] : null} onChange={setNewPin} />}
+            </section>
+          )}
+
+          {rider && !closed && (
+            <div className="rider-box">
+              <div className="rider-head">
+                <div className="rider-avatar">{(rider.name || "R")[0]}</div>
+                <div>
+                  <b>{rider.name}</b>
+                  <p>{inTransit ? "On the way with your order" : "Assigned to your order"}</p>
+                  {inTransit && <p className={gpsIsLive ? "gps-fresh" : "gps-stale"}>
+                    {gpsIsLive ? `GPS updated ${gpsAge}s ago` : "Waiting for fresh GPS"}
+                  </p>}
+                </div>
+                {rider.phone && <a href={`tel:${rider.phone}`} className="call-btn">Call rider</a>}
+              </div>
             </div>
-            <textarea
-              value={reqText}
-              onChange={(e) => setReqText(e.target.value)}
-              placeholder="e.g. 'Remove paneer momos' or 'I need to change my address'…"
-              rows={2}
-            />
-            <button onClick={sendRequest} disabled={sending} className="send-btn">
-              {sending ? "Sending…" : "Send request ➤"}
-            </button>
-            {myReqs.length > 0 && (
-              <ul className="req-list">
-                {myReqs.map((r) => (
-                  <li key={r._id}>
-                    <b>{r.type.replace(/_/g, " ")}</b> — {r.status}
-                    {r.details ? `: ${r.details}` : ""}
-                    {r.adminNote ? ` (Reply: ${r.adminNote})` : ""}
-                  </li>
-                ))}
-              </ul>
+          )}
+
+        </div>
+        <aside className="tracking-sidebar" aria-label="Order details and support">
+          {!takeaway && order.address && (
+            <section className="help-box tracking-address">
+              <h3>Delivery address</h3>
+              <p>{typeof order.address === "string" ? order.address : [order.address.street, order.address.city, order.address.zipcode].filter(Boolean).join(", ")}</p>
+              {order.landmark && <small>{order.landmark}</small>}
+            </section>
+          )}
+          <div className="track-items">
+            <h3>Order summary</h3>
+            <ul className="tracking-line-items">
+              {(order.items || []).map((it, i) => (
+                <li key={i}><span>{it.qty} × {it.name}{it.size && it.size !== "Regular" ? ` (${it.size})` : ""}</span><b>₹{it.price * it.qty}</b></li>
+              ))}
+            </ul>
+            <p className="tracking-amount"><span>Order total</span><strong>₹{order.amount}</strong></p>
+            <p className="tracking-payment">{order.paymentMethod === "cod" ? (takeaway ? "Cash at pickup" : "Cash on delivery") : order.paymentStatus}</p>
+          </div>
+
+          <div className="help-box">
+            <h3>Help & Support</h3>
+            <div className="help-btns">
+              <a href="tel:+919454999442">📞 Call restaurant</a>
+              <a
+                href={`https://wa.me/919454999442?text=${encodeURIComponent(`Hi Apna Baithak! Order ${order._id} help chahiye.`)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                💬 WhatsApp us
+              </a>
+              {!closed && (
+                <button onClick={() => setBotOpen((v) => !v)}>
+                  🤖 {botOpen ? "Close helper" : "Talk to helper"}
+                </button>
+              )}
+            </div>
+            {botOpen && !closed && (
+              <div className="aibot">
+                <p>Cancel, remove or change an item — send a request and the restaurant will see it instantly:</p>
+                <div className="aibot-types">
+                  {[
+                    ["cancel", "Cancel order"],
+                    ["remove_item", "Remove item"],
+                    ["change_item", "Change item"],
+                    ["other", "Other"],
+                  ].map(([v, label]) => (
+                    <button
+                      key={v}
+                      className={reqType === v ? "active" : ""}
+                      onClick={() => setReqType(v)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  value={reqText}
+                  onChange={(e) => setReqText(e.target.value)}
+                  placeholder="e.g. 'Remove paneer momos' or 'I need to change my address'…"
+                  rows={2}
+                />
+                <button onClick={sendRequest} disabled={sending} className="send-btn">
+                  {sending ? "Sending…" : "Send request ➤"}
+                </button>
+                {myReqs.length > 0 && (
+                  <ul className="req-list">
+                    {myReqs.map((r) => (
+                      <li key={r._id}>
+                        <b>{r.type.replace(/_/g, " ")}</b> — {r.status}
+                        {r.details ? `: ${r.details}` : ""}
+                        {r.adminNote ? ` (Reply: ${r.adminNote})` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
           </div>
-        )}
+        </aside>
       </div>
     </div>
   );

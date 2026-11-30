@@ -31,3 +31,30 @@
   cursor: pointer;
 }
 .plate-stage .track-link { background: #ffd695; color: #421713; }
+
+.plate-stage {
+  width: min(100%, 520px);
+  text-align: left;
+}
+.plate-stage .tick-circle {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: #244936;
+}
+.plate-stage .tick-circle svg { width: 36px; height: 36px; margin: 0; }
+.plate-stage .tick-circle circle, .plate-stage .tick-circle path { stroke: #d6ecd7; }
+.confirmation-details { display: grid; gap: 0; margin: 16px 0 4px; }
+.confirmation-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.confirmation-details dt { color: var(--text-soft); }
+.confirmation-details dd { margin: 0; font-weight: 700; color: var(--text); }
+.plate-stage .track-link { background: #244936; color: #fffaf1; }
