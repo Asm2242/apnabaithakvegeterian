@@ -118,7 +118,6 @@ html[data-theme="dark"] .otp-gate-sub,
 html[data-theme="dark"] .footer-content p {
   color: #C9B896;
 }
-html[data-theme="dark"] .navbar-menu,
 html[data-theme="dark"] .navbar-right button {
   color: var(--text);
 }
