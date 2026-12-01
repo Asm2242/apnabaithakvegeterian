@@ -314,7 +314,7 @@ function App() {
       <main className="rider-login">
         <ToastContainer />
         <form onSubmit={login} className="rider-login-card">
-          <p className="rider-login-brand">Apna Baithak</p>
+          <p className="rider-login-brand"><img src="https://apnabaithak.com/apna-brand-192.png" width="40" height="40" alt="" /> Apna Baithak</p>
           <h1>Delivery partner sign-in</h1>
           <p>Use the account provided by your restaurant admin.</p>
           <label>Email<input value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" type="email" required /></label>
@@ -342,7 +342,7 @@ function App() {
       <ToastContainer />
       <header className="rider-header">
         <div className="rider-header-inner">
-          <div className="rider-brand"><span>Apna Baithak</span><strong>Rider workspace</strong></div>
+          <div className="rider-brand"><img src="https://apnabaithak.com/apna-brand-192.png" width="40" height="40" alt="" /><div><span>Apna Baithak</span><strong>Rider workspace</strong></div></div>
           <div className="rider-account">
             <button className="rider-button rider-duty" type="button" aria-label="Available for deliveries" aria-pressed={onDuty} onClick={() => updateDuty(!onDuty)} disabled={dutyBusy}>
               {dutyBusy ? "Updating…" : onDuty ? "On duty" : "Off duty"}

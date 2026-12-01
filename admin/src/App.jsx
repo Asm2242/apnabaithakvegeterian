@@ -125,7 +125,7 @@ function Login({ onLogin }) {
   return (
     <main className="login-wrap">
       <form onSubmit={submit} className="card login-card">
-        <h1>Apna Baithak <span>Admin</span></h1>
+        <h1><img src="https://apnabaithak.com/apna-brand-192.png" width="40" height="40" alt="" /> Apna Baithak <span>Admin</span></h1>
         <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Admin email" type="email" required />
         <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" required />
         {err && <p className="err">{err}</p>}
@@ -809,7 +809,7 @@ function App() {
       <ToastContainer theme={theme} position="top-right" />
       <header className="admin-header">
         <div className="admin-header-top">
-          <div className="admin-brand"><strong>Apna Baithak</strong><span>Admin</span></div>
+          <div className="admin-brand"><img src="https://apnabaithak.com/apna-brand-192.png" width="40" height="40" alt="" /><strong>Apna Baithak</strong><span>Admin</span></div>
           <div className="admin-header-actions">
             <button type="button" className="theme-btn" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? "☀️" : "🌙"}

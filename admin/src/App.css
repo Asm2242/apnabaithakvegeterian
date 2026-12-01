@@ -699,3 +699,5 @@ body[data-theme="dark"] .login-card {
   border-radius: 999px;
   padding: 4px 10px;
 }
+
+.admin-brand img, h1 > img { flex-shrink: 0; vertical-align: middle; object-fit: contain; }

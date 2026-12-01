@@ -76,7 +76,8 @@ h1, h2, h3, p { margin: 0; }
   margin-inline: auto;
   padding: 14px 20px;
 }
-.rider-brand { display: grid; gap: 2px; }
+.rider-brand, .rider-login-brand { display: flex; align-items: center; gap: 8px; }
+.rider-brand > div { display: grid; gap: 2px; }
 .rider-brand span { font-size: .86rem; color: #d2e6d8; }
 .rider-brand strong { font-size: clamp(1rem, 2.5vw, 1.25rem); }
 .rider-account { display: flex; flex-wrap: wrap; gap: 7px; }

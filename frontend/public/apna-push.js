@@ -5,8 +5,8 @@ self.addEventListener("push", (event) => {
   const url = payload.url === "/menu" ? "/menu" : "/inbox";
   event.waitUntil(self.registration.showNotification(payload.title, {
     body: payload.body,
-    icon: "/apna-icon-192.png",
-    badge: "/apna-icon-192.png",
+    icon: "/apna-brand-192.png",
+    badge: "/apna-brand-192.png",
     tag: payload.tag,
     data: { url }
   }));
