@@ -2,6 +2,7 @@ import { useContext, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import FoodItem from "../../components/FoodItem/FoodItem";
+import { indexFoodSearch, scoreFoodSearch } from "../../lib/foodSearch";
 import "./Menu.css";
 
 const SORTS = [
@@ -31,8 +32,11 @@ const Menu = () => {
 
   const setCategory = (category) => updateFilter("category", category === "All" ? "" : category);
 
+  const searchIndex = useMemo(() => indexFoodSearch(food_list), [food_list]);
+  const searchScores = useMemo(() => scoreFoodSearch(searchIndex, query), [searchIndex, query]);
+
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const searching = /[\p{L}\p{N}]/u.test(query.slice(0, 120));
     let list = food_list.filter((f) => {
       if (active !== "All" && f.category !== active) return false;
       if (favOnly && !wishlist.includes(String(f._id))) return false;
@@ -41,7 +45,7 @@ const Menu = () => {
       if (priceBand === "low" && p >= 50) return false;
       if (priceBand === "mid" && (p < 50 || p > 150)) return false;
       if (priceBand === "high" && p <= 150) return false;
-      if (q && !`${f.name} ${f.description || ""}`.toLowerCase().includes(q)) return false;
+      if (searching && !searchScores.has(f)) return false;
       return true;
     });
     switch (sort) {
@@ -60,10 +64,10 @@ const Menu = () => {
         );
         break;
       default:
-        list = [...list].sort((a, b) => Number(a.available === false) - Number(b.available === false) || Number(Boolean(b.bestSeller)) - Number(Boolean(a.bestSeller)));
+        list = [...list].sort((a, b) => (searchScores.get(b) || 0) - (searchScores.get(a) || 0) || Number(a.available === false) - Number(b.available === false) || Number(Boolean(b.bestSeller)) - Number(Boolean(a.bestSeller)));
     }
     return list;
-  }, [food_list, active, query, sort, reviewSummary, favOnly, availableOnly, priceBand, wishlist]);
+  }, [food_list, active, query, sort, reviewSummary, favOnly, availableOnly, priceBand, wishlist, searchScores]);
 
   return (
     <div className="menu-page">
@@ -74,7 +78,7 @@ const Menu = () => {
         </div>
         <label className="menu-search">
           <span>Search dishes</span>
-          <input type="search" value={query} onChange={(event) => updateFilter("q", event.target.value, true)} placeholder="Try paneer or thali" />
+          <input type="search" value={query} onChange={(event) => updateFilter("q", event.target.value, true)} maxLength={120} placeholder="Try पनीर, momos or thali" />
         </label>
       </header>
 
@@ -119,7 +123,7 @@ const Menu = () => {
             <div className="menu-empty" role="status"><p>Could not load the menu.</p><button type="button" onClick={refreshMenu}>Try again</button></div>
           ) : shown.length === 0 ? (
             <div className="menu-empty">
-              <p>{food_list.length ? "No dishes match these filters." : "The menu is empty right now."}</p>
+              <p>{food_list.length ? (query.trim() ? "No matching dishes. Try a shorter dish name or clear the filters." : "No dishes match these filters.") : "The menu is empty right now."}</p>
               {food_list.length > 0 && <button type="button" onClick={() => setParams({}, { preventScrollReset: true })}>Clear filters</button>}
             </div>
           ) : (

@@ -169,7 +169,7 @@ const Navbar = ({ setShowLogin }) => {
             aria-label="Search dishes"
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="Search paneer, momos or thali"
+            maxLength={120} placeholder="Search पनीर, momos or thali"
           />
           <button type="submit" className="ns-go">Search</button>
           <button type="button" className="ns-close" aria-label="Close search" onClick={() => { close(); trigger.current?.focus(); }}>×</button>

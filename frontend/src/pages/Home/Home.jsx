@@ -57,7 +57,7 @@ const Home = () => {
           const query = search.trim();
           navigate(query ? `/menu?${new URLSearchParams({ q: query })}` : "/menu");
         }}>
-          <input type="search" aria-label="Search the menu" placeholder="Search paneer, momos or thali" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <input type="search" aria-label="Search the menu" maxLength={120} placeholder="Search पनीर, momos or thali" value={search} onChange={(event) => setSearch(event.target.value)} />
           <button type="submit">Search menu</button>
         </form>
         <div className="home-section-head">
