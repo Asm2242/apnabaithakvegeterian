@@ -233,8 +233,14 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
 
   useEffect(() => {
     load();
-    const timer = setInterval(() => { if (!saving.current) load(); }, 15000);
-    return () => { clearInterval(timer); request.current?.abort(); };
+    const refresh = () => { if (!saving.current) load(); };
+    const timer = setInterval(refresh, 15000);
+    window.addEventListener("apna-admin-new-orders", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("apna-admin-new-orders", refresh);
+      request.current?.abort();
+    };
   }, [load]);
 
   const update = async (order, status, riderId) => {

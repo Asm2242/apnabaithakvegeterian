@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -31,8 +31,6 @@ const riderIcon = L.divIcon({
   popupAnchor: [0, -26],
 });
 
-// (removed: replaced by FitBoth)
-
 // rider + customer hamesha ek saath: door ho to zoom OUT,
 // paas aaye to khud zoom IN (har location update par)
 const FitBoth = ({ riderPos, custPos }) => {
@@ -61,31 +59,39 @@ FitBoth.propTypes = {
   custPos: PropTypes.array,
 };
 
-// (removed: replaced by FitBoth)
-
 
 // Live map: shop pin + moving rider pin + customer home pin + road route (OSM roads via OSRM)
-const LiveMap = ({ rider, riderLabel, customer }) => {
-  const riderPos =
-    rider && rider.lat != null ? [rider.lat, rider.lng] : null;
+const LiveMap = ({ rider, riderLabel, customer, live = true }) => {
+  const fromLat = rider?.lat;
+  const fromLng = rider?.lng;
+  const toLat = customer?.lat;
+  const toLng = customer?.lng;
+  const riderPos = useMemo(() => Number.isFinite(fromLat) && Number.isFinite(fromLng) ? [fromLat, fromLng] : null, [fromLat, fromLng]);
+  const custPos = useMemo(() => Number.isFinite(toLat) && Number.isFinite(toLng) ? [toLat, toLng] : null, [toLat, toLng]);
   const shopPos = [SHOP.lat, SHOP.lng];
-  const custPos =
-    customer && customer.lat != null ? [customer.lat, customer.lng] : null;
   const center = riderPos || custPos || shopPos;
-
-  // real road route (turns & corners) instead of a straight line
-  const [route, setRoute] = useState(null); // { coords, distance, duration }
-  const [fromLat, fromLng] = riderPos || [];
-  const [toLat, toLng] = custPos || [];
+  const [result, setResult] = useState(null);
+  const destination = custPos?.join(",");
+  const origin = riderPos?.join(",");
 
   useEffect(() => {
-    setRoute(null);
-    if (fromLat == null || toLat == null) return;
-    let active = true;
-    getRoadRoute([fromLat, fromLng], [toLat, toLng])
-      .then((result) => { if (active) setRoute(result); })
-      .catch(() => {});
-    return () => { active = false; };
+    if (!live || !riderPos || !custPos) return;
+    const controller = new AbortController();
+    getRoadRoute(riderPos, custPos, controller.signal)
+      .then((route) => {
+        if (!controller.signal.aborted) setResult({ origin, destination, route });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ origin, destination, route: null });
+      });
+    return () => controller.abort();
+  }, [riderPos, custPos, live, origin, destination]);
+
+  const route = live && result?.destination === destination ? result?.route : null;
+  const updating = live && riderPos && custPos &&
+    (result?.origin !== origin || result?.destination !== destination);
+  const linePath = live && riderPos && custPos ? route?.coords || [riderPos, custPos] : null;
+  return () => { active = false; };
   }, [fromLat, fromLng, toLat, toLng]);
 
   const destPos = custPos;
@@ -117,14 +123,14 @@ const LiveMap = ({ rider, riderLabel, customer }) => {
           <>
             <Marker position={riderPos} icon={riderIcon}>
               <Popup>
-                {rider.name || "Rider"} is here 🛵
+                {rider.name || "Rider"} · {live ? "Live location" : "Last known location"}
                 {rider.updatedAt ? <br /> : null}
                 {rider.updatedAt
                   ? new Date(rider.updatedAt).toLocaleTimeString("en-IN")
                   : ""}
               </Popup>
             </Marker>
-            {/* Road-following route: white casing + flowing blue line */}
+            {/* Road route or a dashed point-to-point fallback. */}
             {linePath && (
               <>
                 <Polyline
@@ -133,7 +139,7 @@ const LiveMap = ({ rider, riderLabel, customer }) => {
                 />
                 <Polyline
                   positions={linePath}
-                  pathOptions={{ color: "#1A73E8", weight: 5, opacity: 0.95, className: "live-route-anim" }}
+                  pathOptions={{ color: "#1A73E8", weight: 5, opacity: 0.95, dashArray: route ? undefined : "6 9" }}
                 />
               </>
             )}
@@ -144,7 +150,7 @@ const LiveMap = ({ rider, riderLabel, customer }) => {
         {riderPos && !custPos && (
           <Marker position={riderPos} icon={riderIcon}>
             <Popup>
-              {rider.name || "Rider"} is here 🛵
+              {rider.name || "Rider"} · {live ? "Live location" : "Last known location"}
               {rider.updatedAt ? <br /> : null}
               {rider.updatedAt
                 ? new Date(rider.updatedAt).toLocaleTimeString("en-IN")
@@ -153,14 +159,16 @@ const LiveMap = ({ rider, riderLabel, customer }) => {
           </Marker>
         )}
       </MapContainer>
-      {riderPos && route && (
+      {linePath && (
         <div className="route-eta">
-          🛵 {(route.distance / 1000).toFixed(1)} km • ~{Math.max(1, Math.round(route.duration / 60))} min
+          {route
+            ? `${(route.distance / 1000).toFixed(1)} km · ~${Math.max(1, Math.round(route.duration / 60))} min${updating ? " · Updating" : ""}`
+            : updating ? "Finding road route…" : "Road route unavailable"}
         </div>
       )}
       {!custPos && (
         <div className="live-map-notice">
-          Customer&apos;s pin is missing — rider must call for the exact address
+          Add your delivery pin to show the route.
         </div>
       )}
       {riderLabel && <p className="live-caption">{riderLabel}</p>}
@@ -169,6 +177,7 @@ const LiveMap = ({ rider, riderLabel, customer }) => {
 };
 
 LiveMap.propTypes = {
+  live: PropTypes.bool,
   rider: PropTypes.object,
   riderLabel: PropTypes.string,
   customer: PropTypes.object,

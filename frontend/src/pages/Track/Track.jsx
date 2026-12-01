@@ -96,7 +96,7 @@ const Track = () => {
       const finished = await load(controller.signal);
       if (controller.signal.aborted) return;
       setRefreshing(false);
-      if (!finished) trackingTimer = setTimeout(poll, 10000);
+      if (!finished) trackingTimer = setTimeout(poll, 6000);
     };
     poll();
     return () => {
@@ -104,7 +104,7 @@ const Track = () => {
       clearTimeout(trackingTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, id, refreshKey]);
+  }, [url, token, id, refreshKey]);
 
   useEffect(() => {
     if (!token) return;
@@ -235,8 +235,9 @@ const Track = () => {
                 <span className={gpsIsLive ? "tracking-gps-live" : ""}>{gpsIsLive ? "Live GPS" : inTransit ? "Waiting for GPS" : "Awaiting pickup"}</span>
               </header>
               <LiveMap
-                rider={gpsIsLive ? rider : null}
-                riderLabel={inTransit && !gpsIsLive ? "Waiting for a fresh rider location." : null}
+                rider={inTransit && hasFix ? rider : null}
+                live={gpsIsLive}
+                riderLabel={inTransit && !gpsIsLive ? (hasFix ? "Showing the rider’s last known location. ETA will return when GPS updates." : "Waiting for a fresh rider location.") : null}
                 customer={deliveryPin}
               />
             </section>

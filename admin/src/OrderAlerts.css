@@ -1,0 +1,30 @@
+.order-alert-bell { position: relative; min-width: 44px; min-height: 44px; }
+.order-alert-bell span {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  min-width: 20px;
+  padding: 2px 5px;
+  border-radius: 99px;
+  background: #b6291b;
+  color: white;
+  font-size: .72rem;
+}
+.order-alert-dialog {
+  margin: auto;
+  width: min(420px, calc(100vw - 24px));
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid #e1bf94;
+  border-radius: 16px;
+  color-scheme: light dark;
+  background: Canvas;
+  color: CanvasText;
+}
+.order-alert-dialog::backdrop { background: #120905a0; }
+.order-alert-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.order-alert-dialog h2 { font-size: 1.18rem; }
+.order-alert-dialog p, .order-alert-dialog ul { margin: 12px 0; }
+.order-alert-dialog ul { list-style: none; padding: 0; }
+.order-alert-dialog li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding-block: 10px; border-bottom: 1px solid #a58d7460; }

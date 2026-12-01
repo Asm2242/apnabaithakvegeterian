@@ -8,6 +8,7 @@ import "./Coupons.css";
 import Foods from "./Foods";
 import CustomerChat from "./CustomerChat";
 import DispatchDesk from "./DispatchDesk";
+import OrderAlerts from "./OrderAlerts";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const FLOW = ["PLACED", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
@@ -812,6 +813,7 @@ function App() {
         <div className="admin-header-top">
           <div className="admin-brand"><img src="https://apnabaithak.com/apna-brand-192.png" width="40" height="40" alt="" /><strong>Apna Baithak</strong><span>Admin</span></div>
           <div className="admin-header-actions">
+            <OrderAlerts key={token} token={token} api={api} onOrders={() => setTab("orders")} />
             <button type="button" className="theme-btn" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? "☀️" : "🌙"}
             </button>

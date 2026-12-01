@@ -1,4 +1,4 @@
-﻿.live-map {
+.live-map {
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid #ffd54f;
@@ -87,15 +87,6 @@
 @keyframes riderPing {
   0% { transform: scale(0.8); opacity: 0.9; }
   100% { transform: scale(2); opacity: 0; }
-}
-
-/* ---------- flowing Google-nav route ---------- */
-.live-route-anim {
-  stroke-dasharray: 12 16;
-  animation: routeFlow 1.1s linear infinite;
-}
-@keyframes routeFlow {
-  to { stroke-dashoffset: -28; }
 }
 
 /* ---------- leaflet chrome: google-like controls ---------- */
