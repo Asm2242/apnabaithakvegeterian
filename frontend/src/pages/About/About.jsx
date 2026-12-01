@@ -80,6 +80,16 @@ const About = () => (
       </div>
     </section>
 
+    <section id="owner" className="about-section-card owner-card" aria-labelledby="owner-name">
+      <img className="owner-portrait" src="/abhay-singh.webp" alt="Abhay Singh, owner of Apna Baithak" width="640" height="640" loading="lazy" />
+      <div>
+        <span className="about-kicker">Restaurant owner</span>
+        <h2 id="owner-name">Abhay Singh</h2>
+        <p>Apna Baithak Vegetarian Restaurant · Eldeco City, Lucknow</p>
+        <Link className="about-primary" to="/contact">Contact the restaurant</Link>
+      </div>
+    </section>
+
     <section className="about-section-card creator-section">
       <div className="creator-badge">👨‍💻</div>
       <div>
