@@ -1,4 +1,5 @@
 import { useContext, useState } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
@@ -40,6 +41,8 @@ const Feedback = () => {
           How was your Apna Baithak experience? Your words help our kitchen get better.
         </p>
 
+        <Link to="/feedback">Read published feedback</Link>
+
         {done ? (
           <div className="fb-thanks">
             <span className="fb-thanks-emoji">🎉</span>
@@ -74,6 +77,7 @@ const Feedback = () => {
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
+              aria-label="Your feedback"
               placeholder="Tell us about the food, delivery, service…"
               rows={3}
               maxLength={600}

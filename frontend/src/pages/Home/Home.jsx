@@ -176,7 +176,7 @@ const Home = () => {
       </section>
       {featuredFeedback.length > 0 && (
         <section className="home-section testimonials-section">
-          <div className="home-section-head"><h2>Customer feedback</h2></div>
+          <div className="home-section-head"><h2>Customer feedback</h2><Link to="/feedback">Read feedback</Link></div>
           <ReviewCards apiUrl={url} reviews={featuredFeedback.map((item) => ({
             _id: item._id, rating: item.rating, comment: item.message, createdAt: item.createdAt
           }))} />

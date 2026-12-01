@@ -27,6 +27,7 @@ import FoodDetail from "./pages/FoodDetail/FoodDetail";
 
 const Developer = lazy(() => import("./pages/Developer/Developer"));
 const Inbox = lazy(() => import("./pages/Inbox/Inbox"));
+const PublicFeedback = lazy(() => import("./pages/Reviews/PublicFeedback"));
 const Reviews = lazy(() => import("./pages/Reviews/Reviews"));
 const MyOrders = lazy(() => import("./pages/MyOrders/MyOrders"));
 const Track = lazy(() => import("./pages/Track/Track"));
@@ -96,6 +97,7 @@ const App = () => {
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/order" element={<PlaceOrder />} />
             <Route path="/inbox" element={<Inbox />} />
+            <Route path="/feedback" element={<PublicFeedback />} />
             <Route path="/reviews" element={<Reviews />} />
             <Route path="/myorders" element={<MyOrders />} />
             <Route path="/verify" element={<Verify />} />

@@ -35,14 +35,26 @@ feedbackRouter.get('/featured', async (_req, res) => {
     }
 });
 
-feedbackRouter.patch('/:id/placement', adminAuth, async (req, res) => {
-    const { showOnHome } = req.body;
-    if (typeof showOnHome !== 'boolean') return res.status(400).json({ success: false });
+feedbackRouter.get('/feed', async (req, res) => {
+    const page = Math.min(1000, Math.max(1, parseInt(req.query.page, 10) || 1));
     try {
-        const row = await feedbackModel.findByIdAndUpdate(req.params.id, { $set: { showOnHome } }, { new: true })
-            .select('showOnHome');
+        const rows = await feedbackModel.find({ $or: [{ showOnFeedback: true }, { showOnHome: true }] })
+            .select('rating message createdAt').sort({ createdAt: -1, _id: -1 }).skip((page - 1) * 20).limit(21).lean();
+        res.json({ success: true, data: rows.slice(0, 20), more: rows.length > 20 });
+    } catch {
+        res.status(500).json({ success: false, message: 'Could not load feedback' });
+    }
+});
+
+feedbackRouter.patch('/:id/placement', adminAuth, async (req, res) => {
+    const changes = Object.fromEntries(['showOnHome', 'showOnFeedback']
+        .filter((key) => typeof req.body[key] === 'boolean').map((key) => [key, req.body[key]]));
+    if (!Object.keys(changes).length) return res.status(400).json({ success: false });
+    try {
+        const row = await feedbackModel.findByIdAndUpdate(req.params.id, { $set: changes }, { new: true })
+            .select('showOnHome showOnFeedback');
         if (!row) return res.status(404).json({ success: false });
-        res.json({ success: true, showOnHome: row.showOnHome });
+        res.json({ success: true, showOnHome: row.showOnHome, showOnFeedback: row.showOnFeedback });
     } catch {
         res.status(400).json({ success: false });
     }

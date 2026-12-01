@@ -411,15 +411,15 @@ function Feedback({ token }) {
     load();
   };
   const [publishing, setPublishing] = useState(false);
-  const setFeatured = async (feedback, showOnHome) => {
-    if (showOnHome && !window.confirm("Publish this feedback text and rating on the homepage? Check the text for personal details first.")) return;
+  const setFeedbackPlacement = async (feedback, field, enabled) => {
+    if (enabled && !window.confirm("Publish this feedback text and rating? Check the text for personal details first.")) return;
     setPublishing(true);
     try {
-      const { data } = await api(token).patch(`/api/feedback/${feedback._id}/placement`, { showOnHome });
+      const { data } = await api(token).patch(`/api/feedback/${feedback._id}/placement`, { [field]: enabled });
       if (!data.success) throw new Error();
-      setList((previous) => previous.map((item) => item._id === feedback._id ? { ...item, showOnHome: data.showOnHome } : item));
+      setList((previous) => previous.map((item) => item._id === feedback._id ? { ...item, [field]: data[field] } : item));
     } catch {
-      toast.error("Could not update homepage feedback");
+      toast.error("Could not update feedback placement");
     } finally { setPublishing(false); }
   };
   const unseen = list.filter((f) => !f.seen).length;
@@ -439,7 +439,8 @@ function Feedback({ token }) {
             {f.phone ? <small className="fb-phone">📞 {f.phone}</small> : null}
           </div>
           <div className="review-placements">
-            <label><input type="checkbox" disabled={publishing} checked={f.showOnHome === true} onChange={(event) => setFeatured(f, event.target.checked)} /> Feature feedback on homepage</label>
+            <label><input type="checkbox" disabled={publishing || f.showOnHome === true} checked={f.showOnFeedback === true || f.showOnHome === true} onChange={(event) => setFeedbackPlacement(f, "showOnFeedback", event.target.checked)} /> Show on feedback page</label>
+            <label><input type="checkbox" disabled={publishing} checked={f.showOnHome === true} onChange={(event) => setFeedbackPlacement(f, "showOnHome", event.target.checked)} /> Feature feedback on homepage</label>
           </div>
           <div className="row">
             {!f.seen && <button onClick={() => markSeen(f._id)}>✓ Mark read</button>}

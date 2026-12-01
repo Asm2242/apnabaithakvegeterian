@@ -1,14 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Baloo+2:wght@500;600;700;800&display=swap');
 
 :root {
-  --cream: #FFF8EC;
-  --cream-2: #FFF1DC;
-  --cream-3: #F7E8D0;
+  --cream: #F8F8F0;
+  --cream-2: #F2F2E5;
+  --cream-3: #E8EAD8;
   --saffron: #FF6F00;
   --saffron-deep: #E65100;
   --marigold: #FFD54F;
   --marigold-deep: #FFB300;
-  --maroon: #4A0E0E;
+  --maroon: #293821;
   --maroon-deep: #2E0808;
   --maroon-soft: #6E2A18;
   --leaf: #2E7D32;
@@ -17,9 +17,9 @@
   --saffron-glow: 0 0 22px rgba(255, 111, 0, 0.5);
   --card-shadow: 0 10px 30px -12px rgba(74, 14, 14, 0.25);
   --card-shadow-lg: 0 24px 60px -24px rgba(74, 14, 14, 0.45);
-  --text: #3B1D0C;
-  --text-soft: #8A7A6C;
-  --line: #F0E2CC;
+  --text: #262F22;
+  --text-soft: #606752;
+  --line: #DFE2D2;
 }
 
 * {
@@ -32,8 +32,8 @@
 body {
   min-height: 100vh;
   background:
-    radial-gradient(900px 420px at 12% -6%, rgba(255, 111, 0, 0.10), transparent 60%),
-    radial-gradient(800px 380px at 95% 4%, rgba(255, 213, 79, 0.12), transparent 55%),
+    radial-gradient(900px 420px at 12% -6%, rgba(92, 126, 61, 0.12), transparent 60%),
+    radial-gradient(800px 380px at 95% 4%, rgba(241, 174, 74, 0.12), transparent 55%),
     var(--cream);
   color: var(--text);
 }

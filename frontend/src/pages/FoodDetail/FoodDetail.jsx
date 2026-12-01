@@ -166,7 +166,7 @@ const FoodDetail = () => {
       <section className="fd-reviews-section" id="reviews">
         <div className="fd-reviews-head">
           <h2>💬 Reviews</h2>
-          <ReviewBox foodId={String(food._id)} onRated={reloadReviews} />
+          <ReviewBox key={`${food._id}:${token}`} foodId={String(food._id)} onRated={reloadReviews} />
         </div>
         {reviews.length === 0 ? (
           <p className="fd-no-reviews">Abhi koi review nahi hai — pehle customer ban kar rate karein! ⭐</p>

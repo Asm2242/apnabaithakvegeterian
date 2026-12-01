@@ -24,7 +24,7 @@ const StoreContextProvider = (props) => {
   // global login popup (navbar + auto-open at checkout)
   const [showLogin, setShowLogin] = useState(false);
   // dark/light theme (default light)
-  const [theme, setTheme] = useState(localStorage.getItem("ab_theme") || "dark");
+  const [theme, setTheme] = useState(localStorage.getItem("ab_color_preference") === "dark" ? "dark" : "light");
   // wishlist (food _ids, local)
   const [wishlist, setWishlist] = useState(() => {
     try {
@@ -223,7 +223,6 @@ const StoreContextProvider = (props) => {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("ab_theme", theme);
   }, [theme]);
 
   // guests: persist cart locally; logged-in users keep it on the server
@@ -231,7 +230,11 @@ const StoreContextProvider = (props) => {
     if (!token) localStorage.setItem("ab_guest_cart", JSON.stringify(cartItems));
   }, [cartItems, token]);
 
-  const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));
+  const toggleTheme = () => {
+    const next = theme === "light" ? "dark" : "light";
+    localStorage.setItem("ab_color_preference", next);
+    setTheme(next);
+  };
 
   // keep guest cart from leaking into a logged-in session (and vice versa)
   const updateToken = (tok) => {

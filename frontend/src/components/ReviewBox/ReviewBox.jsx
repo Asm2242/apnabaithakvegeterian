@@ -8,6 +8,7 @@ import "./ReviewBox.css";
 
 const ReviewBox = ({ foodId, onRated }) => {
   const { url, token, setShowLogin } = useContext(StoreContext);
+  const [eligibility, setEligibility] = useState(null);
   const [open, setOpen] = useState(false);
   const [reviews, setReviews] = useState([]);
   const [avg, setAvg] = useState(0);
@@ -28,9 +29,18 @@ const ReviewBox = ({ foodId, onRated }) => {
     }
   };
 
-  const toggle = () => {
-    if (!open) load();
-    setOpen((o) => !o);
+  const toggle = async () => {
+    if (open) { setOpen(false); return; }
+    if (!token) { setShowLogin(true); return; }
+    setOpen(true);
+    setEligibility(null);
+    try {
+      const { data } = await axios.get(`${url}/api/review/eligibility/${foodId}`, { headers: { token }, timeout: 8000 });
+      setEligibility(data.eligible ? "allowed" : "ineligible");
+      if (data.eligible) load();
+    } catch {
+      setEligibility("error");
+    }
   };
 
   const submit = async () => {
@@ -69,7 +79,11 @@ const ReviewBox = ({ foodId, onRated }) => {
         <span>★</span> {open ? "Close" : "Review"}
         {avg > 0 && <em>{avg.toFixed(1)}</em>}
       </button>
-      {open && (
+      {open && eligibility !== "allowed" && <p role="status">
+        {eligibility === "ineligible" ? "You can review this dish after your order is delivered or collected."
+          : eligibility === "error" ? "Could not check your orders. Close the form and try again." : "Checking your orders…"}
+      </p>}
+      {open && eligibility === "allowed" && (
         <div className="review-panel">
           <div className="review-stars" role="group" aria-label="Rating">
             {[1, 2, 3, 4, 5].map((n) => (

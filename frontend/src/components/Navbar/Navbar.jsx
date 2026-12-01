@@ -24,6 +24,7 @@ const Navbar = ({ setShowLogin }) => {
   const location = useLocation();
   const nav = useRef(null);
   const trigger = useRef(null);
+  const drawer = useRef(null);
 
   const close = () => setPanel("");
   const togglePanel = (name, button) => {
@@ -33,6 +34,7 @@ const Navbar = ({ setShowLogin }) => {
 
   useEffect(() => {
     setPanel("");
+    drawer.current?.close();
   }, [location.key]);
 
   useEffect(() => {
@@ -98,6 +100,11 @@ const Navbar = ({ setShowLogin }) => {
 
   return (
     <nav className="navbar" aria-label="Main menu" ref={nav}>
+      <div className="navbar-brand-group">
+        <button type="button" className="hamburger side-menu-trigger" aria-label="Open navigation"
+          onClick={() => { close(); drawer.current.showModal(); }}>
+          <span /><span /><span />
+        </button>
       <Link to="/" className="brand" onClick={close}>
         <img className="brand-logo" src={assets.baithakLogo} alt="" />
         <span className="text-logo">
@@ -105,7 +112,8 @@ const Navbar = ({ setShowLogin }) => {
           <span>Pure Veg · Lucknow</span>
         </span>
       </Link>
-      <ul id="navbar-links" className={`navbar-menu ${panel === "menu" ? "open" : ""}`}>
+      </div>
+      <ul id="navbar-links" className="navbar-menu">
         {NAV_LINKS.map(([to, label]) => <li key={to}><NavLink end={to === "/"} to={to} onClick={close}>{label}</NavLink></li>)}
         <li className="nav-small-item"><NavLink to="/inbox" onClick={close}>Inbox{unreadCount > 0 && ` (${unreadCount})`}</NavLink></li>
         <li><NavLink to="/reviews" onClick={close}>Reviews</NavLink></li>
@@ -151,16 +159,7 @@ const Navbar = ({ setShowLogin }) => {
             </ul>}
           </div>
         )}
-        <button
-          type="button"
-          className={`hamburger ${panel === "menu" ? "open" : ""}`}
-          aria-label="Navigation"
-          aria-expanded={panel === "menu"}
-          aria-controls="navbar-links"
-          onClick={(event) => togglePanel("menu", event.currentTarget)}
-        >
-          <span></span><span></span><span></span>
-        </button>
+
       </div>
       {panel === "search" && (
         <form id="navbar-search" className="navbar-search-bar" onSubmit={doSearch}>
@@ -176,6 +175,25 @@ const Navbar = ({ setShowLogin }) => {
           <button type="button" className="ns-close" aria-label="Close search" onClick={() => { close(); trigger.current?.focus(); }}>×</button>
         </form>
       )}
+      <dialog ref={drawer} className="side-menu" aria-labelledby="side-menu-title"
+        onClick={(event) => { if (event.target === event.currentTarget) drawer.current.close(); }}>
+        <div className="side-menu-body">
+          <header><h2 id="side-menu-title">Apna Baithak</h2><button type="button" autoFocus aria-label="Close navigation" onClick={() => drawer.current.close()}>×</button></header>
+          <nav aria-label="Explore Apna Baithak">
+            {[
+              ...NAV_LINKS, ["/profile", "Profile & saved addresses"], ["/wishlist", "Wishlist"],
+              ["/cart", "Cart"], ["/inbox", "Messages & notifications"], ["/reviews", "Verified dish reviews"],
+              ["/feedback", "Customer feedback"],
+            ].map(([to, label]) => <NavLink key={to} end={to === "/"} to={to} onClick={() => drawer.current.close()}>{label}</NavLink>)}
+          </nav>
+          <section className="side-menu-settings" aria-labelledby="drawer-settings">
+            <h3 id="drawer-settings">Settings</h3>
+            <button type="button" onClick={toggleTheme}>{themeLabel}</button>
+            {token ? <button type="button" onClick={() => { drawer.current.close(); logout(); }}>Log out</button>
+              : <button type="button" onClick={() => { drawer.current.close(); setShowLogin(true); }}>Sign in</button>}
+          </section>
+        </div>
+      </dialog>
     </nav>
   );
 };

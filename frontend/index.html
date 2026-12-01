@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <style>
-      html { background-color: #fff8ec; color-scheme: light; }
+      html { background-color: #f8f8f0; color-scheme: light; }
       html[data-theme="dark"] { background-color: #160b06; color-scheme: dark; }
     </style>
     <script>
       try {
-        if (localStorage.getItem("ab_theme") === "light") {
-          document.documentElement.dataset.theme = "light";
+        if (localStorage.getItem("ab_color_preference") === "dark") {
+          document.documentElement.dataset.theme = "dark";
         }
       } catch {}
     </script>

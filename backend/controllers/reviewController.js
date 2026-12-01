@@ -2,10 +2,38 @@ import reviewModel from "../models/reviewModel.js";
 import foodModel from "../models/foodModel.js";
 import userModel from "../models/userModel.js";
 
+import orderModel from "../models/orderModel.js";
+import mongoose from "mongoose";
+
+const orderedDish = (userId, foodId) => {
+    const id = new mongoose.Types.ObjectId(foodId);
+    return orderModel.exists({
+        userId,
+        status: { $in: ["DELIVERED", "Delivered"] },
+        $or: [{ "items.foodId": { $in: [foodId, id] } }, { "items._id": { $in: [foodId, id] } }]
+    });
+};
+
+export const reviewEligibility = async (req, res) => {
+    const { foodId } = req.params;
+    if (!mongoose.isValidObjectId(foodId)) return res.status(400).json({ success: false });
+    try {
+        res.json({ success: true, eligible: Boolean(await orderedDish(req.body.userId, foodId)) });
+    } catch {
+        res.status(500).json({ success: false, message: "Could not check your order history." });
+    }
+};
+
 // POST /api/review — customer rates a dish (login required, one per dish)
 const addReview = async (req, res) => {
     try {
         const { foodId, rating, comment, photo } = req.body;
+        if (typeof foodId !== "string" || !mongoose.isValidObjectId(foodId)) {
+            return res.status(400).json({ success: false, message: "Choose a valid dish." });
+        }
+        if (!await orderedDish(req.body.userId, foodId)) {
+            return res.status(403).json({ success: false, message: "You can review this dish after your order is completed." });
+        }
         const value = Number(rating);
         if (!Number.isInteger(value) || value < 1 || value > 5) {
             return res.json({ success: false, message: "Rating 1 se 5 ke beech do" });
