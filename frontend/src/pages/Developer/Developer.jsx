@@ -23,6 +23,10 @@ export default function Developer() {
         </div>
         <div className="developer-credit"><span>Designed and developed by</span><strong>ASM</strong></div>
       </header>
+      <a className="developer-studio-card" href="/studio/index.html">
+        <div><h2>ASM Studio</h2><p>Explore animated website designs and compare three plans for your business.</p></div>
+        <span>Visit ASM Studio</span>
+      </a>
       <section aria-labelledby="developer-apps">
         <h2 id="developer-apps">Features you can have for your business</h2>
         <div className="developer-apps">
