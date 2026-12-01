@@ -89,6 +89,7 @@ const About = () => (
           This website was designed and developed with care by <b>ASM</b> —
           bringing good food and good technology together for Apna Baithak.
         </p>
+        <Link className="about-primary" to="/developer">View developer and website specs</Link>
       </div>
     </section>
 
