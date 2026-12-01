@@ -4,6 +4,7 @@ import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "./App.css";
 import "./overview.css";
+import "./Coupons.css";
 import Foods from "./Foods";
 import CustomerChat from "./CustomerChat";
 import DispatchDesk from "./DispatchDesk";
@@ -236,10 +237,17 @@ function Coupons({ token }) {
   const [form, setForm] = useState(EMPTY_COUPON);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [loadError, setLoadError] = useState(false);
   const editor = useRef(null);
   const load = async () => {
-    const res = await api(token).get("/api/coupon/admin/all");
-    if (res.data.success) setList(res.data.data);
+    try {
+      const { data } = await api(token).get("/api/coupon/admin/all", { timeout: 10000 });
+      if (!data.success) throw new Error();
+      setList(data.data);
+      setLoadError(false);
+    } catch { setLoadError(true); }
   };
   useEffect(() => { load(); }, []);
   const save = async (e) => {
@@ -269,41 +277,68 @@ function Coupons({ token }) {
     editor.current?.querySelector("input")?.focus({ preventScroll: true });
   };
   const toggle = async (id, active) => {
-    await api(token).post("/api/coupon/admin/toggle", { id, active: !active });
-    load();
+    setSaving(true);
+    try {
+      const { data } = await api(token).post("/api/coupon/admin/toggle", { id, active: !active }, { timeout: 10000 });
+      if (!data.success) throw new Error();
+      await load();
+    } catch { toast.error("Could not change coupon status"); }
+    finally { setSaving(false); }
   };
   const set = (k) => (e) => {
     const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
     setForm((f) => ({ ...f, [k]: v }));
   };
+  const active = list.filter((coupon) => coupon.active).length;
+  const matches = list.filter((coupon) =>
+    (filter === "all" || Boolean(coupon.active) === (filter === "active")) &&
+    `${coupon.code} ${coupon.description || ""}`.toLowerCase().includes(search.trim().toLowerCase())
+  );
+
   return (
-    <div>
-      <form ref={editor} onSubmit={save} className="card">
-        <h3>{editing ? "Edit coupon" : "New coupon"}</h3>
-        <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <div className="grid">
-          <input value={form.code} onChange={set("code")} placeholder="CODE (e.g. DIWALI100)" required />
-          <input value={form.value} onChange={set("value")} placeholder="Value (Rs or %)" type="number" min="0.01" step="0.01" max={form.type === "percent" ? 100 : undefined} required />
-          <input value={form.minOrder} onChange={set("minOrder")} placeholder="Min order Rs" type="number" min="0" />
-          <input value={form.maxDiscount} onChange={set("maxDiscount")} placeholder="Max discount Rs (for %)" type="number" min="0" />
-        </div>
-        <input value={form.description} onChange={set("description")} placeholder="Description" />
-        <label><input type="checkbox" checked={form.type === "percent"} onChange={(e) => setForm((f) => ({ ...f, type: e.target.checked ? "percent" : "flat" }))} /> Percent (else flat Rs)</label>
-        <label><input type="checkbox" checked={form.firstOrderOnly} onChange={set("firstOrderOnly")} /> First order only</label>
-        <div className="row"><button type="submit">{saving ? "Saving…" : editing ? "Save changes" : "Save coupon"}</button>{editing && <button type="button" onClick={reset}>Cancel editing</button>}</div>
-        </fieldset>
-      </form>
-      {list.map((c) => (
-        <div key={c._id} className="card food-row">
-          <div>
-            <b>{c.code}</b> • {c.type === "flat" ? `Rs.${c.value} off` : `${c.value}% off`} • min Rs.{c.minOrder}
-            {c.firstOrderOnly ? " • first order" : ""} {c.active ? "" : "• OFF"}
-            <br /><small>{c.description}</small>
+    <section className="coupon-studio">
+      <div className="coupon-hero">
+        <div><h2>Coupons</h2><p>Manage discounts and first-order offers.</p></div>
+        <div className="coupon-counts"><span><b>{active}</b> enabled</span><span><b>{list.length - active}</b> disabled</span></div>
+      </div>
+      <div className="coupon-layout">
+        <form ref={editor} onSubmit={save} className="card coupon-editor">
+          <h3>{editing ? "Edit coupon" : "Create coupon"}</h3>
+          <fieldset disabled={saving}>
+            <label>Coupon code<input value={form.code} onChange={set("code")} placeholder="WELCOME50" required /></label>
+            <label>Description<input value={form.description} onChange={set("description")} placeholder="First order offer" /></label>
+            <div className="coupon-fields">
+              <label>Discount type<select value={form.type} onChange={set("type")}><option value="flat">Flat amount</option><option value="percent">Percentage</option></select></label>
+              <label>Discount {form.type === "percent" ? "(%)" : "(₹)"}<input value={form.value} onChange={set("value")} type="number" min="0.01" step="0.01" max={form.type === "percent" ? 100 : undefined} required /></label>
+              <label>Minimum order (₹)<input value={form.minOrder} onChange={set("minOrder")} type="number" min="0" step="0.01" /></label>
+              <label>Maximum discount (₹)<input value={form.maxDiscount} onChange={set("maxDiscount")} placeholder="No cap" type="number" min="0" step="0.01" /></label>
+            </div>
+            <label className="coupon-check"><input type="checkbox" checked={form.firstOrderOnly} onChange={set("firstOrderOnly")} /> First order only</label>
+            <div className="row"><button className="coupon-save" type="submit">{saving ? "Saving…" : editing ? "Save changes" : "Create coupon"}</button>{editing && <button type="button" onClick={reset}>Cancel editing</button>}</div>
+          </fieldset>
+        </form>
+        <section className="coupon-library" aria-label="Coupon library">
+          <div className="coupon-filters">
+            <input type="search" aria-label="Search coupons" placeholder="Search by code or description" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <select aria-label="Coupon status" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="all">All statuses</option><option value="active">Enabled</option><option value="disabled">Disabled</option></select>
           </div>
-          <div className="row"><button type="button" disabled={saving} onClick={() => edit(c)}>Edit</button><button type="button" disabled={saving} onClick={() => toggle(c._id, c.active)}>{c.active ? "Disable" : "Enable"}</button></div>
-        </div>
-      ))}
-    </div>
+          {loadError && <p role="status">Could not load coupons. <button type="button" onClick={load}>Retry</button></p>}
+          {!loadError && !matches.length && <p>No coupons match these filters.</p>}
+          <div className="coupon-grid">
+            {matches.map((c) => (
+              <article key={c._id} className="coupon-ticket" data-editing={editing === c._id}>
+                <div className="coupon-ticket-top"><h3>{c.code}</h3><span className={c.active ? "coupon-enabled" : ""}>{c.active ? "Enabled" : "Disabled"}</span></div>
+                <strong className="coupon-value">{c.type === "flat" ? `₹${c.value}` : `${c.value}%`} off</strong>
+                {c.description && <p>{c.description}</p>}
+                <dl><div><dt>Minimum order</dt><dd>₹{c.minOrder ?? 0}</dd></div>{c.maxDiscount > 0 && <div><dt>Discount cap</dt><dd>₹{c.maxDiscount}</dd></div>}</dl>
+                {c.firstOrderOnly && <small>First order only</small>}
+                <div className="coupon-actions"><button type="button" disabled={saving} onClick={() => edit(c)}>Edit</button><button type="button" disabled={saving} onClick={() => toggle(c._id, c.active)}>{c.active ? "Disable" : "Enable"}</button></div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+    </section>
   );
 }
 

@@ -1,0 +1,30 @@
+.coupon-studio { display: grid; gap: 18px; }
+.coupon-hero { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 14px; padding: clamp(18px,4vw,30px); border-radius: 18px; background: #263f34; color: #fff9ee; }
+.coupon-hero h2 { margin: 0; font-size: clamp(28px,5vw,42px); }
+.coupon-hero p { margin: 4px 0 0; color: #d8e8dc; }
+.coupon-counts { display: flex; flex-wrap: wrap; gap: 8px; }
+.coupon-counts span { padding: 8px 12px; border: 1px solid #678775; border-radius: 9px; }
+.coupon-layout { display: grid; grid-template-columns: minmax(240px,1fr) minmax(0,2fr); align-items: start; gap: 16px; }
+.coupon-editor { scroll-margin-top: 120px; }
+.coupon-editor h3 { margin: 0 0 14px; }
+.coupon-editor fieldset { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.coupon-editor label { display: grid; gap: 5px; font-size: .875rem; font-weight: 650; }
+.coupon-editor .coupon-check { display: flex; align-items: center; gap: 8px; }
+.coupon-editor .coupon-check input { width: auto; }
+.coupon-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.coupon-editor input:not([type="checkbox"]), .coupon-editor select, .coupon-filters input, .coupon-filters select { width: 100%; min-width: 0; min-height: 44px; margin: 0; }
+.coupon-studio .coupon-save { background: #f7d393; color: #332611; }
+.coupon-filters { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap: 8px; margin-bottom: 12px; }
+.coupon-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 12px; }
+.coupon-ticket { display: grid; align-content: start; gap: 9px; padding: 15px; border: 1px solid var(--line); border-radius: 15px; background: var(--card); overflow-wrap: anywhere; }
+.coupon-ticket[data-editing="true"] { border-color: var(--brand); }
+.coupon-ticket-top, .coupon-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 7px; }
+.coupon-ticket h3, .coupon-ticket p, .coupon-ticket dl, .coupon-ticket dd { margin: 0; }
+.coupon-ticket-top span { padding: 4px 8px; border-radius: 7px; background: var(--bg); font-size: .8rem; }
+.coupon-ticket-top .coupon-enabled { background: #dbeadd; color: #234b31; }
+.coupon-value { font-size: 1.6rem; }
+.coupon-ticket dl { padding: 8px 0; border-top: 1px dashed var(--line); }
+.coupon-ticket dl div { display: flex; justify-content: space-between; gap: 6px; }
+.coupon-ticket dt, .coupon-ticket small { color: var(--muted); }
+.coupon-actions button { min-height: 40px; }
+@media (max-width: 760px) { .coupon-layout { grid-template-columns: minmax(0,1fr); } }
