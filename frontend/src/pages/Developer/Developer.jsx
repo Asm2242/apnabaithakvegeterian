@@ -23,7 +23,7 @@ export default function Developer() {
         </div>
         <div className="developer-credit"><span>Designed and developed by</span><strong>ASM</strong></div>
       </header>
-      <a className="developer-studio-card" href="/studio/index.html">
+      <a className="developer-studio-card" href="https://makewebiteapnabaithak.vercel.app/">
         <div><h2>ASM Studio</h2><p>Explore animated website designs and compare three plans for your business.</p></div>
         <span>Visit ASM Studio</span>
       </a>

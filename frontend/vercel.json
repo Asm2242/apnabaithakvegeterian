@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/studio/index.html", "destination": "https://makewebiteapnabaithak.vercel.app/studio/index.html", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]
