@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { assets } from "../../assets/assets";
 import { StoreContext } from "../../Context/StoreContext";
 import { disableDevicePush } from "../../lib/devicePush";
+import { recordSearch } from "../../lib/searchHistory";
 import "./Navbar.css";
 import PropTypes from "prop-types";
 
@@ -83,6 +84,7 @@ const Navbar = ({ setShowLogin }) => {
     event.preventDefault();
     const query = q.trim();
     if (!query) return;
+    recordSearch(query);
     navigate(`/menu?q=${encodeURIComponent(query)}`);
     setQ("");
     close();

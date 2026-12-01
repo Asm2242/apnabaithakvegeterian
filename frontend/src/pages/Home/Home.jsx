@@ -1,17 +1,16 @@
 import axios from "axios";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useContext, useEffect, useState } from "react";
 import Header from "../../components/Header/Header";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { StoreContext } from "../../Context/StoreContext";
 import { isActiveOrder, useCustomerOrders } from "../../lib/useCustomerOrders";
 import ReviewCards from "../Reviews/ReviewCards";
+import HomeSearch from "./HomeSearch";
 import "./Home.css";
 
 const Home = () => {
   const { url, food_list, menu_list, reviewSummary } = useContext(StoreContext);
-  const navigate = useNavigate();
-  const [search, setSearch] = useState("");
   const [featured, setFeatured] = useState([]);
   const [featuredFeedback, setFeaturedFeedback] = useState([]);
   useEffect(() => {
@@ -52,14 +51,7 @@ const Home = () => {
       </div>
 
       <section className="home-section home-browse" aria-labelledby="home-browse-title">
-        <form className="home-menu-search" onSubmit={(event) => {
-          event.preventDefault();
-          const query = search.trim();
-          navigate(query ? `/menu?${new URLSearchParams({ q: query })}` : "/menu");
-        }}>
-          <input type="search" aria-label="Search the menu" maxLength={120} placeholder="Search पनीर, momos or thali" value={search} onChange={(event) => setSearch(event.target.value)} />
-          <button type="submit">Search menu</button>
-        </form>
+        <HomeSearch foods={food_list} />
         <div className="home-section-head">
           <h2 id="home-browse-title">Explore by category</h2>
           <Link to="/menu">Browse all</Link>
