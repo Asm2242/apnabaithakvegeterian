@@ -2,7 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import "./OrderAlerts.css";
 
+const READ_KEY = "apna-read-order-alerts";
+
+function readAcknowledged() {
+  try {
+    const items = JSON.parse(sessionStorage.getItem(READ_KEY) || "[]");
+    return new Set(Array.isArray(items) ? items : []);
+  } catch {
+    return new Set();
+  }
+}
+
 function playRingtone(context) {
+  const output = context.createGain();
+  output.connect(context.destination);
   const start = context.currentTime;
   [659, 880, 1047, 880, 1047].forEach((frequency, index) => {
     const time = start + [0, .17, .34, .7, .87][index];
@@ -12,20 +25,30 @@ function playRingtone(context) {
     volume.gain.setValueAtTime(.001, time);
     volume.gain.exponentialRampToValueAtTime(.22, time + .025);
     volume.gain.exponentialRampToValueAtTime(.001, time + .16);
-    tone.connect(volume).connect(context.destination);
+    tone.connect(volume).connect(output);
     tone.start(time);
     tone.stop(time + .17);
   });
+  return () => output.disconnect();
 }
 
 export default function OrderAlerts({ token, api, onOrders }) {
   const [alerts, setAlerts] = useState([]);
-  const [unread, setUnread] = useState(0);
+  const [pending, setPending] = useState([]);
+  const [acknowledged, setAcknowledged] = useState(readAcknowledged);
   const [connected, setConnected] = useState(null);
   const [sound, setSound] = useState(false);
   const dialog = useRef(null);
   const audio = useRef(null);
-  const soundEnabled = useRef(false);
+  const preview = useRef(null);
+  const unread = new Set(pending.filter((id) => !acknowledged.has(id)));
+  const ringing = sound && unread.size > 0;
+
+  const markRead = (id) => {
+    const next = new Set(acknowledged).add(id);
+    setAcknowledged(next);
+    try { sessionStorage.setItem(READ_KEY, JSON.stringify([...next].slice(-300))); } catch { /* storage can be unavailable */ }
+  };
 
   useEffect(() => {
     const client = api(token);
@@ -43,17 +66,18 @@ export default function OrderAlerts({ token, api, onOrders }) {
         const { data } = await client.get("/api/order/alerts", { signal: controller.signal, timeout: 8000 });
         if (controller.signal.aborted) return;
         if (!data.success || !Array.isArray(data.data)) throw new Error("Could not check orders");
-        const incoming = data.data.filter((order) => seeded && !seen.has(order._id));
-        data.data.forEach((order) => seen.add(order._id));
-        seeded = true;
+        const placed = data.data.filter((order) => order.status === "PLACED");
+        const incoming = placed.filter((order) => !seen.has(order._id));
+        placed.forEach((order) => seen.add(order._id));
+        const placedIDs = new Set(placed.map((order) => order._id));
+        setPending([...placedIDs]);
+        setAlerts((previous) => [...placed, ...previous.filter((order) => !placedIDs.has(order._id)).slice(0, 25)]);
         setConnected(true);
-        if (incoming.length) {
-          setAlerts((previous) => [...incoming, ...previous].slice(0, 25));
-          if (!dialog.current?.open) setUnread((count) => count + incoming.length);
+        if (seeded && incoming.length) {
           toast.info(incoming.length === 1 ? "New order received" : `${incoming.length} new orders received`);
-          if (soundEnabled.current && audio.current?.state === "running") playRingtone(audio.current);
           window.dispatchEvent(new Event("apna-admin-new-orders"));
         }
+        seeded = true;
       } catch {
         if (!controller.signal.aborted) setConnected(false);
       } finally {
@@ -71,19 +95,39 @@ export default function OrderAlerts({ token, api, onOrders }) {
     };
   }, [api, token]);
 
-  useEffect(() => () => { audio.current?.close().catch(() => {}); }, []);
+  useEffect(() => {
+    if (!ringing) return;
+    preview.current?.();
+    preview.current = null;
+    let stop = () => {};
+    const ring = () => {
+      stop();
+      if (audio.current?.state === "running") stop = playRingtone(audio.current);
+    };
+    ring();
+    const timer = setInterval(ring, 3000);
+    return () => {
+      clearInterval(timer);
+      stop();
+    };
+  }, [ringing]);
+
+  useEffect(() => () => {
+    preview.current?.();
+    audio.current?.close().catch(() => {});
+  }, []);
 
   const toggleSound = async () => {
-    if (soundEnabled.current) {
-      soundEnabled.current = false;
+    preview.current?.();
+    preview.current = null;
+    if (sound) {
       setSound(false);
       return;
     }
     try {
       audio.current ??= new (window.AudioContext || window.webkitAudioContext)();
       await audio.current.resume();
-      playRingtone(audio.current);
-      soundEnabled.current = true;
+      if (!unread.size) preview.current = playRingtone(audio.current);
       setSound(true);
     } catch {
       toast.error("This browser could not play the order ringtone.");
@@ -93,9 +137,9 @@ export default function OrderAlerts({ token, api, onOrders }) {
   return (
     <>
       <button type="button" className="order-alert-bell" aria-haspopup="dialog"
-        aria-label={unread ? `Order notifications, ${unread} unread` : "Order notifications"}
-        onClick={() => { setUnread(0); dialog.current.showModal(); }}>
-        🔔{unread > 0 && <span aria-hidden="true">{Math.min(unread, 99)}</span>}
+        aria-label={unread.size ? `Order notifications, ${unread.size} unread` : "Order notifications"}
+        onClick={() => dialog.current.showModal()}>
+        🔔{unread.size > 0 && <span aria-hidden="true">{Math.min(unread.size, 99)}</span>}
       </button>
       <dialog ref={dialog} className="order-alert-dialog" aria-labelledby="order-alert-heading">
         <header><h2 id="order-alert-heading">Order notifications</h2><button type="button" autoFocus aria-label="Close notifications" onClick={() => dialog.current.close()}>×</button></header>
@@ -106,6 +150,7 @@ export default function OrderAlerts({ token, api, onOrders }) {
             <li key={order._id}>
               <strong>Order #{order._id.slice(-6).toUpperCase()}</strong>
               <span>{order.mode === "takeaway" ? "Pickup" : "Delivery"} · ₹{order.amount}</span>
+              {unread.has(order._id) && <button type="button" onClick={() => markRead(order._id)}>Mark as read</button>}
             </li>
           ))}</ul>
         )}

@@ -266,8 +266,8 @@ export const listOrderAlerts = async (_req, res) => {
   try {
     const data = await orderModel.find({
       paymentStatus: { $in: ["COD", "PAID"] },
-      status: { $nin: ["CANCELLED", "DELIVERED"] }
-    }).select("amount mode date").sort({ date: -1, _id: -1 }).limit(100).lean();
+      status: "PLACED"
+    }).select("amount mode date status").sort({ date: -1, _id: -1 }).limit(100).lean();
     res.set("Cache-Control", "no-store").json({ success: true, data });
   } catch {
     res.status(500).json({ success: false, message: "Could not check new orders" });
