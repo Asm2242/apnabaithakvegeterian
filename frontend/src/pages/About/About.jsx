@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { RESTAURANT_MAP_URL } from "../../lib/restaurantLocation";
 import "./About.css";
 
 const VALUES = [
@@ -36,7 +37,7 @@ const About = () => (
     <section className="about-section-card story-section">
       <figure className="story-image">
         <img src="/apna-baithak-storefront.webp" alt="Apna Baithak restaurant entrance in Eldeco City, Lucknow" width="1672" height="941" loading="lazy" />
-        <figcaption><a href="https://share.google/dcVWOT25kPzUB9n1z">View on Google Maps</a></figcaption>
+        <figcaption><a href={RESTAURANT_MAP_URL} target="_blank" rel="noreferrer">View on Google Maps</a></figcaption>
       </figure>
       <div className="story-text">
         <span className="about-kicker">OUR STORY</span>

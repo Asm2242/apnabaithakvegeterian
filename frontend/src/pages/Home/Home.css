@@ -346,3 +346,27 @@ html[data-theme="dark"] .about-creator b { color: var(--marigold); }
 .home-search-card button:hover, .home-search-card button:focus-visible { background: var(--cream-3); }
 .home-search-card-heading button { width: auto; font-size: .85rem; text-decoration: underline; }
 .home-search-card p { padding: 8px; color: var(--text-soft); }
+
+.home-location { min-width: 0; }
+.home-location figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 12px;
+}
+.home-location figcaption a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    background: var(--cream);
+}
+.home-location figcaption a:first-child {
+    color: #421713;
+    background: #ffd695;
+    font-weight: 700;
+}
+.home-location figcaption a:hover { text-decoration: underline; }

@@ -7,6 +7,7 @@ import { StoreContext } from "../../Context/StoreContext";
 import { isActiveOrder, useCustomerOrders } from "../../lib/useCustomerOrders";
 import ReviewCards from "../Reviews/ReviewCards";
 import HomeSearch from "./HomeSearch";
+import { RESTAURANT_DIRECTIONS_URL, RESTAURANT_MAP_URL } from "../../lib/restaurantLocation";
 import "./Home.css";
 
 const Home = () => {
@@ -152,14 +153,20 @@ const Home = () => {
               <div><small>Crafted with ❤️ by</small><b>ASM</b></div>
             </div>
           </div>
-          <img
-            className="home-storefront"
-            src="/apna-baithak-storefront.webp"
-            alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow."
-            width="1672"
-            height="941"
-            loading="lazy"
-          />
+          <figure className="home-location">
+            <img
+              className="home-storefront"
+              src="/apna-baithak-storefront.webp"
+              alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow."
+              width="1672"
+              height="941"
+              loading="lazy"
+            />
+            <figcaption>
+              <a href={RESTAURANT_DIRECTIONS_URL} target="_blank" rel="noreferrer">Get directions</a>
+              <a href={RESTAURANT_MAP_URL} target="_blank" rel="noreferrer">View on Google Maps</a>
+            </figcaption>
+          </figure>
         </div>
       </section>
 

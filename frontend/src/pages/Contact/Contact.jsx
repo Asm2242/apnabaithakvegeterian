@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { RESTAURANT_DIRECTIONS_URL, RESTAURANT_MAP_URL } from "../../lib/restaurantLocation";
 import "./Contact.css";
 
 const DETAILS = [
@@ -31,12 +32,13 @@ const Contact = () => (
           <a className="contact-call" href="tel:+919454999442">📞 Call now</a>
           <a
             className="contact-map"
-            href="https://www.google.com/maps/search/?api=1&query=Eldeco+City+Lucknow"
+            href={RESTAURANT_DIRECTIONS_URL}
             target="_blank"
             rel="noreferrer"
           >
             🗺️ Get directions
           </a>
+          <a className="contact-map" href={RESTAURANT_MAP_URL} target="_blank" rel="noreferrer">View on Google Maps</a>
         </div>
       </div>
 
