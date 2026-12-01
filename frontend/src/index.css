@@ -38,6 +38,52 @@ body {
   color: var(--text);
 }
 
+/* Decorative layers stay behind the page and never receive input. */
+body {
+  isolation: isolate;
+  --ambient-first: radial-gradient(ellipse at 12% 32%, #8fae65 0%, transparent 62%);
+  --ambient-second: radial-gradient(ellipse at 82% 61%, #f6bf70 0%, transparent 61%);
+  --ambient-pattern: repeating-linear-gradient(128deg, transparent 0 24px, #8c9d5b18 25px 26px, transparent 27px 48px);
+  --ambient-opacity: .48;
+}
+
+html[data-theme="dark"] body {
+  --ambient-first: radial-gradient(ellipse at 16% 29%, #a13519 0%, transparent 61%);
+  --ambient-second: radial-gradient(ellipse at 83% 66%, #bc621c 0%, transparent 59%);
+  --ambient-pattern: radial-gradient(circle, #ffd07742 0 1px, transparent 1.6px) 0 0 / 27px 27px;
+  --ambient-opacity: .58;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--ambient-opacity);
+}
+
+body::before {
+  background: var(--ambient-first);
+  animation: ambient-drift 17s ease-in-out infinite alternate;
+}
+
+body::after {
+  background: var(--ambient-second), var(--ambient-pattern);
+  animation: ambient-drift 22s -8s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes ambient-drift {
+  from { transform: translate(-4%, -5%) scale(1.14); }
+  to { transform: translate(5%, 5%) scale(1.22); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after { animation: none; }
+}
+
 /* ---- dark theme ---- */
 html[data-theme="dark"] {
   --cream: #1C130C;
