@@ -5,18 +5,19 @@ import { StoreContext } from "../../Context/StoreContext";
 import axios from "axios";
 import { toast } from "react-toastify";
 import PropTypes from "prop-types";
+import { fbSend, fbVerify, fbReset, fbErrorText } from "../../lib/firebase";
 
 // Email/password, phone OTP login and phone-OTP password reset.
 const LoginPopup = ({ setShowLogin }) => {
   const { setToken, url, loadCartData } = useContext(StoreContext);
-  const [mode, setMode] = useState("login"); // login | register | reset | otp
+  const [mode, setMode] = useState("otp"); // login | register | reset | otp
   const [resetStep, setResetStep] = useState(1); // 1 = phone, 2 = otp + new password
   const [otpStep, setOtpStep] = useState(1); // 1 = phone, 2 = otp
   const [data, setData] = useState({ name: "", email: "", password: "", phone: "", otp: "", newPassword: "" });
   const [otpDigits, setOtpDigits] = useState(["", "", "", "", "", ""]);
-  const [devOtp, setDevOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const otpRefs = useRef([]);
+  useEffect(() => fbReset, []);
 
   const onChange = (e) => setData((d) => ({ ...d, [e.target.name]: e.target.value }));
 
@@ -31,7 +32,7 @@ const LoginPopup = ({ setShowLogin }) => {
     setResetStep(1);
     setOtpStep(1);
     setOtpDigits(["", "", "", "", "", ""]);
-    setDevOtp("");
+    fbReset();
   };
 
   const finishLogin = async (tok, name) => {
@@ -52,16 +53,14 @@ const LoginPopup = ({ setShowLogin }) => {
     }
     setBusy(true);
     try {
-      const res = await axios.post(url + "/api/otp/start", { phone: num });
-      if (res.data.success) {
-        setData((d) => ({ ...d, phone: num }));
-        setOtpStep(2);
-        setDevOtp(res.data.devOtp || "");
-        toast.success(res.data.devOtp ? "Demo OTP generated" : "OTP sent to your mobile");
-        setTimeout(() => otpRefs.current[0]?.focus(), 100);
-      } else toast.error(res.data.message);
-    } catch {
-      toast.error("OTP send nahi hua");
+      await fbSend(num);
+      setData((d) => ({ ...d, phone: num }));
+      setOtpStep(2);
+      toast.success("OTP sent to your mobile");
+      setTimeout(() => otpRefs.current[0]?.focus(), 100);
+    } catch (error) {
+      fbReset();
+      toast.error(fbErrorText(error.code));
     }
     setBusy(false);
   };
@@ -84,11 +83,12 @@ const LoginPopup = ({ setShowLogin }) => {
     }
     setBusy(true);
     try {
-      const res = await axios.post(url + "/api/otp/login", { phone: data.phone, otp: code });
+      const idToken = await fbVerify(code);
+      const res = await axios.post(url + "/api/otp/firelogin", { idToken }, { timeout: 8000 });
       if (res.data.success) await finishLogin(res.data.token, res.data.name);
       else toast.error(res.data.message);
-    } catch {
-      toast.error("OTP verify nahi hua");
+    } catch (error) {
+      toast.error(fbErrorText(error.code));
     }
     setBusy(false);
   };
@@ -100,10 +100,10 @@ const LoginPopup = ({ setShowLogin }) => {
     try {
       if (mode === "reset") {
         if (resetStep === 1) {
-          const res = await axios.post(url + "/api/otp/start", { phone: data.phone });
+          const res = await axios.post(url + "/api/user/forgot-password/request", { phone: data.phone });
           if (res.data.success) {
             setResetStep(2);
-            toast.success(res.data.devOtp ? `Demo OTP: ${res.data.devOtp}` : "OTP sent to your mobile number");
+            toast.success("OTP sent to your mobile number");
           } else toast.error(res.data.message);
         } else {
           const res = await axios.post(url + "/api/user/forgot-password/reset", {
@@ -143,11 +143,12 @@ const LoginPopup = ({ setShowLogin }) => {
         </div>
 
         <div className="login-mode-toggle">
-          <button type="button" className={mode === "login" ? "active" : ""} onClick={() => switchMode("login")}>Login</button>
-          <button type="button" className={mode === "otp" ? "active" : ""} onClick={() => switchMode("otp")}>📱 OTP</button>
-          <button type="button" className={mode === "register" ? "active" : ""} onClick={() => switchMode("register")}>Sign Up</button>
+          <button type="button" disabled={busy} className={mode === "login" ? "active" : ""} onClick={() => switchMode("login")}>Login</button>
+          <button type="button" disabled={busy} className={mode === "otp" ? "active" : ""} onClick={() => switchMode("otp")}>📱 OTP</button>
+          <button type="button" disabled={busy} className={mode === "register" ? "active" : ""} onClick={() => switchMode("register")}>Sign Up</button>
         </div>
 
+        <div id="recaptcha-container" />
         <div className="login-popup-inputs">
           {mode === "otp" ? (
             otpStep === 1 ? (
@@ -157,7 +158,6 @@ const LoginPopup = ({ setShowLogin }) => {
             ) : (
               <>
                 <p className="otp-sent">OTP sent to +91 {data.phone}</p>
-                {devOtp && <div className="dev-otp">Demo OTP: <b>{devOtp}</b></div>}
                 <div className="otp-boxes">
                   {otpDigits.map((digit, i) => (
                     <input
@@ -167,6 +167,7 @@ const LoginPopup = ({ setShowLogin }) => {
                       onChange={(e) => onOtpDigit(i, e.target.value)}
                       type="text"
                       inputMode="numeric"
+                      autoComplete={i === 0 ? "one-time-code" : "off"}
                       maxLength={1}
                       aria-label={`OTP digit ${i + 1}`}
                     />
@@ -198,7 +199,7 @@ const LoginPopup = ({ setShowLogin }) => {
           ) : (
             <>
               <button type="button" onClick={verifyLoginOtp} disabled={busy}>{busy ? "Verifying…" : "Verify & Login →"}</button>
-              <button type="button" className="auth-switch" onClick={() => { setOtpStep(1); setOtpDigits(["", "", "", "", "", ""]); setDevOtp(""); }}>Change number</button>
+              <button type="button" className="auth-switch" disabled={busy} onClick={() => { setOtpStep(1); setOtpDigits(["", "", "", "", "", ""]); fbReset(); }}>Change number</button>
             </>
           )
         ) : (

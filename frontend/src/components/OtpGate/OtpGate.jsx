@@ -5,11 +5,12 @@ import { StoreContext } from "../../Context/StoreContext";
 import { assets } from "../../assets/assets";
 import "./OtpGate.css";
 import PropTypes from "prop-types";
+import { fbSend, fbVerify, fbReset, fbErrorText } from "../../lib/firebase";
 
 // Welcome gate: email/password or phone OTP login.
 const OtpGate = ({ onDone }) => {
   const { url, setToken, loadCartData } = useContext(StoreContext);
-  const [mode, setMode] = useState("login"); // login | register | phone
+  const [mode, setMode] = useState("phone"); // login | register | phone
   const [data, setData] = useState({ name: "", email: "", password: "" });
   const [busy, setBusy] = useState(false);
 
@@ -17,9 +18,9 @@ const OtpGate = ({ onDone }) => {
   const [otpStep, setOtpStep] = useState(1);
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
-  const [devOtp, setDevOtp] = useState("");
   const [resendIn, setResendIn] = useState(0);
   const otpRefs = useRef([]);
+  useEffect(() => fbReset, []);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -64,17 +65,15 @@ const OtpGate = ({ onDone }) => {
     }
     setBusy(true);
     try {
-      const res = await axios.post(url + "/api/otp/start", { phone: num });
-      if (res.data.success) {
-        setPhone(num);
-        setOtpStep(2);
-        setResendIn(30);
-        setDevOtp(res.data.devOtp || "");
-        toast.success(res.data.devOtp ? "Demo OTP generated — dekhne ke liye neeche dekho" : "OTP sent to your mobile");
-        setTimeout(() => otpRefs.current[0]?.focus(), 100);
-      } else toast.error(res.data.message);
-    } catch {
-      toast.error("OTP send nahi hua");
+      await fbSend(num);
+      setPhone(num);
+      setOtpStep(2);
+      setResendIn(30);
+      toast.success("OTP sent to your mobile");
+      setTimeout(() => otpRefs.current[0]?.focus(), 100);
+    } catch (error) {
+      fbReset();
+      toast.error(fbErrorText(error.code));
     }
     setBusy(false);
   };
@@ -97,11 +96,12 @@ const OtpGate = ({ onDone }) => {
     }
     setBusy(true);
     try {
-      const res = await axios.post(url + "/api/otp/login", { phone, otp: code, name: data.name || undefined });
+      const idToken = await fbVerify(code);
+      const res = await axios.post(url + "/api/otp/firelogin", { idToken }, { timeout: 8000 });
       if (res.data.success) await finishLogin(res.data.token, res.data.name);
       else toast.error(res.data.message);
-    } catch {
-      toast.error("OTP verify nahi hua");
+    } catch (error) {
+      toast.error(fbErrorText(error.code));
     }
     setBusy(false);
   };
@@ -110,7 +110,7 @@ const OtpGate = ({ onDone }) => {
     setMode(m);
     setOtpStep(1);
     setOtp(["", "", "", "", "", ""]);
-    setDevOtp("");
+    fbReset();
     setResendIn(0);
   };
 
@@ -134,11 +134,12 @@ const OtpGate = ({ onDone }) => {
         <div className="gate-welcome"><span>✨</span> Fresh. Hot. Home-style. <span>✨</span></div>
 
         <div className="otp-gate-mode">
-          <button type="button" className={mode === "login" ? "active" : ""} onClick={() => goMode("login")}>Login</button>
-          <button type="button" className={mode === "phone" ? "active" : ""} onClick={() => goMode("phone")}>📱 OTP</button>
-          <button type="button" className={mode === "register" ? "active" : ""} onClick={() => goMode("register")}>Sign Up</button>
+          <button type="button" disabled={busy} className={mode === "login" ? "active" : ""} onClick={() => goMode("login")}>Login</button>
+          <button type="button" disabled={busy} className={mode === "phone" ? "active" : ""} onClick={() => goMode("phone")}>📱 OTP</button>
+          <button type="button" disabled={busy} className={mode === "register" ? "active" : ""} onClick={() => goMode("register")}>Sign Up</button>
         </div>
 
+        <div id="recaptcha-container" />
         {mode === "phone" ? (
           <div className="gate-fields">
             {otpStep === 1 ? (
@@ -163,7 +164,6 @@ const OtpGate = ({ onDone }) => {
             ) : (
               <>
                 <p className="otp-sent">OTP sent to +91 {phone}</p>
-                {devOtp && <div className="dev-otp">Demo OTP: <b>{devOtp}</b></div>}
                 <div className="otp-boxes">
                   {otp.map((digit, i) => (
                     <input
@@ -176,6 +176,7 @@ const OtpGate = ({ onDone }) => {
                       }}
                       type="text"
                       inputMode="numeric"
+                      autoComplete={i === 0 ? "one-time-code" : "off"}
                       maxLength={1}
                       aria-label={`OTP digit ${i + 1}`}
                     />
@@ -188,7 +189,7 @@ const OtpGate = ({ onDone }) => {
                   type="button"
                   className="otp-gate-link"
                   disabled={resendIn > 0 || busy}
-                  onClick={() => { setOtpStep(1); setOtp(["", "", "", "", "", ""]); setDevOtp(""); }}
+                  onClick={() => { setOtpStep(1); setOtp(["", "", "", "", "", ""]); fbReset(); }}
                 >
                   {resendIn > 0 ? `Resend OTP in ${resendIn}s` : "Change number / Resend"}
                 </button>

@@ -16,17 +16,15 @@ const hashOtp = (otp) => crypto.createHash("sha256").update(`${otp}:${pepper()}`
 const newOtp = () => String(crypto.randomInt(100000, 1000000));
 
 // SMS provider lives in utils/sms.js (switch with OTP_PROVIDER env var).
+const devOtpEnabled = () =>
+    ["development", "test"].includes(process.env.NODE_ENV) && process.env.OTP_DEV_SHOW === "1";
+
 const sendOtpSms = async (phone, otp) => {
+    if (sms.isDemoOtp() && !devOtpEnabled()) throw new Error("SMS service unavailable");
     const result = await sms.sendOtpSms(phone, otp);
-    console.log(`[otp] ${sms.smsProviderName()} sent to ${phone} | ${result}`);
+    if (result === "demo" && !devOtpEnabled()) throw new Error("SMS service unavailable");
     return result;
 };
-
-// no SMS provider + OTP_DEV_SHOW=1 -> return the code in the response so the
-// app can show it (testing only). Never enable this in production.
-// In demo mode (no SMS gateway keys) the OTP is returned in the response so
-// the login flow still works. Set a real provider key to send actual SMS.
-const devOtpEnabled = () => process.env.OTP_DEV_SHOW === "1" || sms.isDemoOtp();
 
 // POST /api/otp/request  { phone } — needs login (same as checkout)
 const requestOtp = async (req, res) => {
@@ -52,16 +50,8 @@ const requestOtp = async (req, res) => {
             otpHash: hashOtp(otp),
             expiresAt: new Date(Date.now() + OTP_TTL_MS)
         }).save();
-        let smsResult = "demo";
-        try {
-            smsResult = await sendOtpSms(phone, otp);
-        } catch (error) {
-            // SMS gateway misconfigured: keep login usable via a demo code.
-            if (process.env.OTP_DEMO_FALLBACK === "0") throw error;
-            console.log("[otp] gateway failed, using demo code:", error.message);
-            smsResult = "demo";
-        }
-        const showOtp = devOtpEnabled() || smsResult === "demo";
+        const smsResult = await sendOtpSms(phone, otp);
+        const showOtp = devOtpEnabled();
         res.json({
             success: true,
             message: smsResult === "demo" ? "SMS unavailable — demo OTP shown" : "OTP sent",
@@ -147,16 +137,8 @@ const startOtp = async (req, res) => {
             otpHash: hashOtp(otp),
             expiresAt: new Date(Date.now() + OTP_TTL_MS)
         }).save();
-        let smsResult = "demo";
-        try {
-            smsResult = await sendOtpSms(phone, otp);
-        } catch (error) {
-            // SMS gateway misconfigured: keep login usable via a demo code.
-            if (process.env.OTP_DEMO_FALLBACK === "0") throw error;
-            console.log("[otp] gateway failed, using demo code:", error.message);
-            smsResult = "demo";
-        }
-        const showOtp = devOtpEnabled() || smsResult === "demo";
+        const smsResult = await sendOtpSms(phone, otp);
+        const showOtp = devOtpEnabled();
         res.json({
             success: true,
             message: smsResult === "demo" ? "SMS unavailable — demo OTP shown" : "OTP sent",
@@ -195,6 +177,9 @@ const loginWithOtp = async (req, res) => {
                 phoneVerified: true
             }).save();
         } else {
+            if (user.role !== "customer") {
+                return res.status(403).json({ success: false, message: "Use the staff sign-in page for this account." });
+            }
             user.phoneVerified = true;
             if (name && user.name.startsWith("Guest")) user.name = name.trim();
             if (!user.active) {
@@ -212,7 +197,7 @@ const loginWithOtp = async (req, res) => {
 
 export { startOtp, loginWithOtp };
 
-// ---- Firebase Phone Auth (free 10k/month) ----
+// ---- Firebase Phone Auth ----
 // Frontend verifies OTP with Firebase, sends idToken here.
 // We verify via Admin SDK (service account JSON in FIREBASE_SERVICE_ACCOUNT env),
 // then find-or-create Mongo user and return our JWT.
@@ -240,9 +225,12 @@ const fireLogin = async (req, res) => {
         if (!idToken) return res.json({ success: false, message: "Missing token" });
         const admin = await getFbAdmin();
         if (!admin) {
-            return res.json({ success: false, message: "Firebase not configured, use OTP" });
+            return res.json({ success: false, message: "Phone login is temporarily unavailable. Please contact the restaurant." });
         }
         const decoded = await admin.auth().verifyIdToken(idToken);
+        if (decoded.firebase?.sign_in_provider !== "phone") {
+            return res.status(401).json({ success: false, message: "Phone verification required" });
+        }
         const e164 = decoded.phone_number || "";
         const m = e164.replace(/^\+91/, "");
         if (!/^[6-9]\d{9}$/.test(m)) {
@@ -259,6 +247,9 @@ const fireLogin = async (req, res) => {
                 phoneVerified: true
             }).save();
         } else {
+            if (user.role !== "customer") {
+                return res.status(403).json({ success: false, message: "Use the staff sign-in page for this account." });
+            }
             user.phoneVerified = true;
             if (name && user.name.startsWith("Guest")) user.name = name.trim();
             if (!user.active) {
@@ -378,7 +369,7 @@ const requestPasswordReset = async (req, res) => {
         if (!isIndianMobile(phone)) {
             return res.json({ success: false, message: "Enter a valid 10-digit Indian mobile number" });
         }
-        const user = await userModel.findOne({ phone }).select("_id");
+        const user = await userModel.findOne({ phone, role: "customer" }).select("_id");
 
         const since = new Date(Date.now() - 10 * 60 * 1000);
         const recent = await otpModel.find({ phone, createdAt: { $gte: since } })
@@ -424,7 +415,7 @@ const resetPassword = async (req, res) => {
         const { ok, message } = await checkOtp(phone, req.body.otp);
         if (!ok) return res.json({ success: false, message });
 
-        const user = await userModel.findOne({ phone });
+        const user = await userModel.findOne({ phone, role: "customer" });
         if (!user) return res.json({ success: false, message: "No account linked to this number" });
 
         user.password = await bcrypt.hash(newPassword, await bcrypt.genSalt(10));
