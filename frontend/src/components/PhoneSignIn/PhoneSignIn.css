@@ -1,0 +1,15 @@
+.phone-sign-in { display: grid; gap: 12px; color: var(--text); }
+.phone-sign-in h2 { font-size: 1.18rem; }
+.phone-sign-in label { display: grid; gap: 6px; font-weight: 600; }
+.phone-sign-in input {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 13px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--cream);
+    color: var(--text);
+    font-size: 1rem;
+}
+.phone-sign-in-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+.phone-sign-in-actions button:disabled { opacity: .65; }

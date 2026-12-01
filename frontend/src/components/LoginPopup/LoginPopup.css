@@ -238,3 +238,14 @@ html[data-theme="dark"] .login-mode-toggle button { color: var(--marigold); }
 .dev-otp b { font-size: 18px; letter-spacing: 4px; color: #E65100; }
 html[data-theme="dark"] .dev-otp { color: var(--marigold); }
 
+
+.login-popup-dismiss {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cream-2);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 1.4rem;
+}

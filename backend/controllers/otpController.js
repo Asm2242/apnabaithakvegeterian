@@ -1,5 +1,4 @@
 import crypto from "crypto";
-import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import otpModel from "../models/otpModel.js";
 import userModel from "../models/userModel.js";
@@ -360,71 +359,3 @@ const testSend = async (req, res) => {
 export { testSend };
 
 // ---- Forgot password via phone OTP ----
-
-// POST /api/user/forgot-password/request { phone }
-// Generic response avoids revealing whether a number is registered.
-const requestPasswordReset = async (req, res) => {
-    try {
-        const { phone } = req.body;
-        if (!isIndianMobile(phone)) {
-            return res.json({ success: false, message: "Enter a valid 10-digit Indian mobile number" });
-        }
-        const user = await userModel.findOne({ phone, role: "customer" }).select("_id");
-
-        const since = new Date(Date.now() - 10 * 60 * 1000);
-        const recent = await otpModel.find({ phone, createdAt: { $gte: since } })
-            .sort({ createdAt: -1 }).limit(MAX_REQUESTS_PER_10MIN + 1);
-        if (recent.length >= MAX_REQUESTS_PER_10MIN) {
-            return res.json({ success: false, message: "Too many OTP requests. Try again later" });
-        }
-        if (recent[0] && Date.now() - new Date(recent[0].createdAt).getTime() < RESEND_COOLDOWN_MS) {
-            return res.json({ success: false, message: "Please wait before resending OTP" });
-        }
-
-        const otp = newOtp();
-        await otpModel.deleteMany({ phone });
-        await new otpModel({
-            phone,
-            otpHash: hashOtp(otp),
-            expiresAt: new Date(Date.now() + OTP_TTL_MS)
-        }).save();
-
-        // Only send an SMS to numbers that actually have an account.
-        if (user) await sendOtpSms(phone, otp);
-        res.json({
-            success: true,
-            message: "If this number is registered, an OTP has been sent",
-            ...(devOtpEnabled() && user ? { devOtp: otp } : {})
-        });
-    } catch (error) {
-        console.log("[reset] send fail:", error.message);
-        res.json({ success: false, message: "Could not send OTP" });
-    }
-};
-
-// POST /api/user/forgot-password/reset { phone, otp, newPassword }
-const resetPassword = async (req, res) => {
-    try {
-        const { phone, newPassword } = req.body;
-        if (!isIndianMobile(phone)) {
-            return res.json({ success: false, message: "Invalid mobile number" });
-        }
-        if (typeof newPassword !== "string" || newPassword.length < 8) {
-            return res.json({ success: false, message: "Password must be at least 8 characters" });
-        }
-        const { ok, message } = await checkOtp(phone, req.body.otp);
-        if (!ok) return res.json({ success: false, message });
-
-        const user = await userModel.findOne({ phone, role: "customer" });
-        if (!user) return res.json({ success: false, message: "No account linked to this number" });
-
-        user.password = await bcrypt.hash(newPassword, await bcrypt.genSalt(10));
-        await user.save();
-        res.json({ success: true, message: "Password reset. Please login with your new password." });
-    } catch (error) {
-        console.log(error);
-        res.json({ success: false, message: "Could not reset password" });
-    }
-};
-
-export { requestPasswordReset, resetPassword };
