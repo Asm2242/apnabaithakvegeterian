@@ -1,7 +1,6 @@
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { useContext, useEffect, useState } from "react";
-import { assets } from "../../assets/assets";
 import Header from "../../components/Header/Header";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { StoreContext } from "../../Context/StoreContext";
@@ -137,7 +136,7 @@ const Home = () => {
         </div>
       </section>
 
-      <section className="home-section about-section">
+      <section id="restaurant" className="home-section about-section">
         <div className="about-grid">
           <div className="about-text">
             <h2>About Apna Baithak</h2>
@@ -161,9 +160,14 @@ const Home = () => {
               <div><small>Crafted with ❤️ by</small><b>ASM</b></div>
             </div>
           </div>
-          <div className="about-brand">
-            <img src={assets.baithakLogo} alt="Apna Baithak Restaurant logo" width="232" height="256" loading="lazy" />
-          </div>
+          <img
+            className="home-storefront"
+            src="/apna-baithak-storefront.webp"
+            alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow."
+            width="1672"
+            height="941"
+            loading="lazy"
+          />
         </div>
       </section>
 
