@@ -350,6 +350,18 @@ function Feedback({ token }) {
     await api(token).post("/api/feedback/delete", { id });
     load();
   };
+  const [publishing, setPublishing] = useState(false);
+  const setFeatured = async (feedback, showOnHome) => {
+    if (showOnHome && !window.confirm("Publish this feedback text and rating on the homepage? Check the text for personal details first.")) return;
+    setPublishing(true);
+    try {
+      const { data } = await api(token).patch(`/api/feedback/${feedback._id}/placement`, { showOnHome });
+      if (!data.success) throw new Error();
+      setList((previous) => previous.map((item) => item._id === feedback._id ? { ...item, showOnHome: data.showOnHome } : item));
+    } catch {
+      toast.error("Could not update homepage feedback");
+    } finally { setPublishing(false); }
+  };
   const unseen = list.filter((f) => !f.seen).length;
   return (
     <div>
@@ -365,6 +377,9 @@ function Feedback({ token }) {
             </div>
             <p className="food-item-desc">{f.message}</p>
             {f.phone ? <small className="fb-phone">📞 {f.phone}</small> : null}
+          </div>
+          <div className="review-placements">
+            <label><input type="checkbox" disabled={publishing} checked={f.showOnHome === true} onChange={(event) => setFeatured(f, event.target.checked)} /> Feature feedback on homepage</label>
           </div>
           <div className="row">
             {!f.seen && <button onClick={() => markSeen(f._id)}>✓ Mark read</button>}

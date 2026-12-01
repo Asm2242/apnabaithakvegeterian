@@ -13,10 +13,14 @@ const Home = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [featured, setFeatured] = useState([]);
+  const [featuredFeedback, setFeaturedFeedback] = useState([]);
   useEffect(() => {
     const controller = new AbortController();
     axios.get(`${url}/api/review/feed`, { params: { placement: "home" }, signal: controller.signal, timeout: 8000 })
       .then(({ data }) => { if (data.success && Array.isArray(data.reviews) && !controller.signal.aborted) setFeatured(data.reviews); })
+      .catch(() => {});
+    axios.get(`${url}/api/feedback/featured`, { signal: controller.signal, timeout: 8000 })
+      .then(({ data }) => { if (data.success && Array.isArray(data.data) && !controller.signal.aborted) setFeaturedFeedback(data.data); })
       .catch(() => {});
     return () => controller.abort();
   }, [url]);
@@ -170,6 +174,14 @@ const Home = () => {
         </div>
         {featured.length > 0 && <ReviewCards reviews={featured} apiUrl={url} />}
       </section>
+      {featuredFeedback.length > 0 && (
+        <section className="home-section testimonials-section">
+          <div className="home-section-head"><h2>Customer feedback</h2></div>
+          <ReviewCards apiUrl={url} reviews={featuredFeedback.map((item) => ({
+            _id: item._id, rating: item.rating, comment: item.message, createdAt: item.createdAt
+          }))} />
+        </section>
+      )}
     </>
   );
 };

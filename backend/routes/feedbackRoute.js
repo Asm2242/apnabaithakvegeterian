@@ -24,6 +24,30 @@ feedbackRouter.post('/', async (req, res) => {
     }
 });
 
+// Only admin-selected feedback is public. Contact details stay in the admin inbox.
+feedbackRouter.get('/featured', async (_req, res) => {
+    try {
+        const data = await feedbackModel.find({ showOnHome: true })
+            .select('rating message createdAt').sort({ createdAt: -1, _id: -1 }).limit(8).lean();
+        res.json({ success: true, data });
+    } catch {
+        res.status(500).json({ success: false, message: 'Could not load featured feedback' });
+    }
+});
+
+feedbackRouter.patch('/:id/placement', adminAuth, async (req, res) => {
+    const { showOnHome } = req.body;
+    if (typeof showOnHome !== 'boolean') return res.status(400).json({ success: false });
+    try {
+        const row = await feedbackModel.findByIdAndUpdate(req.params.id, { $set: { showOnHome } }, { new: true })
+            .select('showOnHome');
+        if (!row) return res.status(404).json({ success: false });
+        res.json({ success: true, showOnHome: row.showOnHome });
+    } catch {
+        res.status(400).json({ success: false });
+    }
+});
+
 // GET /api/feedback — admin list
 feedbackRouter.get('/', adminAuth, async (req, res) => {
     try {

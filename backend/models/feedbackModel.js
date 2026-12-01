@@ -6,6 +6,7 @@ const feedbackSchema = new mongoose.Schema({
     phone: { type: String, default: "" },
     rating: { type: Number, min: 1, max: 5, default: 5 },
     message: { type: String, required: true, maxlength: 600 },
+    showOnHome: { type: Boolean, default: false },
     seen: { type: Boolean, default: false }
 }, { timestamps: true })
 
