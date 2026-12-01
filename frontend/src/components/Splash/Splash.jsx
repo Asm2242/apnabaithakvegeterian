@@ -28,9 +28,7 @@ const Splash = ({ onDone }) => {
         <div className="splash-spark splash-spark-1">✦</div>
         <div className="splash-spark splash-spark-2">✦</div>
         <div className="splash-spark splash-spark-3">✧</div>
-        <div className="splash-logo">
-          <img src={assets.baithakLogo} alt="Apna Baithak" />
-        </div>
+        <img className="splash-logo" src={assets.baithakLogo} alt="" fetchPriority="high" />
       </div>
       <h1>Apna Baithak</h1>
       <p>Pure Veg • Eldeco City, Lucknow</p>

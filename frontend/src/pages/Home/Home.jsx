@@ -1,6 +1,7 @@
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { useContext, useEffect, useState } from "react";
+import { assets } from "../../assets/assets";
 import Header from "../../components/Header/Header";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { StoreContext } from "../../Context/StoreContext";
@@ -160,10 +161,9 @@ const Home = () => {
               <div><small>Crafted with ❤️ by</small><b>ASM</b></div>
             </div>
           </div>
-          <figure className="about-image">
-            <img src="/apna-baithak-storefront.webp" alt="Apna Baithak restaurant entrance in Eldeco City, Lucknow" width="1100" height="825" loading="lazy" />
-            <figcaption><a href="https://share.google/dcVWOT25kPzUB9n1z">Photo from Google Maps</a></figcaption>
-          </figure>
+          <div className="about-brand">
+            <img src={assets.baithakLogo} alt="Apna Baithak Restaurant logo" width="232" height="256" loading="lazy" />
+          </div>
         </div>
       </section>
 

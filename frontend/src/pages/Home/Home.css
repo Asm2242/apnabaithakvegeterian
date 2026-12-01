@@ -220,12 +220,18 @@ html[data-theme="dark"] .home-cat{
 .about-creator b { font-family: 'Baloo 2', 'Outfit', sans-serif; font-size: 18px; color: var(--saffron); letter-spacing: 1px; }
 html[data-theme="dark"] .about-creator b { color: var(--marigold); }
 
-.about-image img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
+.about-brand {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: clamp(18px, 4vw, 40px);
     border-radius: 18px;
+    background: radial-gradient(ellipse at center, #713c1d, #251008 75%);
+}
+.about-brand img {
+    display: block;
+    width: min(100%, 232px);
+    height: auto;
 }
 
 .home-section-head a:hover {
