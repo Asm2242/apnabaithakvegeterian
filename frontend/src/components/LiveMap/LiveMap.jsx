@@ -91,11 +91,6 @@ const LiveMap = ({ rider, riderLabel, customer, live = true }) => {
   const updating = live && riderPos && custPos &&
     (result?.origin !== origin || result?.destination !== destination);
   const linePath = live && riderPos && custPos ? route?.coords || [riderPos, custPos] : null;
-  return () => { active = false; };
-  }, [fromLat, fromLng, toLat, toLng]);
-
-  const destPos = custPos;
-  const linePath = route?.coords?.length ? route.coords : (riderPos && destPos ? [riderPos, destPos] : null);
   return (
     <div className="live-map">
       <MapContainer
