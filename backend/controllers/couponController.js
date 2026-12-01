@@ -83,7 +83,8 @@ const adminSave = async (req, res) => {
             ...(expiresAt ? { expiresAt: new Date(expiresAt) } : {}),
         };
         if (id) {
-            await couponModel.findByIdAndUpdate(id, doc);
+            const updated = await couponModel.findByIdAndUpdate(id, doc, { runValidators: true });
+            if (!updated) return res.json({ success: false, message: "Coupon not found" });
         } else {
             if (!doc.code || doc.value == null) {
                 return res.json({ success: false, message: "Code + value required" });

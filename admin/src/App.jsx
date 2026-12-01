@@ -229,9 +229,14 @@ function Customers({ token, onMessage }) {
   );
 }
 
+const EMPTY_COUPON = { code: "", description: "", type: "flat", value: "", minOrder: 0, maxDiscount: "", firstOrderOnly: false };
+
 function Coupons({ token }) {
   const [list, setList] = useState([]);
-  const [form, setForm] = useState({ code: "", description: "", type: "flat", value: "", minOrder: 0, maxDiscount: "", firstOrderOnly: false });
+  const [form, setForm] = useState(EMPTY_COUPON);
+  const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const editor = useRef(null);
   const load = async () => {
     const res = await api(token).get("/api/coupon/admin/all");
     if (res.data.success) setList(res.data.data);
@@ -239,11 +244,29 @@ function Coupons({ token }) {
   useEffect(() => { load(); }, []);
   const save = async (e) => {
     e.preventDefault();
-    const res = await api(token).post("/api/coupon/admin/save", form);
-    if (res.data.success) {
-      setForm({ code: "", description: "", type: "flat", value: "", minOrder: 0, maxDiscount: "", firstOrderOnly: false });
-      load();
-    } else toast.error(res.data.message || "Could not save coupon");
+    if (saving) return;
+    setSaving(true);
+    try {
+      const { data } = await api(token).post("/api/coupon/admin/save", {
+        ...form, code: form.code.trim(), ...(editing ? { id: editing } : {})
+      }, { timeout: 10000 });
+      if (!data.success) throw new Error(data.message || "Could not save coupon");
+      toast.success(editing ? "Coupon updated" : "Coupon created");
+      reset();
+      await load();
+    } catch (error) { toast.error(error.message || "Could not save coupon"); }
+    finally { setSaving(false); }
+  };
+  const reset = () => { setEditing(null); setForm(EMPTY_COUPON); };
+  const edit = (coupon) => {
+    setEditing(coupon._id);
+    setForm({
+      code: coupon.code, description: coupon.description || "", type: coupon.type,
+      value: coupon.value, minOrder: coupon.minOrder ?? 0,
+      maxDiscount: coupon.maxDiscount ?? "", firstOrderOnly: Boolean(coupon.firstOrderOnly),
+    });
+    editor.current?.scrollIntoView({ block: "center" });
+    editor.current?.querySelector("input")?.focus({ preventScroll: true });
   };
   const toggle = async (id, active) => {
     await api(token).post("/api/coupon/admin/toggle", { id, active: !active });
@@ -255,18 +278,20 @@ function Coupons({ token }) {
   };
   return (
     <div>
-      <form onSubmit={save} className="card">
-        <h3>New coupon</h3>
+      <form ref={editor} onSubmit={save} className="card">
+        <h3>{editing ? "Edit coupon" : "New coupon"}</h3>
+        <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <div className="grid">
           <input value={form.code} onChange={set("code")} placeholder="CODE (e.g. DIWALI100)" required />
-          <input value={form.value} onChange={set("value")} placeholder="Value (Rs or %)" type="number" required />
-          <input value={form.minOrder} onChange={set("minOrder")} placeholder="Min order Rs" type="number" />
-          <input value={form.maxDiscount} onChange={set("maxDiscount")} placeholder="Max discount Rs (for %)" type="number" />
+          <input value={form.value} onChange={set("value")} placeholder="Value (Rs or %)" type="number" min="0.01" step="0.01" max={form.type === "percent" ? 100 : undefined} required />
+          <input value={form.minOrder} onChange={set("minOrder")} placeholder="Min order Rs" type="number" min="0" />
+          <input value={form.maxDiscount} onChange={set("maxDiscount")} placeholder="Max discount Rs (for %)" type="number" min="0" />
         </div>
         <input value={form.description} onChange={set("description")} placeholder="Description" />
         <label><input type="checkbox" checked={form.type === "percent"} onChange={(e) => setForm((f) => ({ ...f, type: e.target.checked ? "percent" : "flat" }))} /> Percent (else flat Rs)</label>
         <label><input type="checkbox" checked={form.firstOrderOnly} onChange={set("firstOrderOnly")} /> First order only</label>
-        <div className="row"><button type="submit">Save coupon</button></div>
+        <div className="row"><button type="submit">{saving ? "Saving…" : editing ? "Save changes" : "Save coupon"}</button>{editing && <button type="button" onClick={reset}>Cancel editing</button>}</div>
+        </fieldset>
       </form>
       {list.map((c) => (
         <div key={c._id} className="card food-row">
@@ -275,7 +300,7 @@ function Coupons({ token }) {
             {c.firstOrderOnly ? " • first order" : ""} {c.active ? "" : "• OFF"}
             <br /><small>{c.description}</small>
           </div>
-          <button onClick={() => toggle(c._id, c.active)}>{c.active ? "Disable" : "Enable"}</button>
+          <div className="row"><button type="button" disabled={saving} onClick={() => edit(c)}>Edit</button><button type="button" disabled={saving} onClick={() => toggle(c._id, c.active)}>{c.active ? "Disable" : "Enable"}</button></div>
         </div>
       ))}
     </div>
