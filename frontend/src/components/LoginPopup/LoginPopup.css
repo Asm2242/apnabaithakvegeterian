@@ -88,7 +88,7 @@ html[data-theme="dark"] .login-popup-inputs input { background: #2E2015; color: 
     align-items: center;
     gap: 10px;
 }
-.otp-brand img{
+.otp-brand img{ object-fit: contain;
     width: 44px !important;
     height: 44px;
     cursor: default !important;

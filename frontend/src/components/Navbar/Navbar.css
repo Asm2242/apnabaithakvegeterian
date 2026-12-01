@@ -30,7 +30,7 @@ html[data-theme="dark"] .navbar {
     align-items: center;
     gap: 10px;
 }
-.brand-logo{
+.brand-logo{ object-fit: contain;
     width: 46px;
     height: 46px;
 }

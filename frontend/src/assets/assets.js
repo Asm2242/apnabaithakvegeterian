@@ -2,7 +2,7 @@ import basket_icon from "./basket_icon.png";
 import header_img from "./header_img.png";
 import logo from "./logo.png";
 import logo2 from "./logo2.png";
-import baithakLogo from "./baithak-logo.svg";
+import baithakLogo from "./apna-baithak-logo.webp";
 import search_icon from "./search_icon.png";
 
 //my image start
