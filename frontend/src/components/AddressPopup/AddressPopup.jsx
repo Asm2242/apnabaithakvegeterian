@@ -1,9 +1,10 @@
-import { voyagerUrl, cartoAttribution, CARTO_SUBDOMAINS } from "../../lib/mapTiles";
+import MapBasemap from "../MapBasemap/MapBasemap";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "./AddressPopup.css";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
 import PropTypes from "prop-types";
@@ -190,11 +191,7 @@ const AddressPopup = ({ onConfirm, onClose }) => {
         </div>
         <MapContainer center={pin || fallback} zoom={15} scrollWheelZoom={false} className="addr-map">
           <Recenter pos={pin} />
-          <TileLayer
-            attribution={cartoAttribution}
-            url={voyagerUrl()}
-          subdomains={CARTO_SUBDOMAINS}
-          />
+          <MapBasemap />
           <TapToSet onPick={pick} />
           {(pin || fallback) && (
             <Marker

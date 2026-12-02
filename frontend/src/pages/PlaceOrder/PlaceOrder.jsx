@@ -5,7 +5,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
 import LocationPicker from "../../components/LocationPicker/LocationPicker";
-import "../../components/LocationPicker/LocationPicker.css";
 import "./PlaceOrder.css";
 
 const addressFields = (address) => ({

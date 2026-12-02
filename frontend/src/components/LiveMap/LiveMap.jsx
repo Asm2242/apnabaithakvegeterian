@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./LiveMap.css";
-import { voyagerUrl, cartoAttribution, CARTO_SUBDOMAINS } from "../../lib/mapTiles";
+import MapBasemap from "../MapBasemap/MapBasemap";
 import { getRoadRoute } from "../../lib/route";
 import PropTypes from "prop-types";
 
@@ -100,12 +100,7 @@ const LiveMap = ({ rider, riderLabel, customer, live = true }) => {
         className="live-map-box"
       >
         <FitBoth riderPos={riderPos} custPos={custPos} />
-        {/* Google-Maps-style basemap — CARTO Voyager */}
-        <TileLayer
-          attribution={cartoAttribution}
-          url={voyagerUrl()}
-          subdomains={CARTO_SUBDOMAINS}
-        />
+        <MapBasemap />
         <Marker position={shopPos} icon={shopIcon}>
           <Popup>{SHOP.name}<br />7:30 AM – 10 PM</Popup>
         </Marker>
