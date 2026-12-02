@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Polyline, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { cartoAttribution, getRoadRoute, voyagerUrl } from "./lib/mapTiles";
+import { getRoadRoute } from "./lib/route";
+import MapBasemap from "./MapBasemap";
 
 const RESTAURANT = [26.9381402, 80.9129123];
 const restaurantAddress = "Apna Baithak Vegetarian Restaurant, Eldeco City, Lucknow";
@@ -79,7 +80,7 @@ function RoutePreview({ pickup, destination, livePos }) {
     <div className="rider-route">
       <MapContainer center={routeDestination} zoom={15} scrollWheelZoom={false}>
         <FitRoute origin={routeOrigin} destination={routeDestination} />
-        <TileLayer attribution={cartoAttribution} url={voyagerUrl()} />
+        <MapBasemap />
         <Marker position={routeDestination} icon={pickup ? restaurantMarker : dropMarker}>
           <Popup>{pickup ? "Pickup at Apna Baithak" : "Customer drop-off"}</Popup>
         </Marker>
