@@ -43,8 +43,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx cap add android
-          cp ../frontend/public/apna-brand-512.png resources/icon-only.png
-          npx --yes @capacitor/assets@4.0.0 generate --android --assetPath resources --iconBackgroundColor '#3b1d0c'
+          cp ../frontend/public/apna-brand-512.png resources/logo.png
+          npx --yes @capacitor/assets@4.0.0 generate --android --assetPath resources --iconBackgroundColor '#3b1d0c' --splashBackgroundColor '#3b1d0c'
           sed -i 's|<application|  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n  <application|' android/app/src/main/AndroidManifest.xml
       - name: Build debug APK and unsigned release AAB
         working-directory: mobile-customer/android
