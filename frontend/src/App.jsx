@@ -33,7 +33,7 @@ const MyOrders = lazy(() => import("./pages/MyOrders/MyOrders"));
 const Track = lazy(() => import("./pages/Track/Track"));
 
 const App = () => {
-  const { token, showLogin, setShowLogin, theme } = useContext(StoreContext);
+  const { token, showLogin, setShowLogin, theme, menuState, orderingOffline, refreshMenu } = useContext(StoreContext);
   // start gate: shown until logged in via OTP or skipped once
   const [gateOpen, setGateOpen] = useState(
     () => !localStorage.getItem("token") && !sessionStorage.getItem("ab_skipped")
@@ -90,6 +90,12 @@ const App = () => {
       {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <></>}
       <main className="app">
         <Navbar setShowLogin={setShowLogin} />
+        {orderingOffline && (
+          <div className="app-connection">
+            <span role="status">{menuState === "cached" || menuState === "ready" ? "Showing your last loaded menu. Reconnect to order." : "Menu connection unavailable."}</span>
+            <button type="button" onClick={refreshMenu}>Try again</button>
+          </div>
+        )}
         <Suspense fallback={<p role="status">Loading page…</p>}>
           <Routes>
             <Route path="/" element={<Home />} />

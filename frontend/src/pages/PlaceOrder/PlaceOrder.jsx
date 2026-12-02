@@ -50,7 +50,7 @@ const PlaceOrder = () => {
 
   const {
     getTotalCartAmount, token, cartLines, url, setCartItems, food_list, priceFor,
-    phone, setShowLogin,
+    phone, setShowLogin, orderingOffline,
     coupon, applyCoupon,
   } = useContext(StoreContext);
 
@@ -207,7 +207,7 @@ const PlaceOrder = () => {
 
   const placeOrder = async (e) => {
     e.preventDefault();
-    if (placing || !acceptingOrders) return;
+    if (placing || !acceptingOrders || orderingOffline) return;
     setPlacing(true);
     try {
       if (payment === "online" && (!rzpKey || !await loadRazorpayScript())) {
@@ -528,8 +528,8 @@ const PlaceOrder = () => {
             </div>
             {step === "payment" && (
               <div className="checkout-pay-actions">
-                <button className="place-order-submit" type="submit" form="checkout-order-form" disabled={placing || !acceptingOrders || subtotal <= 0}>
-                  {!acceptingOrders ? "Orders paused" : placing ? "Processing…" : payment === "online" ? `Pay ₹${grand}` : `Place order · ₹${grand}`}
+                <button className="place-order-submit" type="submit" form="checkout-order-form" disabled={placing || orderingOffline || !acceptingOrders || subtotal <= 0}>
+                  {orderingOffline ? "Reconnect to order" : !acceptingOrders ? "Orders paused" : placing ? "Processing…" : payment === "online" ? `Pay ₹${grand}` : `Place order · ₹${grand}`}
                 </button>
                 {payment === "online" && <p className="secure-note">Secure online payment by Razorpay</p>}
               </div>

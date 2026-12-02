@@ -1,4 +1,6 @@
 import axios from "axios";
+import { toast } from "react-toastify";
+import { isCustomerApp, shareRestaurant } from "../../lib/customerApp";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { assets } from "../../assets/assets";
@@ -157,6 +159,9 @@ const Navbar = ({ setShowLogin }) => {
               ["/cart", "Cart"], ["/inbox", unreadCount > 0 ? `Messages & notifications (${unreadCount})` : "Messages & notifications"], ["/reviews", "Verified dish reviews"],
               ["/feedback", "Customer feedback"],
             ].map(([to, label]) => <NavLink key={to} end={to === "/"} to={to} onClick={() => drawer.current.close()}>{label}</NavLink>)}
+            {isCustomerApp && <button type="button" onClick={() => shareRestaurant().catch(() => {
+              toast.info("Sharing is unavailable right now.");
+            })}>Share Apna Baithak</button>}
           </nav>
           <section className="side-menu-settings" aria-labelledby="drawer-settings">
             <h3 id="drawer-settings">Settings</h3>

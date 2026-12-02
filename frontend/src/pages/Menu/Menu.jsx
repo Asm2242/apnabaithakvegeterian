@@ -100,7 +100,7 @@ const Menu = () => {
           <div className="menu-results-head">
             <div>
               <h2 id="menu-results-heading">{active === "All" ? "All dishes" : active}</h2>
-              {menuState === "ready" && <p role="status">{shown.length} {shown.length === 1 ? "dish" : "dishes"}</p>}
+              {["ready", "cached"].includes(menuState) && <p role="status">{shown.length} {shown.length === 1 ? "dish" : "dishes"}</p>}
             </div>
             <div className="menu-filters">
               <button type="button" aria-pressed={availableOnly} onClick={() => updateFilter("available", availableOnly ? "" : "1")}>Available now</button>

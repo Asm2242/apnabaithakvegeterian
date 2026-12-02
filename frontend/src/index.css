@@ -44,14 +44,14 @@ body {
   --ambient-first: radial-gradient(ellipse at 12% 32%, #8fae65 0%, transparent 62%);
   --ambient-second: radial-gradient(ellipse at 82% 61%, #f6bf70 0%, transparent 61%);
   --ambient-pattern: repeating-linear-gradient(128deg, transparent 0 24px, #8c9d5b18 25px 26px, transparent 27px 48px);
-  --ambient-opacity: .48;
+  --ambient-opacity: .56;
 }
 
 html[data-theme="dark"] body {
   --ambient-first: radial-gradient(ellipse at 16% 29%, #a13519 0%, transparent 61%);
   --ambient-second: radial-gradient(ellipse at 83% 66%, #bc621c 0%, transparent 59%);
   --ambient-pattern: radial-gradient(circle, #ffd07742 0 1px, transparent 1.6px) 0 0 / 27px 27px;
-  --ambient-opacity: .58;
+  --ambient-opacity: .64;
 }
 
 body::before,
@@ -66,12 +66,12 @@ body::after {
 
 body::before {
   background: var(--ambient-first);
-  animation: ambient-drift 17s ease-in-out infinite alternate;
+  animation: ambient-drift 21s ease-in-out infinite alternate;
 }
 
 body::after {
   background: var(--ambient-second), var(--ambient-pattern);
-  animation: ambient-drift 22s -8s ease-in-out infinite alternate-reverse;
+  animation: ambient-drift 26s -8s ease-in-out infinite alternate-reverse;
 }
 
 @keyframes ambient-drift {
@@ -177,8 +177,8 @@ html { scroll-behavior: smooth; }
 }
 
 .app {
-  width: 80%;
-  margin: auto;
+  width: min(1440px, calc(100% - clamp(24px, 6vw, 96px)));
+  margin-inline: auto;
 }
 
 ::selection {
@@ -226,12 +226,29 @@ html { -webkit-tap-highlight-color: transparent; }
   50% { box-shadow: var(--gold-glow-strong); }
 }
 
-@media (max-width:1050px) {
-  .app {
-    width: 90%;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+}
+
+.app-connection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  margin-block: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cream-2);
+  color: var(--text);
+}
+.app-connection button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  color: var(--text);
+  border-radius: 10px;
+  cursor: pointer;
 }

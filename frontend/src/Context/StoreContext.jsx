@@ -1,5 +1,7 @@
 import axios from "axios";
 import { createContext, useCallback, useEffect, useState } from "react";
+import { toast } from "react-toastify";
+import { isCustomerApp, loadSavedMenu, saveMenu, cartTap } from "../lib/customerApp";
 import { menu_list } from "../assets/assets";
 // eslint-disable-next-line react-refresh/only-export-components
 export const StoreContext = createContext(null);
@@ -9,6 +11,8 @@ const StoreContextProvider = (props) => {
   const url = import.meta.env.VITE_API_URL || "http://localhost:4000";
   const [food_list, setFoodList] = useState([]);
   const [menuState, setMenuState] = useState("loading");
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const orderingOffline = isCustomerApp && (!online || menuState === "cached" || menuState === "error");
   const [reviewSummary, setReviewSummary] = useState({});
   // cart key: "<foodId>__<Size>" so Half/Full/Small/Regular stay separate
   // guests keep their cart in localStorage so a refresh does not wipe it
@@ -70,6 +74,10 @@ const StoreContextProvider = (props) => {
   const cartKey = (id, size) => `${id}__${size}`;
 
   const addToCart = async (itemId, size = "Regular") => {
+    if (orderingOffline) {
+      toast.info("Reconnect to update your cart.", { toastId: "offline-cart" });
+      return false;
+    }
     const key = cartKey(itemId, size);
     setCartItems((prev) => ({ ...prev, [key]: (prev[key] || 0) + 1 }));
     if (token) {
@@ -88,10 +96,15 @@ const StoreContextProvider = (props) => {
         return false;
       }
     }
+    cartTap();
     return true;
   };
 
   const removeFromCart = async (itemId, size = "Regular") => {
+    if (orderingOffline) {
+      toast.info("Reconnect to update your cart.", { toastId: "offline-cart" });
+      return false;
+    }
     const key = cartKey(itemId, size);
     setCartItems((prev) => {
       const next = { ...prev };
@@ -158,12 +171,29 @@ const StoreContextProvider = (props) => {
       const { data } = await axios.get(url + "/api/food/list", { timeout: 10000 });
       if (!data?.success || !Array.isArray(data.data)) throw new Error("Menu unavailable");
       setFoodList(data.data);
+      saveMenu(data.data);
       setMenuState("ready");
     } catch (error) {
-      setMenuState("error");
+      const snapshot = loadSavedMenu();
+      if (snapshot) {
+        setFoodList(snapshot);
+        setMenuState("cached");
+      } else setMenuState("error");
       console.error("Could not load menu:", error.message);
     }
   }, [url]);
+
+  useEffect(() => {
+    if (!isCustomerApp) return;
+    const reconnect = () => { setOnline(true); fetchFoodList(); };
+    const disconnect = () => setOnline(false);
+    window.addEventListener("online", reconnect);
+    window.addEventListener("offline", disconnect);
+    return () => {
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("offline", disconnect);
+    };
+  }, [fetchFoodList]);
 
   const fetchReviewSummary = useCallback(async () => {
     try {
@@ -275,6 +305,7 @@ const StoreContextProvider = (props) => {
     imgUrl,
     food_list,
     menuState,
+    orderingOffline,
     refreshMenu: fetchFoodList,
     menu_list,
     reviewSummary,
