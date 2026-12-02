@@ -4,7 +4,6 @@ import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
 import LocationPicker from "../../components/LocationPicker/LocationPicker";
-import "../../components/LocationPicker/LocationPicker.css";
 import LiveMap from "../../components/LiveMap/LiveMap";
 import "./Track.css";
 

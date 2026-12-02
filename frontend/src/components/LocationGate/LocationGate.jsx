@@ -1,8 +1,9 @@
-import { voyagerUrl, cartoAttribution, CARTO_SUBDOMAINS } from "../../lib/mapTiles";
+import MapBasemap from "../MapBasemap/MapBasemap";
 import { useEffect, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "./LocationGate.css";
 import { toast } from "react-toastify";
 import PropTypes from "prop-types";
 import { getPos } from "../../lib/location";
@@ -83,11 +84,7 @@ const LocationGate = ({ onDone }) => {
         <p className="loc-or">— or tap on the map to drop a pin —</p>
         <MapContainer center={pos || fallback} zoom={14} scrollWheelZoom={false} className="loc-gate-map">
           <Recenter pos={pos} />
-          <TileLayer
-            attribution={cartoAttribution}
-            url={voyagerUrl()}
-          subdomains={CARTO_SUBDOMAINS}
-          />
+          <MapBasemap />
           <TapToSet onPick={pick} />
           {(pos || fallback) && (
             <Marker

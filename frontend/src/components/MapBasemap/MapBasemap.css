@@ -1,0 +1,15 @@
+.map-basemap-status {
+  position: absolute;
+  z-index: 630;
+  inset: auto 12px 26px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff;
+  color: #292822;
+  box-shadow: 0 2px 10px #0002;
+  text-align: center;
+  font-size: 12px;
+  pointer-events: none;
+}
+.live-map-box .map-basemap-status { inset: 48px 12px auto; }
