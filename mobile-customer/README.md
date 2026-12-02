@@ -1,24 +1,28 @@
-# Apna Baithak — Customer Android App (wrapper)
+# Apna Baithak Customer Android App
 
-Separate Capacitor wrapper. Website + app stay linked:
-- **Same code:** builds `../frontend` (customer website)
-- **Same backend:** `VITE_API_URL` at build time
-- Change website once → rebuild app → both updated.
+The Capacitor app packages the customer storefront from `frontend` and connects to the same production API. The app ID is `com.apnabaithak.customer`. The Android target is API 36.
 
-## Local (needs Android Studio)
+## Build artifacts
+
+The **Build Android apps** GitHub Actions workflow produces:
+
+- A debug APK for installing on an Android test device.
+- An unsigned release AAB. Sign it with the upload key registered in Play Console for this app before uploading.
+
+For a local build, install JDK 21 and Android SDK 36, then run from this directory:
+
+```sh
+npm ci --prefix ../frontend
+npm ci
+VITE_API_URL=https://apnabaithak.onrender.com npm run build:web
+npx cap add android
+npm run open
 ```
-npm install
-npm run build:web
-npx cap add android   # first time only
-npm run build
-npx cap open android  # build APK/AAB in Studio
-```
 
-## Cloud APK (no Studio needed)
-Push to GitHub → Actions tab → **Build Customer APK** → download APK from Artifacts.
-Set repo Secrets first: `VITE_API_URL`, `VITE_RAZORPAY_KEY_ID`, `VITE_FIREBASE_*` (optional).
+The GitHub Actions build also generates the Android launcher assets from the restaurant logo and adds foreground location permissions. For a signed local build, use Android Studio's **Generate Signed App Bundle** on the release variant. Keep upload keys and passwords outside the repository. Increment the Android version code for each subsequent Play Console upload.
 
-## App details
-- App ID: `com.apnabaithak.customer`
-- Name: Apna Baithak
-- Icon: `resources/icon.svg` (generate via `@capacitor/assets`)
+## Release checks
+
+Use a real Android device to verify Firebase phone sign-in, location permissions, checkout and order tracking. Phone verification from the Android WebView needs separate validation even when SMS login works in a desktop browser. Configure Firebase Phone sign-in and India SMS settings for the production project. If WebView phone sign-in cannot complete Firebase's app verification, integrate Firebase's native Android phone authentication before release.
+
+The Play Console listing needs the signed bundle, store graphics, privacy policy, Data safety details, account deletion options and app-access instructions for review. Start with internal testing.

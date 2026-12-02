@@ -10,10 +10,10 @@
     "open": "cap open android"
   },
   "dependencies": {
-    "@capacitor/android": "^6.1.0",
-    "@capacitor/cli": "^6.1.0",
-    "@capacitor/core": "^6.1.0",
-    "@capacitor/geolocation": "^6.1.0"
+    "@capacitor/android": "8.6.3",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/geolocation": "8.2.6"
   },
   "devDependencies": {
     "typescript": "^5.4.0"

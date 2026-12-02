@@ -1,4 +1,4 @@
-name: Build Android APKs
+name: Build Android apps
 
 on:
   workflow_dispatch:
@@ -12,48 +12,55 @@ on:
 
 jobs:
   customer:
-    name: Customer APK
+    name: Customer APK and Android App Bundle
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-      - name: Android SDK (preinstalled on runner)
+          java-version: 21
+      - name: Install Android 16 SDK
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
       - name: Build website
         working-directory: frontend
         env:
-          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_API_URL: ${{ secrets.VITE_API_URL || 'https://apnabaithak.onrender.com' }}
           VITE_RAZORPAY_KEY_ID: ${{ secrets.VITE_RAZORPAY_KEY_ID }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run build
       - name: Setup wrapper
         working-directory: mobile-customer
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npx cap add android
-          npx -p @capacitor/assets@3 capacitor-assets generate --iconBackgroundColor '#3b1d0c' --splashBackgroundColor '#3b1d0c' || true
+          cp ../frontend/public/apna-brand-512.png resources/icon-only.png
+          npx --yes @capacitor/assets@4.0.0 generate --android --assetPath resources --iconBackgroundColor '#3b1d0c'
           sed -i 's|<application|  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n  <application|' android/app/src/main/AndroidManifest.xml
-      - name: Build APK
+      - name: Build debug APK and unsigned release AAB
         working-directory: mobile-customer/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: apna-baithak-customer-apk
           path: mobile-customer/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apna-baithak-customer-unsigned-aab
+          path: mobile-customer/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
 
   rider:
     name: Rider APK
