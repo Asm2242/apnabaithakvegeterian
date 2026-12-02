@@ -12,7 +12,7 @@ const StoreContextProvider = (props) => {
   const [food_list, setFoodList] = useState([]);
   const [menuState, setMenuState] = useState("loading");
   const [online, setOnline] = useState(() => navigator.onLine);
-  const orderingOffline = isCustomerApp && (!online || menuState === "cached" || menuState === "error");
+  const orderingOffline = isCustomerApp && (!online || menuState !== "ready");
   const [reviewSummary, setReviewSummary] = useState({});
   // cart key: "<foodId>__<Size>" so Half/Full/Small/Regular stay separate
   // guests keep their cart in localStorage so a refresh does not wipe it

@@ -92,8 +92,8 @@ const App = () => {
         <Navbar setShowLogin={setShowLogin} />
         {orderingOffline && (
           <div className="app-connection">
-            <span role="status">{menuState === "cached" || menuState === "ready" ? "Showing your last loaded menu. Reconnect to order." : "Menu connection unavailable."}</span>
-            <button type="button" onClick={refreshMenu}>Try again</button>
+            <span role="status">{menuState === "loading" ? "Checking the live menu…" : ["cached", "ready"].includes(menuState) ? "Showing your last loaded menu. Reconnect to order." : "Menu connection unavailable."}</span>
+            <button type="button" onClick={refreshMenu} disabled={menuState === "loading"}>Try again</button>
           </div>
         )}
         <Suspense fallback={<p role="status">Loading page…</p>}>
