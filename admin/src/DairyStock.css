@@ -1,0 +1,14 @@
+.dairy-admin{max-width:930px;margin:0 auto;}
+.dairy-admin h2,.dairy-admin p{margin-bottom:10px;}
+.dairy-admin fieldset{border:1px solid #a0908070;border-radius:12px;padding:14px;min-width:0;margin:14px 0;}
+.dairy-admin legend{font-weight:750;padding:0 8px;}
+.dairy-admin__starter,.dairy-admin__actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}
+.dairy-admin__inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;}
+.dairy-admin label{display:grid;gap:5px;margin-bottom:9px;font-size:.9rem;}
+.dairy-admin input:not([type=checkbox]),.dairy-admin textarea{width:100%;min-width:0;font:inherit;}
+.dairy-admin label.dairy-admin__check{display:flex;align-items:center;gap:9px;width:fit-content;}
+.dairy-admin__list-title,.dairy-admin__list li{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.dairy-admin__list{list-style:none;padding:0;}
+.dairy-admin__list li{border-top:1px solid #a0908070;padding:10px 0;}
+.dairy-admin__list li div{display:grid;gap:4px;overflow-wrap:anywhere;}
+.dairy-admin__list li span{font-size:.86rem;}

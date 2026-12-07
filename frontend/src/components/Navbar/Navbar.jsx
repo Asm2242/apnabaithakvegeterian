@@ -13,6 +13,7 @@ import PropTypes from "prop-types";
 const NAV_LINKS = [
   ["/", "Home"],
   ["/menu", "Menu"],
+  ["/dairy", "Dairy"],
   ["/about", "About"],
   ["/contact", "Contact us"],
   ["/myorders", "My Orders"],
