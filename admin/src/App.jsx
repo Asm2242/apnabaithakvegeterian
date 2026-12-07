@@ -6,6 +6,7 @@ import "./App.css";
 import "./overview.css";
 import "./Coupons.css";
 import Foods from "./Foods";
+import DairyStock from "./DairyStock";
 import CustomerChat from "./CustomerChat";
 import DispatchDesk from "./DispatchDesk";
 import OrderAlerts from "./OrderAlerts";
@@ -821,9 +822,9 @@ function App() {
           </div>
         </div>
         <nav aria-label="Admin sections">
-          {["overview", "orders", "requests", "foods", "riders", "customers", "coupons", "settings", "feedback", "reviews", "inbox", "chat"].map((section) => (
+          {["overview", "orders", "requests", "foods", "dairy", "riders", "customers", "coupons", "settings", "feedback", "reviews", "inbox", "chat"].map((section) => (
             <button key={section} type="button" aria-current={tab === section ? "page" : undefined} onClick={() => setTab(section)}>
-              {section === "chat" ? "AI helper" : section === "inbox" ? "Customer chat" : section}
+              {section === "chat" ? "AI helper" : section === "inbox" ? "Customer chat" : section === "dairy" ? "Dairy stock" : section}
             </button>
           ))}
         </nav>
@@ -833,6 +834,7 @@ function App() {
         {tab === "orders" && <DispatchDesk token={token} api={api} RiderSignal={RiderSignal} />}
         {tab === "requests" && <Requests token={token} />}
         {tab === "foods" && <Foods token={token} apiBase={API} />}
+        {tab === "dairy" && <DairyStock token={token} apiBase={API} />}
         {tab === "riders" && <Riders token={token} />}
         {tab === "customers" && <Customers token={token} onMessage={(id) => { setChatCustomer(id); setTab("inbox"); }} />}
         {tab === "coupons" && <Coupons token={token} />}

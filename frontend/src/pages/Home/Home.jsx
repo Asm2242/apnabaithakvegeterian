@@ -7,6 +7,7 @@ import { StoreContext } from "../../Context/StoreContext";
 import { isActiveOrder, useCustomerOrders } from "../../lib/useCustomerOrders";
 import ReviewCards from "../Reviews/ReviewCards";
 import HomeSearch from "./HomeSearch";
+import HomePromos from "./HomePromos";
 import { RESTAURANT_DIRECTIONS_URL, RESTAURANT_MAP_URL } from "../../lib/restaurantLocation";
 import "./Home.css";
 
@@ -45,6 +46,7 @@ const Home = () => {
           <Link to={`/track/${activeOrder._id}`}>Track your order</Link>
         </aside>
       )}
+      <HomePromos />
       <Header />
       <div className="home-offer-strip">
         <span className="home-offer-code">WELCOME50</span>
