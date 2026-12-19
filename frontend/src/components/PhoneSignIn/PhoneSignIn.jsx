@@ -3,7 +3,6 @@ import axios from "axios";
 import PropTypes from "prop-types";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
-import { fbSend, fbVerify, fbReset, fbErrorText } from "../../lib/firebase";
 import "./PhoneSignIn.css";
 
 export default function PhoneSignIn({ onSuccess }) {
@@ -13,10 +12,8 @@ export default function PhoneSignIn({ onSuccess }) {
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
-  const smsLogin = useRef(false);
   const codeInput = useRef(null);
 
-  useEffect(() => fbReset, []);
   useEffect(() => {
     if (resendIn < 1) return;
     const timer = setTimeout(() => setResendIn((value) => value - 1), 1000);
@@ -31,35 +28,22 @@ export default function PhoneSignIn({ onSuccess }) {
       return;
     }
     setBusy(true);
-    fbReset();
     try {
-      if (!smsLogin.current) {
-        try {
-          await fbSend(phone);
-        } catch (error) {
-          if (!["auth/operation-not-allowed", "auth/billing-not-enabled"].includes(error.code)) throw error;
-          fbReset();
-          smsLogin.current = true;
-        }
-      }
-      if (smsLogin.current) {
-        const { data } = await axios.post(`${url}/api/otp/start`, { phone }, { timeout: 30000 });
-        if (!data.success || data.devOtp) {
-          setCodeSent(false);
-          setCode("");
-          toast.error(/wait|too many/i.test(data.message)
-            ? "Please wait before requesting another OTP."
-            : "SMS unavailable. Please try again later.");
-          return;
-        }
+      const { data } = await axios.post(`${url}/api/otp/start`, { phone }, { timeout: 30000 });
+      if (!data.success || data.devOtp) {
+        setCodeSent(false);
+        setCode("");
+        toast.error(/wait|too many/i.test(data.message)
+          ? "Please wait before requesting another OTP."
+          : "SMS unavailable. Please try again later.");
+        return;
       }
       setCode("");
       setCodeSent(true);
       setResendIn(30);
       toast.success("OTP sent to your mobile");
-    } catch (error) {
-      fbReset();
-      toast.error(smsLogin.current ? "SMS request failed. Please try again later." : fbErrorText(error.code));
+    } catch {
+      toast.error("SMS request failed. Please try again later.");
     } finally {
       setBusy(false);
     }
@@ -75,9 +59,7 @@ export default function PhoneSignIn({ onSuccess }) {
     }
     setBusy(true);
     try {
-      const { data } = smsLogin.current
-        ? await axios.post(`${url}/api/otp/login`, { phone, otp: code }, { timeout: 15000 })
-        : await axios.post(`${url}/api/otp/firelogin`, { idToken: await fbVerify(code) }, { timeout: 8000 });
+      const { data } = await axios.post(`${url}/api/otp/login`, { phone, otp: code }, { timeout: 15000 });
       if (!data.success || !data.token) {
         toast.error(data.message || "Could not sign in");
         return;
@@ -88,7 +70,7 @@ export default function PhoneSignIn({ onSuccess }) {
       toast.success(`Welcome, ${data.name || "friend"}!`);
       onSuccess();
     } catch (error) {
-      toast.error(error.response?.data?.message || fbErrorText(error.code));
+      toast.error(error.response?.data?.message || "Could not sign in. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -97,7 +79,6 @@ export default function PhoneSignIn({ onSuccess }) {
   return (
     <form className="phone-sign-in" onSubmit={submit} noValidate>
       <h2>Sign in with your mobile</h2>
-      <div id="recaptcha-container" />
       {codeSent ? (
         <label>
           Enter the OTP sent to +91 {phone}
@@ -122,7 +103,6 @@ export default function PhoneSignIn({ onSuccess }) {
             {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend OTP"}
           </button>
           <button className="otp-gate-link" type="button" disabled={busy} onClick={() => {
-            fbReset();
             setCode("");
             setCodeSent(false);
             setResendIn(0);
