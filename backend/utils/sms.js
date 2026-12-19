@@ -100,24 +100,19 @@ const viaFast2Sms = async (phone, otp) => {
     if (!key) throw new Error("Fast2SMS: FAST2SMS_API_KEY missing");
     const form = new URLSearchParams({
         route: "otp",
-        sender_id: process.env.FAST2SMS_SENDER_ID || "FSTSMS",
-        message: `Your OTP for Apna Baithak is {otp}. Valid for 5 minutes.`,
-        language: "english",
-        numbers: `91${phone}`,
-        variables_values: otp,
-        var_type: "numeric",
-        api_key: key
+        numbers: phone,
+        variables_values: otp
     });
     const res = await fetch("https://www.fast2sms.com/dev/bulkV2", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: { authorization: key, "Content-Type": "application/x-www-form-urlencoded" },
         body: form.toString()
     });
     const body = await res.text();
     let parsed = null;
     try { parsed = JSON.parse(body); } catch { /* not json */ }
-    if (!res.ok || (parsed && parsed.return === false)) {
-        throw new Error(`Fast2SMS: ${parsed?.message?.[0] || body?.slice(0, 200) || `HTTP ${res.status}`}`);
+    if (!res.ok || parsed?.return !== true) {
+        throw new Error("Fast2SMS: SMS request was not accepted");
     }
     return "ok";
 };
