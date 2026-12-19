@@ -13,6 +13,7 @@ export default function PhoneSignIn({ onSuccess }) {
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  const smsLogin = useRef(false);
   const codeInput = useRef(null);
 
   useEffect(() => fbReset, []);
@@ -32,14 +33,33 @@ export default function PhoneSignIn({ onSuccess }) {
     setBusy(true);
     fbReset();
     try {
-      await fbSend(phone);
+      if (!smsLogin.current) {
+        try {
+          await fbSend(phone);
+        } catch (error) {
+          if (!["auth/operation-not-allowed", "auth/billing-not-enabled"].includes(error.code)) throw error;
+          fbReset();
+          smsLogin.current = true;
+        }
+      }
+      if (smsLogin.current) {
+        const { data } = await axios.post(`${url}/api/otp/start`, { phone }, { timeout: 30000 });
+        if (!data.success || data.devOtp) {
+          setCodeSent(false);
+          setCode("");
+          toast.error(/wait|too many/i.test(data.message)
+            ? "Please wait before requesting another OTP."
+            : "SMS unavailable. Please try again later.");
+          return;
+        }
+      }
       setCode("");
       setCodeSent(true);
       setResendIn(30);
       toast.success("OTP sent to your mobile");
     } catch (error) {
       fbReset();
-      toast.error(fbErrorText(error.code));
+      toast.error(smsLogin.current ? "SMS request failed. Please try again later." : fbErrorText(error.code));
     } finally {
       setBusy(false);
     }
@@ -55,9 +75,10 @@ export default function PhoneSignIn({ onSuccess }) {
     }
     setBusy(true);
     try {
-      const idToken = await fbVerify(code);
-      const { data } = await axios.post(`${url}/api/otp/firelogin`, { idToken }, { timeout: 8000 });
-      if (!data.success) {
+      const { data } = smsLogin.current
+        ? await axios.post(`${url}/api/otp/login`, { phone, otp: code }, { timeout: 15000 })
+        : await axios.post(`${url}/api/otp/firelogin`, { idToken: await fbVerify(code) }, { timeout: 8000 });
+      if (!data.success || !data.token) {
         toast.error(data.message || "Could not sign in");
         return;
       }
