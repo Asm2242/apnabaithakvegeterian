@@ -1,6 +1,6 @@
 // SMS provider for OTP. Switch with OTP_PROVIDER env var — no code change needed.
 //   msg91      -> MSG91_API_KEY, MSG91_SENDER, (MSG91_TEMPLATE_ID)
-//   twofactor  -> TWO_FACTOR_API_KEY            (free 1000 OTP/month, no DLT)
+//   twofactor  -> TWO_FACTOR_API_KEY (ApnaBaithakLogin)
 //   textlocal  -> TEXTLOCAL_USERNAME, TEXTLOCAL_PASSWORD, TEXTLOCAL_SENDER
 //   fast2sms   -> FAST2SMS_API_KEY, FAST2SMS_SENDER_ID
 //   console    -> dev only, prints the OTP in server logs
@@ -51,24 +51,13 @@ const viaMsg91 = async (phone, otp) => {
 const viaTwoFactor = async (phone, otp) => {
     const key = process.env.TWO_FACTOR_API_KEY;
     if (!key) throw new Error("2Factor: TWO_FACTOR_API_KEY missing");
-    const res = await fetch(`https://api.2factor.in/V2/${key}/SMS/91${phone}/${otp}`, {
-        headers: { Authorization: key }
-    });
-    const body = await res.text();
-    let parsed = null;
-    try { parsed = JSON.parse(body); } catch { /* not json */ }
-    console.log(`[sms:2factor] ${phone} -> ${body.slice(0, 300)}`);
-    lastRaw = body;
-    const status = parsed?.Status || parsed?.status;
-    const details = parsed?.Details || "";
-    if (!res.ok || (status && /error|fail/i.test(String(status)))) {
-        throw new Error(`2Factor: ${details || body?.slice(0, 200) || `HTTP ${res.status}`}`);
+    const endpoint = `https://2factor.in/API/V1/${encodeURIComponent(key)}/SMS/91${phone}/${otp}/ApnaBaithakLogin`;
+    const res = await fetch(endpoint, { signal: AbortSignal.timeout(12000), redirect: "error" });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || data?.Status !== "Success" || !data.Details || /fail/i.test(data.Details)) {
+        throw new Error("2Factor: SMS request was not accepted");
     }
-    if (/fail/i.test(String(details))) {
-        // gateway accepted the call but did not dispatch — surface the raw body
-        throw new Error(`2Factor: ${body.slice(0, 300)}`);
-    }
-    return details || status || "ok";
+    return "ok";
 };
 
 const viaTextlocal = async (phone, otp) => {
