@@ -90,7 +90,7 @@ const TUTORIALS = {
     photo: `📸 Bulk photos (zip) upload:\n1. Saari dish photos ek folder me rakho. Naam dish jaisa rakho — jaise "Chai.jpg", "Paneer-Pizza.jpg".\n2. Folder ko right-click → Send to → Compressed (zipped) folder. Max 50MB.\n3. Admin → AI Chat → neeche 📦 button se zip upload karo.\n4. Bot khud match karke Cloudinary me daal dega + report dega: kaunsi lagi, kaunsi nahi.`,
     dish: `🍲 Dish add/edit:\nAdmin → Foods → Add dish: naam, category, price, Half/Full (pizza me Small/Regular), photo → Save. Edit ke liye dish par Edit dabao. Bechna band ho to Hide dabao.`,
     rider: `🛵 Rider:\nAdmin → Riders → naam/email/password/phone → Create. Rider apne phone par rider wale URL se login karega, duty ON karega. Order assign: Orders tab me order ke saamne rider chuno.`,
-    coupon: `🎟️ Coupon:\nAdmin → Coupons → CODE + value + min order → Save. Customer cart me code dalega. WELCOME50 first-order auto offer hai.`,
+    coupon: `🎟️ Coupon:\nAdmin → Coupons → CODE + value + min order → Save. Delivery aur free gifts ke liye Coupons → Set up map me main gate aur Eldeco boundary mark karke Save & activate dabayein.`,
     order: `📦 Orders:\nAdmin → Orders → status filter, payment filter (COD / Online-paid). Status dropdown se aage badhao. "advance all" likho to main paid aur COD kitchen orders ek step aage badha dunga. "assign riders" likho to free riders ko baant dunga.`,
     otp: `📱 OTP:\nCustomer +91 number → OTP → login. OTP abhi Render Logs me dikhta hai ([OTP dev]). Asli SMS ke liye MSG91 key backend env me daalo.`,
 };

@@ -7,7 +7,6 @@ import FoodItem from "../../components/FoodItem/FoodItem";
 import { StoreContext } from "../../Context/StoreContext";
 import { isActiveOrder, useCustomerOrders } from "../../lib/useCustomerOrders";
 import { useCoupons } from "../../lib/useCoupons";
-import { FREE_DELIVERY_AT } from "../../lib/deliveryPricing";
 import ReviewCards from "../Reviews/ReviewCards";
 import { RESTAURANT_DIRECTIONS_URL, RESTAURANT_MAP_URL } from "../../lib/restaurantLocation";
 import "./Home.css";
@@ -73,7 +72,7 @@ function Offers() {
         {offer.firstOrderOnly && " · First order only"}</span>
       <button type="button" onClick={copy} aria-live="polite">{offer.code} {copied || <Icon name="copy" size={15}/>}</button>
     </>}
-    <span>Free delivery on <strong>₹{FREE_DELIVERY_AT}+</strong></span>
+    <span><Link to="/cart">Check delivery offers in your cart →</Link></span>
   </div>;
 }
 

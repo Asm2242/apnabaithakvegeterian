@@ -1,6 +1,8 @@
-import { FREE_DELIVERY_AT, deliveryFee } from "../../lib/deliveryPricing";
+import { useDelivery, savedDeliveryPin } from "../../lib/deliveryPricing";
+import DeliveryRewards from "../../components/DeliveryRewards";
+import LocationPicker from "../../components/LocationPicker/LocationPicker";
 import { useCoupons } from "../../lib/useCoupons";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import "./Cart.css";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -9,7 +11,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 const Cart = () => {
   const { cartItems, food_list, addToCart, removeFromCart, getTotalCartAmount, url, imgUrl,
-    parseKey, priceFor, token, coupon, applyCoupon, cartReady, menuState, refreshMenu, setShowLogin } =
+    parseKey, priceFor, token, coupon, applyCoupon, cartPin, setCartPin, cartReady, menuState, refreshMenu, setShowLogin } =
     useContext(StoreContext);
   const navigate = useNavigate();
   const [code, setCode] = useState(coupon?.code || "");
@@ -20,8 +22,22 @@ const Cart = () => {
   const lines = Object.entries(cartItems || {}).filter(([, qty]) => qty > 0);
   const subtotal = getTotalCartAmount();
   const discount = coupon?.discount || 0;
-  const delivery = deliveryFee(subtotal);
-  const remaining = Math.max(0, FREE_DELIVERY_AT - subtotal);
+  const [addressPin, setAddressPin] = useState(null);
+  const [editingPin, setEditingPin] = useState(false);
+  useEffect(() => {
+    setAddressPin(null);
+    if (!token || cartPin) return;
+    const controller = new AbortController();
+    axios.get(url + "/api/user/address", { headers: { token }, signal: controller.signal, timeout: 8000 })
+      .then(({data}) => {
+        const address = data.address?.street ? data.address : data.addresses?.[0];
+        if (!controller.signal.aborted) setAddressPin(savedDeliveryPin(address, data.addresses));
+      }).catch(() => {});
+    return () => controller.abort();
+  }, [token, url, cartPin]);
+  const pin = cartPin || addressPin;
+  const quote = useDelivery(pin, subtotal);
+  const { delivery, ready, area } = quote;
   const missing = lines.some(([key]) => !food_list.some(item => item.available !== false && String(item._id) === parseKey(key).id));
 
   const apply = async (value) => {
@@ -118,10 +134,6 @@ const Cart = () => {
         </section>
         <aside className="cart-total">
           <h2>Order summary</h2>
-          <div className="cart-delivery-progress">
-            <p>{remaining > 0 ? `Add ₹${remaining} more for free delivery` : "Free delivery unlocked"}</p>
-            <progress value={Math.min(subtotal, FREE_DELIVERY_AT)} max={FREE_DELIVERY_AT} aria-label="Progress toward free delivery" />
-          </div>
           {!coupon && <>
             <form className="cart-coupon" onSubmit={(e) => { e.preventDefault(); apply(code); }}>
               <input aria-label="Coupon code" placeholder="Coupon code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
@@ -140,17 +152,24 @@ const Cart = () => {
               ))}
             </details>}
           </>}
+          <DeliveryRewards quote={quote} disabled={busy || missing} />
+          {area !== "legacy" && <>
+            <button type="button" aria-expanded={editingPin} onClick={() => setEditingPin(!editingPin)}>
+              {editingPin ? "Close map" : pin ? "Change delivery pin" : "Check my delivery location"}
+            </button>
+            {editingPin && <LocationPicker value={pin ? [pin.lat, pin.lng] : null} onChange={setCartPin} />}
+          </>}
           <div aria-live="polite">
             <div className="cart-total-details"><p>Subtotal</p><p>₹{subtotal}</p></div>
             {coupon && <div className="cart-total-details">
               <button aria-label="Remove coupon" onClick={() => { applyCoupon(null); setCode(""); }}>{coupon.code} ×</button>
               <p>− ₹{discount}</p>
             </div>}
-            <div className="cart-total-details"><p>Delivery fee</p><p>{delivery ? `₹${delivery}` : "Free"}</p></div>
-            <div className="cart-total-details"><b>To pay</b><b>₹{Math.max(0, subtotal - discount) + delivery}</b></div>
+            <div className="cart-total-details"><p>Delivery fee</p><p>{!ready ? (area === "outside" ? "Unavailable" : "Check pin") : delivery ? `₹${delivery}` : "Free"}</p></div>
+            <div className="cart-total-details"><b>{ready ? "To pay" : "Food total"}</b><b>₹{Math.max(0, subtotal - discount) + (delivery ?? 0)}</b></div>
           </div>
           <button className="cart-continue" onClick={() => navigate("/order")} disabled={busy || missing || subtotal === 0}>
-            Continue to checkout →
+            {area === "outside" ? "Change pin or pick up →" : "Continue to checkout →"}
           </button>
           <small>Confirm delivery or choose takeaway at checkout.</small>
         </aside>

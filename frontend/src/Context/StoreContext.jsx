@@ -38,10 +38,20 @@ const StoreContextProvider = (props) => {
       return [];
     }
   });
+  const [giftChoice, setGiftChoice] = useState(null);
+  const [cartPin, setCartPin] = useState(null);
+  useEffect(() => {
+    if (cartReady && !Object.values(cartItems).some(qty => qty > 0)) {
+      setGiftChoice(null);
+      setCartPin(null);
+    }
+  }, [cartReady, cartItems]);
+
   // applied coupon { code, discount }
   const [coupon, setCoupon] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem("ab_coupon") || "null");
+      localStorage.removeItem("ab_coupon");
+      return JSON.parse(localStorage.getItem("ab_coupon_v2") || "null");
     } catch {
       return null;
     }
@@ -324,8 +334,8 @@ const StoreContextProvider = (props) => {
 
   const applyCoupon = (c) => {
     setCoupon(c);
-    if (c) localStorage.setItem("ab_coupon", JSON.stringify(c));
-    else localStorage.removeItem("ab_coupon");
+    if (c) localStorage.setItem("ab_coupon_v2", JSON.stringify(c));
+    else localStorage.removeItem("ab_coupon_v2");
   };
 
   useEffect(() => {
@@ -373,6 +383,7 @@ const StoreContextProvider = (props) => {
     wishlist,
     toggleWish,
     coupon,
+    giftChoice, setGiftChoice, cartPin, setCartPin,
     applyCoupon,
     loadCartData,
     setCartItems,

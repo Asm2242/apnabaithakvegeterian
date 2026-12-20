@@ -353,7 +353,7 @@ function Coupons({ token }) {
         <form ref={editor} onSubmit={save} className="card coupon-editor">
           <h3>{editing ? "Edit coupon" : "Create coupon"}</h3>
           <fieldset disabled={saving}>
-            <label>Coupon code<input value={form.code} onChange={set("code")} placeholder="WELCOME50" required /></label>
+            <label>Coupon code<input value={form.code} onChange={set("code")} placeholder="Enter a new code" required /></label>
             <label>Description<input value={form.description} onChange={set("description")} placeholder="First order offer" /></label>
             <div className="coupon-fields">
               <label>Discount type<select value={form.type} onChange={set("type")}><option value="flat">Flat amount</option><option value="percent">Percentage</option></select></label>

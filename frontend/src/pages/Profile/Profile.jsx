@@ -137,7 +137,7 @@ export default function Profile() {
         )}
         <section className="profile-panel">
           <h2>Offers</h2>
-          {!coupons.length && <p>No offers to show right now.</p>}
+          {!coupons.length && <p>Check delivery offers in your cart.</p>}
           {coupons.map((c) => (
             <div key={c._id} className="profile-offer">
               <b>{c.code}</b>

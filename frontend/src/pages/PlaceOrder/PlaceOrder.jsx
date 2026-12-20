@@ -1,4 +1,5 @@
-import { deliveryFee } from "../../lib/deliveryPricing";
+import { useDelivery, savedDeliveryPin } from "../../lib/deliveryPricing";
+import DeliveryRewards from "../../components/DeliveryRewards";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -51,7 +52,7 @@ const PlaceOrder = () => {
   const {
     getTotalCartAmount, token, cartLines, url, setCartItems, food_list, priceFor,
     phone, setShowLogin, orderingOffline, cartReady, menuState,
-    coupon, applyCoupon,
+    coupon, applyCoupon, cartPin, setCartPin, setGiftChoice, refreshMenu,
   } = useContext(StoreContext);
 
   const navigate = useNavigate();
@@ -89,8 +90,8 @@ const PlaceOrder = () => {
       const addresses = addressBook.status === "fulfilled" ? addressBook.value.data.data || [] : [];
       const contact = result.contact || {};
       const address = result.address?.street ? result.address : addresses[0];
-      const savedPin = [address, ...addresses.filter((entry) => entry.street === address?.street && entry.zipcode === address?.zipcode)]
-        .find((entry) => Number.isFinite(entry?.lat) && Number.isFinite(entry?.lng));
+      const savedPin = savedDeliveryPin(address, addresses);
+      const customPin = cartPin && (cartPin.lat !== savedPin?.lat || cartPin.lng !== savedPin?.lng);
       setSaved(addresses);
       setData((previous) => ({
         ...previous,
@@ -101,9 +102,9 @@ const PlaceOrder = () => {
         notes: "",
         ...addressFields(address),
       }));
-      setPin(savedPin ? { lat: savedPin.lat, lng: savedPin.lng } : null);
-      setConfirmedAddress(address?.street && savedPin && contact.fullName && (contact.phone || phone) ? address : null);
-      setEditingPin(!savedPin);
+      setPin(cartPin || savedPin);
+      setConfirmedAddress(!customPin && address?.street && savedPin && contact.fullName && (contact.phone || phone) ? address : null);
+      setEditingPin(!savedPin || !!customPin);
       setStep("pin");
       setLoadingDetails(false);
     });
@@ -132,6 +133,7 @@ const PlaceOrder = () => {
 
   // ---- step 1: pin ----
   const savePin = () => {
+    if (!quote.ready) return;
     if (mode === "delivery" && !pin) {
       toast.error("Drop a pin on the map or use your current location");
       return;
@@ -145,7 +147,9 @@ const PlaceOrder = () => {
     const hasPin = Number.isFinite(address.lat) && Number.isFinite(address.lng);
     setData((previous) => ({ ...previous, ...addressFields(address) }));
     setConfirmedAddress(null);
-    setPin(hasPin ? { lat: address.lat, lng: address.lng } : null);
+    const next = hasPin ? { lat: address.lat, lng: address.lng } : null;
+    setPin(next);
+    setCartPin(next);
     setEditingPin(!hasPin);
     if (!hasPin) setStep("pin");
   };
@@ -165,6 +169,7 @@ const PlaceOrder = () => {
   const saveDetails = async (e) => {
     e?.preventDefault();
     if (savingDetails) return;
+    if (!quote.ready) { setStep("pin"); setEditingPin(true); return; }
     const mobile = cleanMobile(data.phone || phone);
     if (!data.fullName.trim() || !/^[6-9]\d{9}$/.test(mobile)) {
       toast.error("Enter your name and a valid 10-digit mobile number");
@@ -208,7 +213,7 @@ const PlaceOrder = () => {
 
   const placeOrder = async (e) => {
     e.preventDefault();
-    if (!token || placing || !acceptingOrders || orderingOffline || getTotalCartAmount() <= 0) return;
+    if (!quote.ready || !token || placing || !acceptingOrders || orderingOffline || getTotalCartAmount() <= 0) return;
     setPlacing(true);
     try {
       if (payment === "online" && (!rzpKey || !await loadRazorpayScript())) {
@@ -230,7 +235,8 @@ const PlaceOrder = () => {
           altPhone: cleanMobile(data.altPhone),
         },
         items: cartLines(),
-        amount: getTotalCartAmount(),
+        expectedTotal: grand,
+        ...(quote.gift ? { gift: { foodId: quote.gift.foodId, size: quote.gift.size } } : {}),
         landmark: data.landmark,
         notes: data.notes,
         mode,
@@ -245,6 +251,11 @@ const PlaceOrder = () => {
       });
 
       if (!response.data.success) {
+        if (["GIFT_CHANGED", "ZONE_CHANGED"].includes(response.data.code)) {
+          setGiftChoice(null);
+          quote.retry();
+          refreshMenu();
+        }
         toast.error(response.data.message || "Something went wrong");
         setPlacing(false);
         return;
@@ -318,13 +329,15 @@ const PlaceOrder = () => {
 
   const subtotal = getTotalCartAmount();
   const discount = coupon?.discount || 0;
-  const delivery = deliveryFee(subtotal, mode);
-  const grand = Math.max(0, subtotal - discount) + delivery;
+  const quote = useDelivery(pin, subtotal, mode);
+  const { delivery, ready, area } = quote;
+  const grand = Math.max(0, subtotal - discount) + (delivery ?? 0);
   const contents = cartLines().flatMap((line) => {
     const dish = food_list.find((item) => String(item._id) === line.foodId);
     return dish ? [{ ...line, name: dish.name, amount: priceFor(dish, line.size) * line.qty }] : [];
   });
 
+  if (quote.gift) contents.push({ ...quote.gift, name: quote.gift.name + " (Free gift)", qty: 1, amount: 0, isGift: true });
   const servings = contents.reduce((count, item) => count + item.qty, 0);
   if (!cartReady || menuState === "loading") return <p className="cart-empty" role="status">Preparing checkout…</p>;
   if (!token) return (
@@ -375,6 +388,11 @@ const PlaceOrder = () => {
             })}
           </ol>
 
+          {mode === "delivery" && (area === "outside" || area === "error") && <div className="pay-off-note" role="alert">
+            {area === "outside" ? "Delivery stops 5 km from Eldeco City main gate. Move the pin or choose takeaway." : "Unable to check your pin."}
+            {area === "error" && <button className="back-btn" onClick={quote.retry}>Try again</button>}
+            {(step !== "pin" || !editingPin) && <button className="back-btn" onClick={() => { setStep("pin"); setEditingPin(true); }}>Change pin</button>}
+          </div>}
           {step === "pin" && mode === "delivery" && (
             confirmedAddress && pin && !editingPin ? (
               <div className="step-card loc-confirm-card">
@@ -386,7 +404,7 @@ const PlaceOrder = () => {
                   <button type="button" className="back-btn" disabled={savingDetails} onClick={() => { setConfirmedAddress(null); setStep("details"); }}>Edit details or add notes</button>
                   <button type="button" className="back-btn" disabled={savingDetails} onClick={() => setEditingPin(true)}>Edit pin</button>
                 </div>
-                <button type="button" className="place-order-submit" onClick={() => saveDetails()} disabled={savingDetails}>{savingDetails ? "Saving…" : "Confirm and continue"}</button>
+                <button type="button" className="place-order-submit" onClick={() => saveDetails()} disabled={savingDetails || !ready}>{savingDetails ? "Saving…" : "Confirm and continue"}</button>
               </div>
             ) : pin && !editingPin ? (
               <div className="step-card loc-confirm-card">
@@ -399,7 +417,7 @@ const PlaceOrder = () => {
                     <small>Exact GPS pin — rider will navigate here</small>
                   </div>
                 </div>
-                <button className="place-order-submit" onClick={savePin}>
+                <button className="place-order-submit" disabled={!ready} onClick={savePin}>
                   Confirm & continue →
                 </button>
                 <button className="back-btn" onClick={() => setEditingPin(true)}>
@@ -412,9 +430,9 @@ const PlaceOrder = () => {
                 <p className="muted">The rider will come straight to this pin. Tap the map or use GPS.</p>
                 <LocationPicker
                   value={pin ? [pin.lat, pin.lng] : null}
-                  onChange={(next) => { setPin(next); setConfirmedAddress(null); }}
+                  onChange={(next) => { setPin(next); setCartPin(next); setConfirmedAddress(null); }}
                 />
-                <button className="place-order-submit" disabled={!pin} onClick={savePin}>
+                <button className="place-order-submit" disabled={!pin || !ready} onClick={savePin}>
                   Save pin & continue →
                 </button>
               </div>
@@ -455,7 +473,7 @@ const PlaceOrder = () => {
                   {mode === "delivery" && (
                     <button type="button" className="back-btn" onClick={() => setStep("pin")}>← Pin</button>
                   )}
-                  <button type="submit" className="place-order-submit" disabled={savingDetails}>{savingDetails ? "Saving…" : "Save & confirm details"}</button>
+                  <button type="submit" className="place-order-submit" disabled={savingDetails || !ready}>{savingDetails ? "Saving…" : "Save & confirm details"}</button>
                 </div>
               </form>
             </div>
@@ -502,10 +520,11 @@ const PlaceOrder = () => {
           <aside className="place-order-right" aria-label="Order bill">
             <div className="cart-total">
               <h2>Order summary</h2>
+              <DeliveryRewards quote={quote} disabled={placing} />
               {contents.length > 0 && <details className="checkout-items" open={step === "payment" ? true : undefined}>
                 <summary>{servings} {servings === 1 ? "item" : "items"} in this order</summary>
                 <ul>{contents.map((item) => (
-                  <li key={`${item.foodId}__${item.size}`}>
+                  <li key={`${item.foodId}__${item.size}__${!!item.isGift}`}>
                     <span>{item.qty} × {item.name}{item.size === "Regular" ? "" : ` (${item.size})`}</span>
                     <b>₹{item.amount}</b>
                   </li>
@@ -528,19 +547,19 @@ const PlaceOrder = () => {
                 )}
                 <div className="cart-total-details">
                   <p>{mode === "takeaway" ? "Pickup" : "Delivery fee"}</p>
-                  <p>{delivery === 0 ? "Free" : `₹${delivery}`}</p>
+                  <p>{!ready ? (area === "outside" ? "Unavailable" : "Check pin") : delivery === 0 ? "Free" : `₹${delivery}`}</p>
                 </div>
                 <hr />
                 <div className="cart-total-details">
-                  <b>To pay</b>
+                  <b>{ready ? "To pay" : "Food total"}</b>
                   <b>₹{grand}</b>
                 </div>
               </div>
             </div>
             {step === "payment" && (
               <div className="checkout-pay-actions">
-                <button className="place-order-submit" type="submit" form="checkout-order-form" disabled={placing || orderingOffline || !acceptingOrders || subtotal <= 0}>
-                  {orderingOffline ? "Reconnect to order" : !acceptingOrders ? "Orders paused" : placing ? "Processing…" : payment === "online" ? `Pay ₹${grand}` : `Place order · ₹${grand}`}
+                <button className="place-order-submit" type="submit" form="checkout-order-form" disabled={!ready || placing || orderingOffline || !acceptingOrders || subtotal <= 0}>
+                  {!ready ? "Check delivery location" : orderingOffline ? "Reconnect to order" : !acceptingOrders ? "Orders paused" : placing ? "Processing…" : payment === "online" ? `Pay ₹${grand}` : `Place order · ₹${grand}`}
                 </button>
                 {payment === "online" && <p className="secure-note">Secure online payment by Razorpay</p>}
               </div>

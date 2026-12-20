@@ -68,8 +68,6 @@ html[data-theme="dark"] :is(.cart,.checkout-steps,.cart-empty) {
 .cart-total { display: grid; min-width: 0; gap: 16px; }
 .cart .cart-total,.checkout-steps .place-order-right { position: sticky; top: 100px; }
 .cart-total h2 { font-size: 1.35rem; letter-spacing: -.025em; }
-.cart-delivery-progress { display: grid; gap: 9px; min-width: 0; padding: 14px; border-radius: 14px; background: var(--pale); color: var(--spice); font-weight: 600; font-size: .93rem; }
-.cart-delivery-progress progress { width: 100%; height: 9px; accent-color: #d74e17; }
 .cart-coupon { display: flex; align-items: center; padding-inline: 12px; border: 1px solid var(--edge); border-radius: 12px; }
 .cart-coupon input { min-width: 0; flex: 1; background: transparent; color: inherit; border: none; font-size: 1rem; padding-block: 12px; }
 .cart-coupon button { padding: 12px; }

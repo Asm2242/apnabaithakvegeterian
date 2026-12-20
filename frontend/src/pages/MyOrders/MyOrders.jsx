@@ -85,7 +85,7 @@ function MyOrders() {
       return;
     }
     if (menuState !== "ready") return;
-    const lines = (order.items || []).map((item, index) => {
+    const lines = (order.items || []).filter(item => !item.isGift).map((item, index) => {
       const foodId = String(item.foodId || item._id || "");
       const dish = menu.get(foodId);
       const size = item.size || "Regular";
