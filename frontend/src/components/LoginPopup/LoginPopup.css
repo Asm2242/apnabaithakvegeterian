@@ -48,3 +48,7 @@
     font-size: 1.4rem;
 }
 html[data-theme="dark"] .login-popup-container { background: #291c14; }
+
+.customer-name-dialog { border: 0; margin: auto; max-height: calc(100% - 32px); }
+.customer-name-dialog:not([open]) { display: none; }
+.customer-name-dialog::backdrop { background: #24150ec7; backdrop-filter: blur(6px); }
