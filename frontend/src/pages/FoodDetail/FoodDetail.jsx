@@ -1,3 +1,4 @@
+import { FRIDGE } from "../../lib/fridge";
 import { useContext, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import axios from "axios";
@@ -104,7 +105,7 @@ const FoodDetail = () => {
       </div>
 
       <div className="fd-hero">
-        <div className="fd-image-wrap">
+        <div className="fd-image-wrap" data-pack={food.category === FRIDGE}>
           <img src={imgUrl(food.image)} alt={food.name} />
           {soldOut && <div className="fd-soldout">SOLD OUT</div>}
           <button className={`fd-wish ${wished ? "active" : ""}`} onClick={() => toggleWish(String(food._id))} aria-pressed={wished} aria-label={wished ? "Remove from favourites" : "Save to favourites"}>
@@ -124,7 +125,7 @@ const FoodDetail = () => {
 
           <div className="fd-price-row">
             <div>
-              <small>{dual ? `Price (${size})` : "Price"}</small>
+              <small>{dual ? `Price (${size})` : food.category === FRIDGE ? "MRP" : "Price"}</small>
               <b>₹{priceFor(food, size)}</b>
             </div>
             <span className="fd-tax">inclusive of all taxes</span>

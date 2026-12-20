@@ -1,3 +1,4 @@
+import { installChilledMenu } from "./seed/chilledMenu.js";
 import customerMessageRouter from "./routes/customerMessageRoute.js";
 import express from "express";
 import cors from "cors";
@@ -59,7 +60,8 @@ app.use(
 );
 
 // db connection
-connectDB();
+await connectDB();
+await installChilledMenu().catch(error => console.error("Chilled menu install failed", error.message));
 
 // api endpoints
 app.use("/api/user", userRouter);

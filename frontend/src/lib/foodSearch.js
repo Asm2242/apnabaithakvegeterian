@@ -10,7 +10,7 @@ const FOOD_TERMS = [
   "chai चाय chaay tea टी",
   "khullad कुल्हड़ कुल्हड kulhad kullad kulhar",
   "coffee कॉफी कॉफ़ी काफी koffee",
-  "cold कोल्ड ठंडी thandi",
+  "cold कोल्ड ठंडी thandi colddrink colddrinks",
   "samosa समोसा समोसे samose",
   "pakora पकौड़ा पकोड़ा पकौड़े पकोड़े pakoda pakode pakoras",
   "bread ब्रेड",
@@ -71,7 +71,22 @@ const FOOD_TERMS = [
   "snacks स्नैक्स नाश्ता nashta",
   "breakfast ब्रेकफास्ट सुबह",
   "dessert मिठाई डेजर्ट mithai sweets",
-  "drink ड्रिंक",
+  "drink ड्रिंक drinks ड्रिंक्स",
+  "milk दूध दुध doodh dudh",
+  "amul अमूल अमुल",
+  "taaza ताजा ताज़ा taza tazza",
+  "gold गोल्ड",
+  "blue नीला नीली nila neela neeli",
+  "red लाल laal lal",
+  "water पानी pani paani",
+  "kinley किनले किनली kinle",
+  "rabdi रबड़ी रबडी रबड़ी rabri rabdee",
+  "sprite स्प्राइट sprait",
+  "coca coke कोक कोका",
+  "cola कोला",
+  "thums thumbs थम्स",
+  "litre l ltr liter लीटर",
+  "ml एमएल",
   "double डबल",
 ];
 
@@ -106,14 +121,14 @@ function matchScore(query, word) {
 export function indexFoodSearch(foodList) {
   return foodList.map((food) => ({
     food,
-    name: tokens(food.name),
+    name: tokens(food.name?.replace(/(\d)(ml|[lg])\b/gi, "$1 $2")),
     category: tokens(food.category),
     description: tokens(food.description),
   }));
 }
 
 export function scoreFoodSearch(index, query) {
-  const terms = [...new Set(tokens(query.slice(0, 120)))];
+  const terms = [...new Set(tokens(query.slice(0, 120).replace(/(\d)(ml|[lg])\b/gi, "$1 $2")))];
   if (!terms.length) return new Map();
   const phrase = terms.join(" ");
   const scores = new Map();

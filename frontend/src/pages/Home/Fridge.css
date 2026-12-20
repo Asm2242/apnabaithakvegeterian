@@ -1,0 +1,52 @@
+.home-section.fridge {
+  --ink:#0b454b; --teal:#076365;
+  padding:clamp(14px,2.1vw,30px); border-radius:26px; color:var(--ink);
+  background:radial-gradient(ellipse at 88% -55%,#fff9 0 46%,transparent 46.3%),
+             linear-gradient(122deg,#cff3ec,#e2f5fe 62%,#cfeef7);
+  position:relative; isolation:isolate; overflow:hidden;
+}
+html[data-theme="dark"] .home-section.fridge {
+  --ink:#e3fafa; --teal:#89ebdd;
+  background:radial-gradient(ellipse at 88% -55%,#6fa4b01a 0 46%,transparent 46.3%),
+             linear-gradient(120deg,#0e393b,#102932);
+}
+.fridge::before,.fridge::after {
+  content:""; position:absolute; pointer-events:none; z-index:-1; right:25%; top:10%;
+  width:40px; height:40px; border:2px solid #ffffff90; border-radius:50%;
+  background:radial-gradient(circle at 26% 25%,#fffc 0 6%,transparent 10%); box-shadow:inset 0 -6px 8px #1d839311;
+}
+.fridge::after { top:17%; right:21%; width:16px; height:16px; }
+.fridge .home-section-head { margin-bottom:14px; }
+.fridge .home-section-head a { flex-shrink:0; color:var(--teal); }
+.fridge-kicker { display:flex; align-items:center; gap:7px; margin-bottom:7px; font-size:11px; font-weight:750; letter-spacing:.15em; text-transform:uppercase; color:var(--teal); }
+.fridge-tools { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; }
+.fridge-tools .fridge-tabs { margin:0; }
+.fridge-rail { display:grid; grid-auto-flow:column; grid-auto-columns:clamp(180px,18.2%,242px); gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:1px; scrollbar-width:thin; scrollbar-color:#358e955e transparent; padding:1px 1px 12px; }
+.fridge-rail .food-card { scroll-snap-align:start; color:var(--text); border-color:transparent; box-shadow:0 4px 10px #1648500c; }
+.fridge-rail .food-card-body { padding:12px; gap:7px; }
+.fridge-rail .food-card-name { font-size:16px; }
+.fridge-rail .food-card-desc,.fridge-rail .food-card-details { display:none; }
+.fridge-rail .food-card-bottom { gap:4px; }
+.fridge-rail .food-card-price { font-size:18px; }
+.fridge-rail .food-card-stepper,.fridge-rail .food-card-add { min-width:76px; }
+.fridge-rail .food-card-stepper button { width:30px; }
+@media(max-width:700px) {
+  .fridge .category-controls { display:none; }
+  .fridge .home-section-head { align-items:end; gap:5px; }
+  .fridge .home-section-head a { font-size:13px; gap:3px; }
+  .fridge .home-section-head h2 { font-size:clamp(20px,5vw,26px); }
+  .fridge-rail { grid-auto-columns:clamp(128px,calc(50% - 5px),188px); gap:10px; }
+  .fridge-rail .food-card-body { padding:10px; }
+  .fridge-rail .food-card-name { font-size:15px; }
+  .fridge-rail .food-card-bottom { flex-direction:column; align-items:stretch; }
+  .fridge-rail .food-card-price { min-height:0; }
+  .fridge-rail .food-card-price small { font-size:11px; }
+  .fridge-tools .fridge-tabs { gap:4px; }
+  .fridge-tools button { white-space:nowrap; font-size:12px; padding-inline:8px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .fridge-rail { scroll-behavior:smooth; }
+  .fridge::before,.fridge::after { animation:fridge-bubble 5s ease-in-out infinite alternate; }
+  .fridge::after { animation-delay:-3s; }
+  @keyframes fridge-bubble { to { transform:translate(7px,-18px) scale(.9); } }
+}

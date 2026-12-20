@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import "./Foods.css";
 
 const CATEGORIES = [
-  "Chai & Coffee", "Breakfast", "Maggi", "Sandwich", "Burger", "Pizza",
+  "Chai & Coffee", "Drinks & Dairy", "Breakfast", "Maggi", "Sandwich", "Burger", "Pizza",
   "Chinese", "Snacks", "Paratha & Roti", "Dal & Sabzi", "Raita", "Dessert", "Thali", "Combo",
 ];
 const EMPTY_DISH = {
@@ -284,7 +284,7 @@ export default function Foods({ token, apiBase }) {
                 <option value="single">Single price</option><option value="portion">Half and Full</option><option value="pizza">Small and Regular</option>
               </select></label>
               {form.pricing === "single" ? (
-                <label>Price (₹)<input type="number" min="0" step="0.01" name="price" value={form.price} onChange={updateField} required /></label>
+                <label>{form.category === "Drinks & Dairy" ? "Pack MRP (₹)" : "Price (₹)"}<input type="number" min="0" step="0.01" name="price" value={form.price} onChange={updateField} required /></label>
               ) : (
                 <>
                   <label>{labels[0]} price (₹)<input type="number" min="0" step="0.01" name="halfPrice" value={form.halfPrice} onChange={updateField} required /></label>
