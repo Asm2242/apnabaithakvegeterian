@@ -9,6 +9,7 @@ export default function PhoneSignIn({ onSuccess }) {
   const { url, setToken, loadCartData, cartItems } = useContext(StoreContext);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
+  const [name, setName] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
@@ -59,7 +60,9 @@ export default function PhoneSignIn({ onSuccess }) {
     }
     setBusy(true);
     try {
-      const { data } = await axios.post(`${url}/api/otp/login`, { phone, otp: code }, { timeout: 15000 });
+      const profileName = name.trim();
+      const { data } = await axios.post(`${url}/api/otp/login`,
+        { phone, otp: code, ...(profileName ? { name: profileName } : {}) }, { timeout: 15000 });
       if (!data.success || !data.token) {
         toast.error(data.message || "Could not sign in");
         return;
@@ -97,6 +100,13 @@ export default function PhoneSignIn({ onSuccess }) {
             onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").replace(/^91(?=\d{10}$)|^0(?=\d{10}$)/, ""))} />
         </label>
       )}
+      {codeSent && (
+        <label>
+          Name (optional)
+          <input type="text" autoComplete="name" maxLength={80} value={name} disabled={busy}
+            placeholder="Your name" onChange={(event) => setName(event.target.value)} />
+        </label>
+      )}
       <button className="otp-gate-btn" type="submit" disabled={busy || (!codeSent && resendIn > 0)}>
         {busy ? (codeSent ? "Verifying…" : "Sending…") : codeSent ? "Verify & sign in" : "Send OTP"}
       </button>
@@ -107,6 +117,7 @@ export default function PhoneSignIn({ onSuccess }) {
           </button>
           <button className="otp-gate-link" type="button" disabled={busy} onClick={() => {
             setCode("");
+            setName("");
             setCodeSent(false);
             setResendIn(0);
           }}>Change number</button>

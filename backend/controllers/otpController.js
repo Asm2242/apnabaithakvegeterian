@@ -9,7 +9,8 @@ const MAX_ATTEMPTS = 5;
 const MAX_REQUESTS_PER_10MIN = 5;
 
 const isIndianMobile = (phone) => /^[6-9]\d{9}$/.test(phone);
-const DEFAULT_PROFILE_NAME = "Abhigyan singh";
+const DEFAULT_PROFILE_NAME = "Guest (name not provided)";
+const normalizeProfileName = (value) => typeof value === "string" ? value.trim().slice(0, 80) : "";
 const pepper = () => process.env.OTP_PEPPER || "apna-baithak-dev-pepper-change-me";
 const hashOtp = (otp) => crypto.createHash("sha256").update(`${otp}:${pepper()}`).digest("hex");
 const newOtp = () => String(crypto.randomInt(100000, 1000000));
@@ -168,7 +169,7 @@ const loginWithOtp = async (req, res) => {
         let user = await userModel.findOne({ phone });
         if (!user) {
             user = await new userModel({
-                name: (name || "").trim() || DEFAULT_PROFILE_NAME,
+                name: normalizeProfileName(name) || DEFAULT_PROFILE_NAME,
                 email: "91" + phone + "@otp.apnabaithak.com",
                 password: crypto.randomBytes(24).toString("hex"),
                 role: "customer",
@@ -180,7 +181,8 @@ const loginWithOtp = async (req, res) => {
                 return res.status(403).json({ success: false, message: "Use the staff sign-in page for this account." });
             }
             user.phoneVerified = true;
-            if (name && user.name.startsWith("Guest")) user.name = name.trim();
+            const profileName = normalizeProfileName(name);
+            if (profileName && user.name.startsWith("Guest")) user.name = profileName;
             if (!user.active) {
                 return res.json({ success: false, message: "Account disabled" });
             }
@@ -238,7 +240,7 @@ const fireLogin = async (req, res) => {
         let user = await userModel.findOne({ phone: m });
         if (!user) {
             user = await new userModel({
-                name: (name || "").trim() || DEFAULT_PROFILE_NAME,
+                name: normalizeProfileName(name) || DEFAULT_PROFILE_NAME,
                 email: `91${m}@otp.apnabaithak.com`,
                 password: crypto.randomBytes(24).toString("hex"),
                 role: "customer",
@@ -250,7 +252,8 @@ const fireLogin = async (req, res) => {
                 return res.status(403).json({ success: false, message: "Use the staff sign-in page for this account." });
             }
             user.phoneVerified = true;
-            if (name && user.name.startsWith("Guest")) user.name = name.trim();
+            const profileName = normalizeProfileName(name);
+            if (profileName && user.name.startsWith("Guest")) user.name = profileName;
             if (!user.active) {
                 return res.json({ success: false, message: "Account disabled" });
             }
