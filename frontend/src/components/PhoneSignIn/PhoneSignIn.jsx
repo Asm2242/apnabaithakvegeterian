@@ -12,7 +12,10 @@ export default function PhoneSignIn({ onSuccess }) {
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  const [profileToken, setProfileToken] = useState("");
+  const [name, setName] = useState("");
   const codeInput = useRef(null);
+  const nameInput = useRef(null);
 
   useEffect(() => {
     if (resendIn < 1) return;
@@ -20,6 +23,40 @@ export default function PhoneSignIn({ onSuccess }) {
     return () => clearTimeout(timer);
   }, [resendIn]);
   useEffect(() => { if (codeSent) codeInput.current?.focus(); }, [codeSent]);
+
+  useEffect(() => { if (profileToken) nameInput.current?.focus(); }, [profileToken]);
+
+  const finishSignIn = async (token, greeting) => {
+    localStorage.setItem("token", token);
+    setToken(token);
+    await loadCartData(token, cartItems);
+    toast.success(greeting);
+    onSuccess();
+  };
+
+  const saveName = async (event) => {
+    event.preventDefault();
+    if (busy || !profileToken) return;
+    const profileName = name.trim();
+    if (!profileName) {
+      toast.error("Enter your name.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { data } = await axios.post(`${url}/api/otp/profile-name`, { name: profileName },
+        { headers: { token: profileToken }, timeout: 15000 });
+      if (!data.success) {
+        toast.error(data.message || "Could not save your name.");
+        return;
+      }
+      await finishSignIn(profileToken, `Welcome, ${data.name}!`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not save your name. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const send = async () => {
     if (busy || resendIn > 0) return;
@@ -64,17 +101,34 @@ export default function PhoneSignIn({ onSuccess }) {
         toast.error(data.message || "Could not sign in");
         return;
       }
-      localStorage.setItem("token", data.token);
-      setToken(data.token);
-      await loadCartData(data.token, cartItems);
-      toast.success("Signed in successfully");
-      onSuccess();
+      if (data.needsProfileName) {
+        setProfileToken(data.token);
+        return;
+      }
+      await finishSignIn(data.token, data.name ? `Welcome back, ${data.name}!` : "Welcome back!");
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not sign in. Please try again.");
     } finally {
       setBusy(false);
     }
   };
+
+  if (profileToken) {
+    return (
+      <form className="phone-sign-in" onSubmit={saveName} aria-label="Complete your customer profile">
+        <h2>Welcome!</h2>
+        <p className="phone-hint">Enter your name to complete your profile.</p>
+        <label>
+          Your name
+          <input ref={nameInput} type="text" autoComplete="name" maxLength={80} value={name}
+            required disabled={busy} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <button className="otp-gate-btn" type="submit" disabled={busy}>
+          {busy ? "Saving…" : "Save & continue"}
+        </button>
+      </form>
+    );
+  }
 
   return (
     <form className="phone-sign-in" onSubmit={submit} noValidate>
