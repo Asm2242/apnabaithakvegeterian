@@ -1,3 +1,4 @@
+import { retireCoupons } from "./retireCoupons.js";
 import customerMessageRouter from "./routes/customerMessageRoute.js";
 import express from "express";
 import cors from "cors";
@@ -59,7 +60,8 @@ app.use(
 );
 
 // db connection
-connectDB();
+await connectDB();
+await retireCoupons();
 
 // api endpoints
 app.use("/api/user", userRouter);
