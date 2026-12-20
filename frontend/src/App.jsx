@@ -8,6 +8,7 @@ import Navbar from "./components/Navbar/Navbar";
 import { Route, Routes, useLocation } from "react-router-dom";
 import Wishlist from "./pages/Wishlist/Wishlist";
 import LoginPopup from "./components/LoginPopup/LoginPopup";
+import ExistingCustomerNamePrompt from "./components/LoginPopup/ExistingCustomerNamePrompt";
 import Menu from "./pages/Menu/Menu";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -41,7 +42,7 @@ const App = () => {
     <WalletContext.Provider value={wallet}>
       <ToastContainer theme={theme} />
       <AndroidUpdate />
-      {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <></>}
+      {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <ExistingCustomerNamePrompt />}
       <Navbar setShowLogin={setShowLogin} />
       <main className="app" id="main-content">
         {orderingOffline && (

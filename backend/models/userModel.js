@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema({
     // Indian mobile for OTP login. Sparse unique so many users can skip phone.
     phone: { type: String, unique: true, sparse: true },
     phoneVerified: { type: Boolean, default: false },
+    otpProfileNameConfirmed: { type: Boolean, default: false },
     active: { type: Boolean, default: true },
     // saved delivery addresses: address1, address2... (last used first)
     checkoutContact: {

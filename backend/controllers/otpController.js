@@ -11,6 +11,14 @@ const MAX_REQUESTS_PER_10MIN = 5;
 const isIndianMobile = (phone) => /^[6-9]\d{9}$/.test(phone);
 const DEFAULT_PROFILE_NAME = "Guest (name not provided)";
 const normalizeProfileName = (value) => typeof value === "string" ? value.trim().slice(0, 80) : "";
+const needsOtpProfileName = (user) => {
+    if (!user || user.role !== "customer" || !user.active || !user.phoneVerified || user.otpProfileNameConfirmed) return false;
+    if (user.name === DEFAULT_PROFILE_NAME) return true;
+    return typeof user.name === "string" &&
+        user.name.trim().toLowerCase() === "abhigyan singh" &&
+        typeof user.phone === "string" && isIndianMobile(user.phone) &&
+        user.email === `91${user.phone}@otp.apnabaithak.com`;
+};
 const pepper = () => process.env.OTP_PEPPER || "apna-baithak-dev-pepper-change-me";
 const hashOtp = (otp) => crypto.createHash("sha256").update(`${otp}:${pepper()}`).digest("hex");
 const newOtp = () => String(crypto.randomInt(100000, 1000000));
@@ -170,6 +178,7 @@ const loginWithOtp = async (req, res) => {
         if (!user) {
             user = await new userModel({
                 name: normalizeProfileName(name) || DEFAULT_PROFILE_NAME,
+                otpProfileNameConfirmed: Boolean(normalizeProfileName(name)),
                 email: "91" + phone + "@otp.apnabaithak.com",
                 password: crypto.randomBytes(24).toString("hex"),
                 role: "customer",
@@ -189,7 +198,7 @@ const loginWithOtp = async (req, res) => {
             await user.save();
         }
         const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
-        res.json({ success: true, token, name: user.name, phone, needsProfileName: user.name === DEFAULT_PROFILE_NAME });
+        res.json({ success: true, token, name: user.name, phone, needsProfileName: needsOtpProfileName(user) });
     } catch (error) {
         console.log(error);
         res.json({ success: false, message: "Login failed" });
@@ -241,6 +250,7 @@ const fireLogin = async (req, res) => {
         if (!user) {
             user = await new userModel({
                 name: normalizeProfileName(name) || DEFAULT_PROFILE_NAME,
+                otpProfileNameConfirmed: Boolean(normalizeProfileName(name)),
                 email: `91${m}@otp.apnabaithak.com`,
                 password: crypto.randomBytes(24).toString("hex"),
                 role: "customer",
@@ -260,7 +270,7 @@ const fireLogin = async (req, res) => {
             await user.save();
         }
         const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
-        res.json({ success: true, token, name: user.name, phone: m, needsProfileName: user.name === DEFAULT_PROFILE_NAME });
+        res.json({ success: true, token, name: user.name, phone: m, needsProfileName: needsOtpProfileName(user) });
     } catch (error) {
         console.log("[firelogin]", error.message);
         res.json({ success: false, message: "Firebase verify fail" });
@@ -269,28 +279,37 @@ const fireLogin = async (req, res) => {
 
 export { fireLogin };
 
+const otpProfileStatus = (req, res) => {
+    res.set("Cache-Control", "no-store");
+    return res.json({ success: true, needsProfileName: needsOtpProfileName(req.user) });
+};
+
 const completeOtpProfile = async (req, res) => {
     const name = normalizeProfileName(req.body.name);
     if (!name || req.body.name.trim().length > 80 || name === DEFAULT_PROFILE_NAME) {
         return res.status(400).json({ success: false, message: "Enter your name (1–80 characters)." });
     }
     try {
-        const user = await userModel.findOneAndUpdate(
-            { _id: req.user._id, role: "customer", active: true, phoneVerified: true, name: DEFAULT_PROFILE_NAME },
-            { $set: { name } },
-            { new: true, runValidators: true }
-        ).select("name");
-        if (user) return res.json({ success: true, name: user.name });
+        if (needsOtpProfileName(req.user)) {
+            const user = await userModel.findOneAndUpdate(
+                { _id: req.user._id, role: "customer", active: true, phoneVerified: true,
+                    name: req.user.name, otpProfileNameConfirmed: { $ne: true } },
+                { $set: { name, otpProfileNameConfirmed: true } },
+                { new: true, runValidators: true }
+            ).select("name");
+            if (user) return res.json({ success: true, name: user.name });
+        }
         // An earlier save may have succeeded even if the client did not receive the response.
-        const profileAlreadySaved = req.user.phoneVerified && req.user.name === name;
-        if (profileAlreadySaved) return res.json({ success: true, name: req.user.name });
+        if (req.user.otpProfileNameConfirmed && req.user.name === name) {
+            return res.json({ success: true, name: req.user.name });
+        }
         return res.status(409).json({ success: false, message: "Profile already completed. Please sign in again." });
     } catch {
         return res.status(500).json({ success: false, message: "Could not save your name. Try again." });
     }
 };
 
-export { completeOtpProfile };
+export { completeOtpProfile, otpProfileStatus };
 
 // POST /api/otp/check  { phone } — public.
 // Step 1 of login: is this a returning customer? If yes, return name.
