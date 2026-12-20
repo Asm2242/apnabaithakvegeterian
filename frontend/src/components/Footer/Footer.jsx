@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { isCustomerApp } from "../../lib/customerApp";
 import { assets } from "../../assets/assets";
 import { RESTAURANT_DIRECTIONS_URL } from "../../lib/restaurantLocation";
 import "./Footer.css";
@@ -20,6 +21,10 @@ export default function Footer() {
         <Link to="/wishlist">Favourites</Link>
         <Link to="/myorders">Track an order</Link>
         <Link to="/inbox">Messages</Link>
+        {!isCustomerApp && <a className="android-download" href="/downloads/Apna-Baithak.apk" download="Apna-Baithak.apk">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v4h16v-4"/></svg>
+          <span>Download APK<small>Android 7.0+</small></span>
+        </a>}
       </div>
       <div>
         <h2>Our restaurant</h2>

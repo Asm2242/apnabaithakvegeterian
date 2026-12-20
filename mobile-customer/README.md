@@ -26,3 +26,7 @@ The GitHub Actions build also generates the Android launcher assets from the res
 Use a real Android device to verify Firebase phone sign-in, location permissions, checkout and order tracking. Phone verification from the Android WebView needs separate validation even when SMS login works in a desktop browser. Configure Firebase Phone sign-in and India SMS settings for the production project. If WebView phone sign-in cannot complete Firebase's app verification, integrate Firebase's native Android phone authentication before release.
 
 The Play Console listing needs the signed bundle, store graphics, privacy policy, Data safety details, account deletion options and app-access instructions for review. Start with internal testing.
+
+## Website download
+
+The site serves the signed universal APK at `/downloads/Apna-Baithak.apk`. Vercel copies `frontend/downloads` after the web build so future Capacitor builds cannot embed an older installer. For an update, increment the Android version code, build a release bundle and use bundletool in universal mode with the same private website signing key. Verify with apksigner and replace only the public APK. Keep signing material out of Git. GitHub Actions debug packages use a different signature.
