@@ -1,0 +1,8 @@
+.fridge-tabs { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px; }
+.fridge-tabs button { color:var(--text); background:var(--paper); border:1px solid var(--line); font-size:14px; font-weight:600; padding:9px 15px; min-height:40px; cursor:pointer; border-radius:24px; }
+.fridge-tabs button[aria-pressed=true] { color:white; border-color:#09585c; background:#09585c; }
+.fridge-tabs button:hover { border-color:#329c9e; }
+@media (max-width:550px) {
+  .fridge-tabs { gap:5px; }
+  .fridge-tabs button { font-size:13px; padding:7px 10px; }
+}

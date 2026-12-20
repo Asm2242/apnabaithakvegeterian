@@ -19,7 +19,7 @@ const About = () => (
         </div>
       </div>
       <figure>
-        <img src="/apna-baithak-storefront.webp" alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow." width="1672" height="941" />
+        <img src="/apna-baithak-storefront.webp?v=2" alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow." width="1672" height="941" />
         <figcaption>
           <span>Daily · 7:30 AM – 10:00 PM</span>
           <a href={RESTAURANT_MAP_URL} target="_blank" rel="noreferrer">Google Maps ↗</a>

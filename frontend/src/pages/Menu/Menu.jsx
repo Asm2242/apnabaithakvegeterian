@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { indexFoodSearch, scoreFoodSearch } from "../../lib/foodSearch";
+import { FRIDGE, fridgeGroup, groups } from "../../lib/fridge";
+import FridgeTabs from "../../components/FridgeTabs";
 import "./Menu.css";
 
 const SORTS = [
@@ -23,6 +25,7 @@ const Menu = () => {
   const priceBand = params.get("price") || "all";
   const active = params.get("category") || "All";
 
+  const shelf = active === FRIDGE && groups.includes(params.get("shelf")) ? params.get("shelf") : "All";
   const rail = useRef(null);
   useEffect(() => {
     const list = rail.current;
@@ -37,6 +40,7 @@ const Menu = () => {
 
   const updateFilter = (name, value, replace = false) => {
     const next = new URLSearchParams(params);
+    if (name === "category") next.delete("shelf");
     if (value) next.set(name, value);
     else next.delete(name);
     setParams(next, { replace, preventScrollReset: true });
@@ -51,6 +55,7 @@ const Menu = () => {
     const searching = /[\p{L}\p{N}]/u.test(query.slice(0, 120));
     let list = food_list.filter((f) => {
       if (active !== "All" && f.category !== active) return false;
+      if (shelf !== "All" && fridgeGroup(f) !== shelf) return false;
       if (favOnly && !wishlist.includes(String(f._id))) return false;
       if (availableOnly && f.available === false) return false;
       const p = f.halfPrice ?? f.price;
@@ -79,7 +84,7 @@ const Menu = () => {
         list = [...list].sort((a, b) => (searchScores.get(b) || 0) - (searchScores.get(a) || 0) || Number(a.available === false) - Number(b.available === false) || Number(Boolean(b.bestSeller)) - Number(Boolean(a.bestSeller)));
     }
     return list;
-  }, [food_list, active, query, sort, reviewSummary, favOnly, availableOnly, priceBand, wishlist, searchScores]);
+  }, [food_list, active, shelf, query, sort, reviewSummary, favOnly, availableOnly, priceBand, wishlist, searchScores]);
 
   return (
     <div className="menu-page">
@@ -112,7 +117,7 @@ const Menu = () => {
           <div className="menu-results-head">
             <div>
               <h2 id="menu-results-heading">{active === "All" ? "All dishes" : active}</h2>
-              {["ready", "cached"].includes(menuState) && <p role="status">{shown.length} {shown.length === 1 ? "dish" : "dishes"}</p>}
+              {["ready", "cached"].includes(menuState) && <p role="status">{shown.length} {shown.length === 1 ? "item" : "items"}</p>}
             </div>
             <div className="menu-filters">
               <button type="button" aria-pressed={availableOnly} onClick={() => updateFilter("available", availableOnly ? "" : "1")}>Available now</button>
@@ -129,6 +134,7 @@ const Menu = () => {
             </div>
           </div>
 
+          {active === FRIDGE && <FridgeTabs active={shelf} select={group => updateFilter("shelf", group === "All" ? "" : group)} />}
           {menuState === "loading" ? (
             <p className="menu-empty" role="status">Loading the menu…</p>
           ) : menuState === "error" ? (

@@ -1,6 +1,7 @@
 import { useContext, useId, useRef } from "react";
 import { Link } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
+import { FRIDGE } from "../../lib/fridge";
 import Icon from "../Icon";
 import "./FoodItem.css";
 import PropTypes from "prop-types";
@@ -25,6 +26,8 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
 
   const item = food || { _id: id, price };
   const itemId = item._id || id;
+  const pack = item.category === FRIDGE;
+  const [product, unit] = pack ? name.split(" · ") : [name];
   const wished = wishlist.includes(itemId);
   const dual = isPizza(item) || hasHalfFull(item);
   const options = dual ? sizesFor(item) : [];
@@ -39,7 +42,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
 
   return (
     <article
-      className={`food-item food-card ${soldOut ? "is-sold-out" : ""}`}
+      className={`food-item food-card ${pack ? "pack-card" : ""} ${soldOut ? "is-sold-out" : ""}`}
     >
       <div className="food-card-media">
         <img
@@ -55,7 +58,8 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
         />
         <Link to={`/food/${itemId}`} className="food-card-open" aria-label={`View ${name} details`} />
         <div className="food-card-tags">
-          {item.bestSeller && <span className="food-tag best">Bestseller</span>}
+          {unit && <span className="food-tag pack-size">{unit}</span>}
+          {item.bestSeller && !pack && <span className="food-tag best">Bestseller</span>}
         </div>
         <button
           type="button"
@@ -74,12 +78,13 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
 
       <div className="food-card-body">
         <h3 className="food-card-name">
-          <span className="veg-dot" title="Pure vegetarian" /> <Link to={`/food/${itemId}`}>{name}</Link>
+          <span className="veg-dot" title="Pure vegetarian" /> <Link to={`/food/${itemId}`}>{product}</Link>
         </h3>
         {desc && !/^(Small|Half) Rs\./i.test(desc) && <p className="food-card-desc">{desc}</p>}
 
         <div className="food-card-bottom">
           <div className="food-card-price">
+            {pack && <small>MRP</small>}
             {dual && <small>{options.join(" / ")}</small>}
             <b className={dual ? "food-card-variant-prices" : undefined}>
               {dual ? options.map((option) => `₹${priceFor(item, option)}`).join(" / ") : `₹${priceFor(item, size)}`}
@@ -109,7 +114,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
         </div>
 
         <Link to={`/food/${itemId}${rating?.count ? "#reviews" : ""}`} className="food-card-details">
-          {rating?.count ? `${rating.count} ${rating.count === 1 ? "review" : "reviews"}` : "Dish details"}
+          {rating?.count ? `${rating.count} ${rating.count === 1 ? "review" : "reviews"}` : pack ? "Pack details" : "Dish details"}
         </Link>
       </div>
       {dual && !soldOut && (

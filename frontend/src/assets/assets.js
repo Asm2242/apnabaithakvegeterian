@@ -80,6 +80,7 @@ export const assets = {
 export const menu_list = [
   { menu_name: "Thali", menu_image: "/categories/thali.webp" },
   { menu_name: "Breakfast", menu_image: "/categories/breakfast.webp" },
+  { menu_name: "Drinks & Dairy", menu_image: "/fridge/sprite.jpg" },
   { menu_name: "Dal & Sabzi", menu_image: "/categories/dal.webp" },
   { menu_name: "Paratha & Roti", menu_image: "/categories/paratha.webp" },
   { menu_name: "Snacks", menu_image: "/categories/snacks.webp" },

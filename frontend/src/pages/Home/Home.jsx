@@ -1,6 +1,7 @@
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { useContext, useEffect, useRef, useState } from "react";
+import Fridge from "./Fridge";
 import Header from "../../components/Header/Header";
 import Icon from "../../components/Icon";
 import FoodItem from "../../components/FoodItem/FoodItem";
@@ -109,6 +110,7 @@ export default function Home() {
     <Header/>
     <Categories/>
     <Offers/>
+    <Fridge/>
     {menuState === "loading" && <p className="home-section" role="status">Loading today’s menu…</p>}
     {menuState === "error" && <div className="home-order-tracking" role="status">We couldn’t load the menu. <button onClick={refreshMenu}>Try again</button></div>}
     {[
@@ -123,12 +125,12 @@ export default function Home() {
       </div>
     </section>)}
     <section id="restaurant" className="home-section home-visit">
-      <img src="/apna-baithak-storefront.webp" alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow." width="1672" height="941" loading="lazy"/>
+      <img src="/apna-baithak-storefront.webp?v=2" alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow." width="1672" height="941" loading="lazy"/>
       <div>
         <h2>Visit Apna Baithak</h2>
         <p>Shop No. LGF 11, Arcade 1, Eldeco City, IIM Road, Lucknow</p>
         <p>Every day · 7:30 AM – 10 PM</p>
-        {food_list.length > 0 && <p>{food_list.length} dishes · {new Set(food_list.map(item => item.category)).size} categories · Pure veg</p>}
+        {food_list.length > 0 && <p>{food_list.length} items · {new Set(food_list.map(item => item.category)).size} categories · Pure veg</p>}
         <a href={RESTAURANT_DIRECTIONS_URL} target="_blank" rel="noreferrer"><Icon name="pin"/> Get directions</a>
         <a href={RESTAURANT_MAP_URL} target="_blank" rel="noreferrer">Google Maps ↗</a>
       </div>
