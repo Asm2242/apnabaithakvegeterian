@@ -1,4 +1,4 @@
-import { useContext, useMemo } from "react";
+import { useContext, useMemo, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import FoodItem from "../../components/FoodItem/FoodItem";
@@ -22,6 +22,18 @@ const Menu = () => {
   const availableOnly = params.get("available") === "1";
   const priceBand = params.get("price") || "all";
   const active = params.get("category") || "All";
+
+  const rail = useRef(null);
+  useEffect(() => {
+    const list = rail.current;
+    const tab = list.querySelector('[aria-pressed="true"]');
+    if (!tab) return;
+    if (list.scrollWidth > list.clientWidth) {
+      list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2;
+    } else {
+      list.scrollTop = tab.offsetTop - (list.clientHeight - tab.offsetHeight) / 2;
+    }
+  }, [active]);
 
   const updateFilter = (name, value, replace = false) => {
     const next = new URLSearchParams(params);
@@ -83,7 +95,7 @@ const Menu = () => {
       </header>
 
       <div className="menu-catalog">
-        <aside className="menu-categories" aria-label="Dish categories">
+        <aside ref={rail} className="menu-categories" aria-label="Dish categories">
           <button type="button" aria-pressed={active === "All"} onClick={() => setCategory("All")}>
             <span className="menu-all-image" aria-hidden="true">✦</span>
             <span>All dishes</span>

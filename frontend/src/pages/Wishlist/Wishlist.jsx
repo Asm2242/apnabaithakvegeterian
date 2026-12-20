@@ -12,16 +12,16 @@ const Wishlist = () => {
   return (
     <div className="wishlist-page">
       <div className="menu-hero wishlist-hero">
-        <h1>❤️ My Wishlist</h1>
+        <h1>My favourites</h1>
         <p>
-          {items.length} saved {items.length === 1 ? "dish" : "dishes"} • 100% pure veg 🟢
+          {items.length} saved {items.length === 1 ? "dish" : "dishes"} · Pure veg
         </p>
       </div>
 
       {items.length === 0 ? (
         <div className="menu-empty">
-          <span className="empty-emoji">🤍</span>
-          <p>No favourites yet — tap the 🤍 on any dish to save it here.</p>
+
+          <p>No favourites yet — tap the heart on any dish to save it here.</p>
           <Link to="/menu" className="wl-cta">Browse Menu →</Link>
         </div>
       ) : (

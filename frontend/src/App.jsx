@@ -1,29 +1,27 @@
-import { lazy, Suspense, useContext, useState } from "react";
+import { lazy, Suspense, useContext } from "react";
 import Home from "./pages/Home/Home";
 import Footer from "./components/Footer/Footer";
 import Feedback from "./components/Feedback/Feedback";
 import Navbar from "./components/Navbar/Navbar";
-import { Route, Routes } from "react-router-dom";
-import Cart from "./pages/Cart/Cart";
+import { Route, Routes, useLocation } from "react-router-dom";
 import Wishlist from "./pages/Wishlist/Wishlist";
 import LoginPopup from "./components/LoginPopup/LoginPopup";
-import OtpGate from "./components/OtpGate/OtpGate";
-import LocationGate from "./components/LocationGate/LocationGate";
-import PlaceOrder from "./pages/PlaceOrder/PlaceOrder";
-import Profile from "./pages/Profile/Profile";
 import Menu from "./pages/Menu/Menu";
-import OrderSuccess from "./pages/OrderSuccess/OrderSuccess";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import Verify from "./pages/Verify/Verify";
 import { StoreContext } from "./Context/StoreContext";
-import Splash from "./components/Splash/Splash";
 import ScrollTop from "./components/ScrollTop/ScrollTop";
 import NotFound from "./pages/NotFound/NotFound";
 import MobileCartBar from "./components/MobileCartBar/MobileCartBar";
-import About from "./pages/About/About";
-import Contact from "./pages/Contact/Contact";
-import FoodDetail from "./pages/FoodDetail/FoodDetail";
+
+const Cart = lazy(() => import("./pages/Cart/Cart"));
+const PlaceOrder = lazy(() => import("./pages/PlaceOrder/PlaceOrder"));
+const Profile = lazy(() => import("./pages/Profile/Profile"));
+const OrderSuccess = lazy(() => import("./pages/OrderSuccess/OrderSuccess"));
+const Verify = lazy(() => import("./pages/Verify/Verify"));
+const About = lazy(() => import("./pages/About/About"));
+const Contact = lazy(() => import("./pages/Contact/Contact"));
+const FoodDetail = lazy(() => import("./pages/FoodDetail/FoodDetail"));
 
 const Developer = lazy(() => import("./pages/Developer/Developer"));
 const Inbox = lazy(() => import("./pages/Inbox/Inbox"));
@@ -33,63 +31,15 @@ const MyOrders = lazy(() => import("./pages/MyOrders/MyOrders"));
 const Track = lazy(() => import("./pages/Track/Track"));
 
 const App = () => {
-  const { token, showLogin, setShowLogin, theme, menuState, orderingOffline, refreshMenu } = useContext(StoreContext);
-  // start gate: shown until logged in via OTP or skipped once
-  const [gateOpen, setGateOpen] = useState(
-    () => !localStorage.getItem("token") && !sessionStorage.getItem("ab_skipped")
-  );
-
-  const gateDone = (loggedIn) => {
-    if (!loggedIn) sessionStorage.setItem("ab_skipped", "1");
-    setGateOpen(false);
-    // first-open location gate (once ever)
-    if (!localStorage.getItem("ab_loc_asked")) {
-      setLocGate(true);
-    }
-  };
-  const [locGate, setLocGate] = useState(false);
-  // branded intro — once per browser session
-  const [showSplash, setShowSplash] = useState(
-    () => !sessionStorage.getItem("ab_intro")
-  );
-  const finishSplash = () => {
-    sessionStorage.setItem("ab_intro", "1");
-    setShowSplash(false);
-  };
-
-  if (showSplash) {
-    return (
-      <>
-        <ToastContainer theme={theme} />
-        <Splash onDone={finishSplash} />
-      </>
-    );
-  }
-
-  if (gateOpen && !token) {
-    return (
-      <>
-        <ToastContainer theme={theme} />
-        <OtpGate onDone={gateDone} />
-      </>
-    );
-  }
-
-  if (locGate) {
-    return (
-      <>
-        <ToastContainer theme={theme} />
-        <LocationGate onDone={() => setLocGate(false)} />
-      </>
-    );
-  }
+  const { showLogin, setShowLogin, theme, menuState, orderingOffline, refreshMenu } = useContext(StoreContext);
+  const { pathname } = useLocation();
 
   return (
     <>
       <ToastContainer theme={theme} />
       {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <></>}
-      <main className="app">
-        <Navbar setShowLogin={setShowLogin} />
+      <Navbar setShowLogin={setShowLogin} />
+      <main className="app" id="main-content">
         {orderingOffline && (
           <div className="app-connection">
             <span role="status">{menuState === "loading" ? "Checking the live menu…" : ["cached", "ready"].includes(menuState) ? "Showing your last loaded menu. Reconnect to order." : "Menu connection unavailable."}</span>
@@ -121,7 +71,7 @@ const App = () => {
       </main>
       <ScrollTop />
       <MobileCartBar />
-      <Feedback />
+      {["/contact", "/feedback"].includes(pathname) && <Feedback />}
       <Footer />
     </>
   );

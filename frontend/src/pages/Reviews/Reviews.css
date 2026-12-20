@@ -10,3 +10,6 @@
 .public-reviews-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 18px; }
 .public-reviews-pagination button { min-height: 44px; padding: 8px 12px; background: var(--cream-2); color: var(--text); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
 .public-reviews-pagination button:disabled { opacity: .6; cursor: default; }
+.public-review-card {background:var(--paper);padding:20px;line-height:1.55}
+.public-review-meta span {color:var(--accent)}
+.public-reviews-pagination {flex-wrap:wrap}

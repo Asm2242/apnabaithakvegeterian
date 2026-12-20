@@ -1,204 +1,159 @@
 import { FREE_DELIVERY_AT, deliveryFee } from "../../lib/deliveryPricing";
-import { useContext, useEffect, useState } from "react";
+import { useCoupons } from "../../lib/useCoupons";
+import { useContext, useState } from "react";
 import "./Cart.css";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const Cart = () => {
-  const { cartItems, food_list, addToCart, removeFromCart, getTotalCartAmount, url, imgUrl, parseKey, priceFor, token, coupon, applyCoupon } =
+  const { cartItems, food_list, addToCart, removeFromCart, getTotalCartAmount, url, imgUrl,
+    parseKey, priceFor, token, coupon, applyCoupon, cartReady, menuState, refreshMenu, setShowLogin } =
     useContext(StoreContext);
   const navigate = useNavigate();
   const [code, setCode] = useState(coupon?.code || "");
-  const [isFirst, setIsFirst] = useState(false);
+  const offers = useCoupons();
+  const [busy, setBusy] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
-  const savedPin = (() => {
-    try { return JSON.parse(localStorage.getItem("ab_pin") || "null"); } catch { return null; }
-  })();
-
-  useEffect(() => {
-    if (!token) return;
-    axios
-      .post(url + "/api/order/userorders", {}, { headers: { token } })
-      .then((res) => {
-        if (res.data.success && (res.data.data || []).length === 0) setIsFirst(true);
-      })
-      .catch(() => {});
-  }, [token, url]);
-
-  const apply = async () => {
-    if (!token) {
-      toast.info("Login to use coupons");
-      return;
-    }
-    try {
-      const res = await axios.post(
-        url + "/api/coupon/validate",
-        { code, subtotal: getTotalCartAmount() },
-        { headers: { token } }
-      );
-      if (res.data.success) {
-        applyCoupon({ code: code.toUpperCase().trim(), discount: res.data.discount });
-        toast.success(`Coupon applied! Rs.${res.data.discount} off`);
-      } else {
-        applyCoupon(null);
-        toast.error(res.data.message);
-      }
-    } catch {
-      toast.error("Coupon failed");
-    }
-  };
-
-  const lines = Object.entries(cartItems || {});
-
+  const lines = Object.entries(cartItems || {}).filter(([, qty]) => qty > 0);
   const subtotal = getTotalCartAmount();
   const discount = coupon?.discount || 0;
   const delivery = deliveryFee(subtotal);
   const remaining = Math.max(0, FREE_DELIVERY_AT - subtotal);
+  const missing = lines.some(([key]) => !food_list.some(item => item.available !== false && String(item._id) === parseKey(key).id));
+
+  const apply = async (value) => {
+    setCode(value);
+    if (!token) {
+      setShowLogin(true);
+      return;
+    }
+    if (!value.trim() || busy) return;
+    setBusy(true);
+    try {
+      const { data } = await axios.post(
+        url + "/api/coupon/validate",
+        { code: value.trim(), subtotal },
+        { headers: { token }, timeout: 8000 }
+      );
+      if (data.success) {
+        applyCoupon({ code: value.toUpperCase().trim(), discount: data.discount });
+        toast.success(`Coupon applied! ₹${data.discount} off`);
+      } else {
+        toast.error(data.message);
+      }
+    } catch {
+      toast.error("Could not check coupon. Please try again.");
+    } finally { setBusy(false); }
+  };
+
+  const update = async (entries, increment = false) => {
+    if (busy) return;
+    setBusy(true);
+    setConfirmClear(false);
+    try {
+      if (coupon) {
+        applyCoupon(null);
+        toast.info("Your bill has changed. Reapply the coupon to check your savings.");
+      }
+      for (const [key, qty] of entries) {
+        const { id, size } = parseKey(key);
+        for (let i = 0; i < qty; i++) {
+          if (!await (increment ? addToCart : removeFromCart)(id, size)) {
+            toast.error("Could not update the cart. Please try again.");
+            return;
+          }
+        }
+      }
+    } finally { setBusy(false); }
+  };
+
+  if (!cartReady || menuState === "loading") return <p className="cart-empty" role="status">Getting your cart ready…</p>;
+  if (menuState === "error") return <div className="cart-empty"><p>Could not load menu prices.</p><button onClick={refreshMenu}>Try again</button></div>;
+  if (!lines.length) return (
+    <div className="cart-empty">
+      <h1>Your cart is empty</h1>
+      <p>Choose a dish from the menu to start your order.</p>
+      <Link to="/menu">Browse menu →</Link>
+    </div>
+  );
 
   return (
     <div className="cart">
-      {savedPin && (
-        <div className="cart-deliver-bar">
-          <div className="cart-deliver-info">
-            <span className="cart-deliver-label">Deliver to:</span>
-            <p className="cart-deliver-coords">
-              📍 {savedPin.lat?.toFixed(5)}, {savedPin.lng?.toFixed(5)}
-              <small>— your saved location</small>
-            </p>
+      <div className="cart-heading"><h1>Your cart</h1><Link to="/menu">+ Add dishes</Link></div>
+      <div className="cart-layout">
+        <section className="cart-items">
+          <div className="cart-toolbar">
+            <b>{confirmClear ? "Remove all items?" : "Apna Baithak"}</b>
+            {confirmClear && <button onClick={() => setConfirmClear(false)}>Cancel</button>}
+            <button disabled={busy} onClick={() => confirmClear ? update(lines) : setConfirmClear(true)}>
+              {confirmClear ? "Remove all" : "Clear cart"}
+            </button>
           </div>
-          <button type="button" className="cart-deliver-edit" onClick={() => navigate("/order")}>
-            ✏️ Change
-          </button>
-        </div>
-      )}
-      {isFirst && subtotal >= 149 && !coupon && (
-        <div className="offer-banner">
-          🎉 First order? Use code <b>WELCOME50</b> — Rs.50 OFF above Rs.149!
-        </div>
-      )}
-      <div className="cart-items">
-        {lines.length > 0 && (
-          <button
-            type="button"
-            className="clear-cart-btn"
-            onClick={() => {
-              lines.forEach(([key]) => {
-                const { id, size } = parseKey(key);
-                const qty = cartItems[key] || 0;
-                for (let i = 0; i < qty; i++) removeFromCart(id, size);
-              });
-            }}
-          >
-            🗑️ Clear cart
-          </button>
-        )}
-        <div className="cart-items-title">
-          <p>Items</p> <p>Title</p> <p>Price</p> <p>Quantity</p> <p>Total</p>{" "}
-          <p>Remove</p>
-        </div>
-        <br />
-        <hr />
-        {lines.length === 0 && (
-          <div className="cart-empty">
-            <span>🍽️</span>
-            <h3>Your cart is feeling hungry!</h3>
-            <p>Add something delicious from the menu to get started.</p>
-            <button onClick={() => navigate("/menu")}>Browse Menu</button>
-          </div>
-        )}
-        {lines.map(([key, qty], index) => {
-          const { id, size } = parseKey(key);
-          const item = food_list.find((f) => String(f._id) === id);
-          if (!item || qty <= 0) return null;
-          const price = priceFor(item, size);
-          return (
-            <div key={index}>
-              <div className="cart-items-title cart-items-item">
-                <img src={imgUrl(item.image)} alt="" />
-                <p>
-                  {item.name} <span>({size})</span>
-                </p>
-                <p>₹{price}</p>
+          {lines.map(([key, qty]) => {
+            const { id, size } = parseKey(key);
+            const item = food_list.find((f) => String(f._id) === id);
+            const price = priceFor(item, size);
+            const name = item?.available === false ? item.name + " (sold out)" : item?.name || "Dish unavailable";
+            return (
+              <article className="cart-line" key={key}>
+                {item?.image ? <img src={imgUrl(item.image)} alt="" /> : <div />}
+                <div className="cart-name">
+                  <h2>{name}</h2>
+                  {item && <small>{size} · ₹{price} each</small>}
+                </div>
                 <div className="cart-qty-stepper">
-                  <button type="button" aria-label="decrease" onClick={() => removeFromCart(id, size)}>−</button>
+                  <button disabled={busy} aria-label={`Decrease ${name}`} onClick={() => update([[key, 1]])}>−</button>
                   <b>{qty}</b>
-                  <button type="button" aria-label="increase" onClick={() => addToCart(id, size)}>+</button>
+                  <button disabled={busy || !item || item.available === false} aria-label={`Increase ${name}`} onClick={() => update([[key, 1]], true)}>+</button>
                 </div>
-                <p>₹{price * qty}</p>
-                <button
-                  type="button"
-                  className="cart-items-remove-icon"
-                  aria-label={`Remove ${item.name}`}
-                  title="Remove item"
-                  onClick={() => {
-                    const n = qty;
-                    for (let i = 0; i < n; i++) removeFromCart(id, size);
-                  }}
-                >
-                  🗑️
+                <b className="cart-line-total">{item && `₹${price * qty}`}</b>
+                <button disabled={busy} className="cart-remove" aria-label={`Remove ${name}`} onClick={() => update([[key, qty]])}>×</button>
+              </article>
+            );
+          })}
+          {missing && <p role="alert">Remove unavailable dishes to continue.</p>}
+        </section>
+        <aside className="cart-total">
+          <h2>Order summary</h2>
+          <div className="cart-delivery-progress">
+            <p>{remaining > 0 ? `Add ₹${remaining} more for free delivery` : "Free delivery unlocked"}</p>
+            <progress value={Math.min(subtotal, FREE_DELIVERY_AT)} max={FREE_DELIVERY_AT} aria-label="Progress toward free delivery" />
+          </div>
+          {!coupon && <>
+            <form className="cart-coupon" onSubmit={(e) => { e.preventDefault(); apply(code); }}>
+              <input aria-label="Coupon code" placeholder="Coupon code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+              <button disabled={busy || !code.trim()}>Apply</button>
+            </form>
+            {offers.length > 0 && <details className="cart-offers">
+              <summary>View offers ({offers.length})</summary>
+              {offers.map((offer) => (
+                <button key={offer.code} disabled={busy} onClick={() => apply(offer.code)}>
+                  <b>{offer.code}</b>
+                  {offer.type === "percent" ? `${offer.value}%` : `₹${offer.value}`} off
+                  {offer.maxDiscount > 0 && ` up to ₹${offer.maxDiscount}`}
+                  {offer.minOrder > 0 && ` · Min ₹${offer.minOrder}`}
+                  {offer.firstOrderOnly && " · First order"}
                 </button>
-              </div>
-              <hr />
-            </div>
-          );
-        })}
-      </div>
-      <div className="cart-bottom">
-        <div className="cart-total">
-          <h2>Cart Totals</h2>
-          {subtotal > 0 && (
-            <div className="cart-delivery-progress">
-              <p>{remaining > 0 ? `Add ₹${remaining} more for free delivery` : "Free delivery unlocked"}</p>
-              <progress value={Math.min(subtotal, FREE_DELIVERY_AT)} max={FREE_DELIVERY_AT} aria-label="Progress toward free delivery" />
-            </div>
-          )}
-          <div>
-            <div className="cart-total-details">
-              <p>Subtotal</p>
-              <p>₹{subtotal}</p>
-            </div>
-            <hr />
-            {discount > 0 && (
-              <>
-                <div className="cart-total-details">
-                  <p>Coupon ({coupon.code}) <span className="rm-coupon" onClick={() => { applyCoupon(null); setCode(""); }}>✕</span></p>
-                  <p>− ₹{discount}</p>
-                </div>
-                <hr />
-              </>
-            )}
-            <div className="cart-total-details">
-              <p>Delivery Fee</p>
-              <p>₹{subtotal === 0 ? 0 : delivery}</p>
-            </div>
-            <hr />
-            <div className="cart-total-details">
-              <b>Total</b>
-              <b>
-                ₹{subtotal === 0 ? 0 : Math.max(0, subtotal - discount) + delivery}
-              </b>
-            </div>
+              ))}
+            </details>}
+          </>}
+          <div aria-live="polite">
+            <div className="cart-total-details"><p>Subtotal</p><p>₹{subtotal}</p></div>
+            {coupon && <div className="cart-total-details">
+              <button aria-label="Remove coupon" onClick={() => { applyCoupon(null); setCode(""); }}>{coupon.code} ×</button>
+              <p>− ₹{discount}</p>
+            </div>}
+            <div className="cart-total-details"><p>Delivery fee</p><p>{delivery ? `₹${delivery}` : "Free"}</p></div>
+            <div className="cart-total-details"><b>To pay</b><b>₹{Math.max(0, subtotal - discount) + delivery}</b></div>
           </div>
-          <button onClick={() => navigate("/order")} disabled={subtotal === 0}>
-            PROCEED TO CHECKOUT
+          <button className="cart-continue" onClick={() => navigate("/order")} disabled={busy || missing || subtotal === 0}>
+            Continue to checkout →
           </button>
-        </div>
-        <div className="cart-promocode">
-          <div>
-            <p>Have a coupon? WELCOME50 for first order</p>
-            <div className="cart-promocode-input">
-              <input
-                type="text"
-                placeholder="Coupon code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-              />
-              <button onClick={apply}>Apply</button>
-            </div>
-          </div>
-        </div>
+          <small>Confirm delivery or choose takeaway at checkout.</small>
+        </aside>
       </div>
     </div>
   );

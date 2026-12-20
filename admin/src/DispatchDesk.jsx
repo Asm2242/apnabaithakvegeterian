@@ -22,7 +22,8 @@ const NEXT_STAGE = {
 const QUEUES = [
   { key: "all", label: "All orders", description: "Recent order history", matches: () => true },
   { key: "kitchen", label: "In kitchen", description: "Confirm, prepare and pack", matches: (order) => canFulfil(order) && ["PLACED", "CONFIRMED", "PREPARING"].includes(order.status) },
-  { key: "dispatch", label: "Ready to hand off", description: "Delivery and pickup", matches: (order) => canFulfil(order) && order.status === "READY" },
+  { key: "dispatch", label: "Ready", description: "Delivery and pickup", matches: (order) => canFulfil(order) && order.status === "READY" },
+  { key: "unassigned", label: "Needs rider", description: "Delivery without a rider", matches: (order) => canFulfil(order) && order.mode !== "takeaway" && !order.riderId && !isClosed(order) },
   { key: "delivery", label: "On the road", description: "Rider deliveries in progress", matches: (order) => order.status === "OUT_FOR_DELIVERY" },
   { key: "payment", label: "Payment pending", description: "Awaiting confirmation", matches: (order) => !isClosed(order) && order.paymentStatus === "PENDING" },
 ];
@@ -85,6 +86,15 @@ function csvCell(value) {
 
 function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, now, onUpdate }) {
   const selectRider = useRef(null);
+  const printTicket = (event) => {
+    if (!window.CSS?.supports("selector(:has(*))")) {
+      toast.error("Please use a current browser to print individual tickets.");
+      return;
+    }
+    const card = event.currentTarget.closest(".desk-order");
+    card.classList.add("print-ticket");
+    try { window.print(); } finally { card.classList.remove("print-ticket"); }
+  };
   const rider = riders.find((entry) => entry._id === order.riderId);
   const open = !isClosed(order);
   const fulfil = canFulfil(order);
@@ -115,6 +125,7 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
 
   return (
     <article className="desk-order">
+      <div className="ticket-heading">Apna Baithak · Kitchen ticket<br />#{order._id.slice(-6).toUpperCase()} · {delivery ? "Delivery" : "Pickup"}</div>
       <div className="desk-order-top">
         <button type="button" className="desk-order-id" onClick={copyId} title="Copy full order ID" aria-label={`Copy order ID ending in ${order._id.slice(-6)}`}>#{order._id.slice(-6).toUpperCase()}</button>
         <span className={`desk-stage desk-stage--${order.status.toLowerCase()}`}>{STAGES[order.status] || order.status}</span>
@@ -170,6 +181,7 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
               try { selectRider.current?.showPicker?.(); } catch { /* Keyboard focus still allows selection. */ }
             }}>Choose rider</button>
           ) : !fulfil ? <p className="desk-payment-note">Fulfilment starts after payment is confirmed.</p> : null}
+          {fulfil && <button type="button" className="ticket-print" onClick={printTicket}>Print kitchen ticket</button>}
           <details className="desk-manual">
             <summary>Change status</summary>
             <select aria-label={`Status for order ${order._id.slice(-6)}`} value={order.status} disabled={busy} onChange={(event) => changeStatus(event.target.value)}>
@@ -269,13 +281,13 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
   };
 
   const currentQueue = QUEUES.find(({ key }) => queue === key);
-  const needle = query.trim().toLowerCase();
+  const needle = query.trim().replace(/^#/, "").toLowerCase();
   const shown = orders.filter((order) =>
     currentQueue.matches(order) &&
     (filter === "all" || filter === order.status) &&
     (paymentFilter === "all" || paymentFilter === order.paymentStatus) &&
     (mode === "all" || mode === (order.mode === "takeaway" ? "takeaway" : "delivery")) &&
-    [order._id, order.customerName, order.phone, ...((order.items || []).map((item) => item.name))].some((value) => String(value || "").toLowerCase().includes(needle))
+    [order._id, order.customerName, order.phone, addressText(order), ...((order.items || []).map((item) => item.name))].some((value) => String(value || "").toLowerCase().includes(needle))
   ).sort((a, b) => sort === "oldest" ? orderTime(a) - orderTime(b) : orderTime(b) - orderTime(a));
 
   const riderLoad = orders.reduce((load, order) => {
@@ -284,7 +296,7 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
   }, {});
   const onDuty = riders.filter((rider) => rider.active !== false && rider.profile?.onDuty).length;
 
-  const reset = () => { setQueue("all"); setFilter("all"); setPaymentFilter("all"); setMode("all"); setQuery(""); };
+  const reset = () => { setQueue("all"); setFilter("all"); setPaymentFilter("all"); setMode("all"); setQuery(""); setSort("newest"); };
   const selectQueue = (value) => { setQueue(value); setFilter("all"); setPaymentFilter("all"); setSort(value === "all" ? "newest" : "oldest"); };
 
   const exportCsv = () => {
@@ -293,7 +305,7 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
       ...shown.map((order) => [
         order._id, orderTime(order) ? dateTime.format(orderTime(order)) : "", order.customerName,
         order.phone, order.amount, displayPayment(order), STAGES[order.status] || order.status,
-        (order.items || []).map((item) => `${item.name} × ${item.qty}`).join(" | "),
+        (order.items || []).map((item) => `${item.name}${item.size ? " (" + item.size + ")" : ""} × ${item.qty ?? 1}`).join(" | "),
       ]),
     ];
     const blob = new Blob(["\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -308,9 +320,9 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
   return (
     <section className="dispatch-desk" aria-labelledby="dispatch-title">
       <div className="desk-banner">
-        <h2 id="dispatch-title">Dispatch desk</h2>
+        <div><p>ORDERS · LUCKNOW</p><h2 id="dispatch-title">Dispatch desk</h2></div>
         <div className="desk-banner-actions">
-          <span>{onDuty} {onDuty === 1 ? "rider" : "riders"} on duty</span>
+          <span>{riderError ? "Roster unavailable" : updatedAt ? `${onDuty} ${onDuty === 1 ? "rider" : "riders"} on duty` : "Loading roster…"}</span>
           <button type="button" disabled={refreshing || Boolean(savingOrder)} onClick={load}>{refreshing ? "Refreshing…" : "Refresh"}</button>
         </div>
       </div>
@@ -324,7 +336,7 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
       </div>
 
       <div className="desk-controls">
-        <label className="desk-search"><span>Search orders</span><input type="search" placeholder="Order ID, customer, phone, or dish" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+        <label className="desk-search"><span>Search orders</span><input type="search" placeholder="ID, name, phone, address or dish" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
         <label><span>Fulfilment</span>
           <select value={mode} onChange={(event) => setMode(event.target.value)}><option value="all">All types</option><option value="delivery">Delivery</option><option value="takeaway">Pickup</option></select>
         </label>

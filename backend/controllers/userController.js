@@ -89,6 +89,11 @@ const saveAddress = async (req, res) => {
 export { getAddress, saveAddress };
 
 // ---- multiple addresses: address1, address2... (last used first) ----
+const latestFirst = (a, b) => new Date(b.lastUsedAt) - new Date(a.lastUsedAt);
+const normalized = value => String(value || "").trim().toLowerCase();
+const sameLocation = (a, b) => ["street", "city", "state", "zipcode", "country"]
+    .every(field => normalized(a[field]) === normalized(b?.[field]));
+
 const cleanAddr = (b) => ({
     label: String(b.label || "").slice(0, 30),
     street: String(b.street || "").slice(0, 500),
@@ -106,9 +111,7 @@ const cleanAddr = (b) => ({
 const listAddresses = async (req, res) => {
     try {
         const user = await userModel.findById(req.body.userId).select("addresses");
-        const list = [...(user?.addresses || [])].sort(
-            (a, b) => new Date(b.lastUsedAt) - new Date(a.lastUsedAt)
-        );
+        const list = [...(user?.addresses || [])].sort(latestFirst);
         res.json({ success: true, data: list });
     } catch (error) {
         console.log(error);
@@ -141,8 +144,14 @@ const updateAddress = async (req, res) => {
         const user = await userModel.findById(req.body.userId);
         const a = user?.addresses.id(req.params.id);
         if (!a) return res.json({ success: false, message: "Not found" });
-        Object.assign(a, cleanAddr({ ...a.toObject(), ...req.body }));
-        user.savedAddress = { ...cleanAddr(a.toObject()) };
+        const next = cleanAddr({ ...a.toObject(), ...req.body });
+        // Never reuse the old map pin when the street or locality has changed.
+        if (!sameLocation(a, next) && (req.body.lat == null || req.body.lng == null)) {
+            next.lat = null;
+            next.lng = null;
+        }
+        Object.assign(a, next);
+        user.savedAddress = next;
         await user.save();
         res.json({ success: true, data: user.addresses });
     } catch (error) {
@@ -155,7 +164,16 @@ const updateAddress = async (req, res) => {
 const deleteAddress = async (req, res) => {
     try {
         const user = await userModel.findById(req.body.userId);
+        const removed = user?.addresses.id(req.params.id);
+        if (!removed) return res.json({ success: false, message: "Not found" });
+        // Checkout can also store a one-off address outside the address book.
+        // Only replace its autofill when it belongs to the deleted entry.
+        const replaceDefault = sameLocation(removed, user.savedAddress);
         user.addresses.pull({ _id: req.params.id });
+        if (replaceDefault) {
+            const next = [...user.addresses].sort(latestFirst)[0];
+            user.savedAddress = next ? cleanAddr(next) : {};
+        }
         await user.save();
         res.json({ success: true, data: user.addresses });
     } catch (error) {

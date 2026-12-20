@@ -5,20 +5,21 @@ import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
 import LocationPicker from "../../components/LocationPicker/LocationPicker";
 import LiveMap from "../../components/LiveMap/LiveMap";
+import { RESTAURANT_DIRECTIONS_URL } from "../../lib/restaurantLocation";
 import "./Track.css";
 
 const DELIVERY_STAGES = [["PLACED", "Received"], ["CONFIRMED", "Confirmed"], ["PREPARING", "Cooking"], ["READY", "Ready"], ["OUT_FOR_DELIVERY", "On the way"], ["DELIVERED", "Delivered"]];
 const STATUS_INFO = {
-  PLACED: { emoji: "🎉", title: "Order received!", sub: "The restaurant is confirming your order…" },
-  CONFIRMED: { emoji: "✅", title: "Restaurant confirmed!", sub: "Sent to the kitchen…" },
-  PREPARING: { emoji: "👨‍🍳", title: "Your food is being made…", sub: "Fresh off the tawa…" },
-  READY: { emoji: "📦", title: "Packing your order…", sub: "Waiting for your rider to pick it up." },
-  OUT_FOR_DELIVERY: { emoji: "🛵", title: "Rider is on the way!", sub: "Follow your delivery below." },
-  DELIVERED: { emoji: "🎉", title: "Delivered! Enjoy!", sub: "Don't forget to rate us ⭐" },
-  CANCELLED: { emoji: "❌", title: "Order cancelled", sub: "Contact the restaurant if you have a question." },
-  PENDING: { emoji: "💳", title: "Waiting for payment confirmation", sub: "Check this order again before paying a second time." },
-  FAILED: { emoji: "💳", title: "Payment was not completed", sub: "If your account was charged, contact the restaurant with this order number." },
-  REFUNDED: { emoji: "↩", title: "Payment refunded", sub: "Contact the restaurant if you have a question about the refund." },
+  PLACED: { title: "Order received!", sub: "The restaurant is confirming your order…" },
+  CONFIRMED: { title: "Restaurant confirmed!", sub: "Sent to the kitchen…" },
+  PREPARING: { title: "Your food is being made…", sub: "We’ll let you know here when it’s ready." },
+  READY: { title: "Packing your order…", sub: "Waiting for your rider to pick it up." },
+  OUT_FOR_DELIVERY: { title: "Rider is on the way!", sub: "Check your route and contact your rider below." },
+  DELIVERED: { title: "Delivered! Enjoy!", sub: "Thanks for ordering from Apna Baithak." },
+  CANCELLED: { title: "Order cancelled", sub: "Contact the restaurant if you have a question." },
+  PENDING: { title: "Waiting for payment confirmation", sub: "Check this order again before paying a second time." },
+  FAILED: { title: "Payment was not completed", sub: "If your account was charged, contact the restaurant with this order number." },
+  REFUNDED: { title: "Payment refunded", sub: "Contact the restaurant if you have a question about the refund." },
 };
 
 const orderTime = new Intl.DateTimeFormat("en-IN", {
@@ -82,6 +83,8 @@ const Track = () => {
     setPinEditor(false);
     setNewPin(null);
     setMyReqs([]);
+    setBotOpen(false);
+    setReqText("");
     setLastChecked(null);
     setErr("");
   }, [token, id]);
@@ -145,6 +148,7 @@ const Track = () => {
       if (!res.data.success) throw new Error(res.data.message);
       setData((previous) => previous?.order._id === id ? { ...previous, order: { ...previous.order, ...res.data.data } } : previous);
       setPinEditor(false);
+      setRefreshKey(value => value + 1);
       toast.success("Delivery pin shared with your rider.");
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not save the pin. Please try again.");
@@ -153,7 +157,7 @@ const Track = () => {
     }
   };
 
-  if (!token) return <div className="track"><p>Sign in to track this order.</p><button type="button" onClick={() => setShowLogin(true)}>Sign in</button></div>;
+  if (!token) return <div className="track tracking-initial"><p>Sign in to track this order.</p><button type="button" onClick={() => setShowLogin(true)}>Sign in</button></div>;
 
   if (!data || data.token !== token || String(data.order._id) !== id) return (
     <div className="track tracking-initial">
@@ -197,12 +201,14 @@ const Track = () => {
           <div className="status-hero" role="status">
             <div className="tracking-status-meta">
               <span>{takeaway ? "Pickup order" : "Delivery order"}</span>
-              <span className="status-emoji" aria-hidden="true">{info.emoji}</span>
+              {!closed && stage >= 0 && <span>Step {timeline.findIndex(([status]) => status === order.status) + 1} / {timeline.length}</span>}
             </div>
             <h2>{!paymentIssue && takeaway && order.status === "READY" ? "Ready for pickup" : !paymentIssue && takeaway && order.status === "DELIVERED" ? "Order collected" : info.title}</h2>
             <p className="status-sub">
               {!paymentIssue && takeaway && order.status === "READY" ? "Collect your order at Apna Baithak." : !paymentIssue && searchingRider ? "Waiting for the restaurant to assign a rider." : info.sub}
             </p>
+            {!closed && takeaway && <a className="tracking-directions" target="_blank" rel="noreferrer" href={RESTAURANT_DIRECTIONS_URL}>Directions to Apna Baithak ↗</a>}
+            {order.status === "DELIVERED" && !paymentIssue && <Link className="tracking-directions" to="/myorders">Order again →</Link>}
           </div>
 
           {timeline.length > 0 && (
@@ -211,7 +217,7 @@ const Track = () => {
                 <h3 id="tracking-progress-heading">Order progress</h3>
                 {lastChecked && <span>Checked {orderTime.format(lastChecked)}</span>}
               </header>
-              <ol className="delivery-timeline" aria-label="Order progress">
+              <ol className="delivery-timeline" style={{ "--stages": timeline.length }} aria-label="Order progress">
                 {timeline.map(([status, label]) => {
                   const current = status === order.status;
                   const reached = cancelled || DELIVERY_STAGES.findIndex(([value]) => value === status) <= stage;
@@ -227,22 +233,22 @@ const Track = () => {
             </section>
           )}
 
-          {!closed && order.mode !== "takeaway" && (
+          {!closed && !takeaway && (!pinEditor || deliveryPin) && (
             <section className="tracking-map-card" aria-labelledby="tracking-map-heading">
               <header>
                 <h3 id="tracking-map-heading">Delivery map</h3>
-                <span className={gpsIsLive ? "tracking-gps-live" : ""}>{gpsIsLive ? "Live GPS" : inTransit ? "Waiting for GPS" : "Awaiting pickup"}</span>
+                <span className={gpsIsLive ? "tracking-gps-live" : ""}>{gpsIsLive ? "Live GPS" : inTransit ? (hasFix ? "Last known GPS" : "Waiting for GPS") : "Awaiting pickup"}</span>
               </header>
               <LiveMap
                 rider={inTransit && hasFix ? rider : null}
                 live={gpsIsLive}
-                riderLabel={inTransit && !gpsIsLive ? (hasFix ? "Showing the rider’s last known location. ETA will return when GPS updates." : "Waiting for a fresh rider location.") : null}
+                riderLabel={inTransit && !gpsIsLive ? (hasFix ? "Last seen at " + orderTime.format(gpsTime) + ". Waiting for fresh GPS." : "Waiting for a fresh rider location.") : null}
                 customer={deliveryPin}
               />
             </section>
           )}
 
-          {!closed && order.mode !== "takeaway" && !deliveryPin && (
+          {!closed && !takeaway && !deliveryPin && (
             <section className="help-box">
               <h3>Add your delivery pin</h3>
               <p>Mark the location of the address on this order so your rider can navigate to it.</p>
@@ -254,7 +260,7 @@ const Track = () => {
             </section>
           )}
 
-          {rider && !closed && (
+          {rider && !takeaway && !closed && (
             <div className="rider-box">
               <div className="rider-head">
                 <div className="rider-avatar">{(rider.name || "R")[0]}</div>
@@ -283,33 +289,37 @@ const Track = () => {
             <h3>Order summary</h3>
             <ul className="tracking-line-items">
               {(order.items || []).map((it, i) => (
-                <li key={i}><span>{it.qty} × {it.name}{it.size && it.size !== "Regular" ? ` (${it.size})` : ""}</span><b>₹{it.price * it.qty}</b></li>
+                <li key={i}><span>{it.qty ?? it.quantity ?? 1} × {it.name}{it.size && it.size !== "Regular" ? ` (${it.size})` : ""}
+                  {order.status === "DELIVERED" && !paymentIssue && it.foodId && <Link className="rate-item" to={`/food/${it.foodId}`}>Rate dish →</Link>}</span>{it.price != null && <b>₹{it.price * (it.qty ?? it.quantity ?? 1)}</b>}</li>
               ))}
+              {order.deliveryCharge > 0 && <li><span>Delivery charge</span><b>₹{order.deliveryCharge}</b></li>}
+              {order.discount > 0 && <li><span>Discount {order.couponCode}</span><b>−₹{order.discount}</b></li>}
             </ul>
             <p className="tracking-amount"><span>Order total</span><strong>₹{order.amount}</strong></p>
-            <p className="tracking-payment">{order.paymentMethod === "cod" ? (takeaway ? "Cash at pickup" : "Cash on delivery") : order.paymentStatus}</p>
+            <p className="tracking-payment">{paymentIssue ? order.paymentStatus : order.cashCollected ? "Cash collected" : order.paymentStatus === "PAID" ? "Paid online" :
+              cancelled ? "Cancelled" : takeaway ? "Cash at pickup" : "Cash on delivery"}</p>
           </div>
 
           <div className="help-box">
             <h3>Help & Support</h3>
             <div className="help-btns">
-              <a href="tel:+919454999442">📞 Call restaurant</a>
+              <a href="tel:+919454999442">Call restaurant</a>
               <a
                 href={`https://wa.me/919454999442?text=${encodeURIComponent(`Hi Apna Baithak! Order ${order._id} help chahiye.`)}`}
                 target="_blank"
                 rel="noreferrer"
               >
-                💬 WhatsApp us
+                WhatsApp
               </a>
               {!closed && (
                 <button onClick={() => setBotOpen((v) => !v)}>
-                  🤖 {botOpen ? "Close helper" : "Talk to helper"}
+                  {botOpen ? "Close requests" : "Request a change"}
                 </button>
               )}
             </div>
             {botOpen && !closed && (
               <div className="aibot">
-                <p>Cancel, remove or change an item — send a request and the restaurant will see it instantly:</p>
+                <p>Changes need confirmation from the restaurant.</p>
                 <div className="aibot-types">
                   {[
                     ["cancel", "Cancel order"],
@@ -327,6 +337,7 @@ const Track = () => {
                   ))}
                 </div>
                 <textarea
+                  aria-label="Request details"
                   value={reqText}
                   onChange={(e) => setReqText(e.target.value)}
                   placeholder="e.g. 'Remove paneer momos' or 'I need to change my address'…"
@@ -335,18 +346,18 @@ const Track = () => {
                 <button onClick={sendRequest} disabled={sending} className="send-btn">
                   {sending ? "Sending…" : "Send request ➤"}
                 </button>
-                {myReqs.length > 0 && (
-                  <ul className="req-list">
-                    {myReqs.map((r) => (
-                      <li key={r._id}>
-                        <b>{r.type.replace(/_/g, " ")}</b> — {r.status}
-                        {r.details ? `: ${r.details}` : ""}
-                        {r.adminNote ? ` (Reply: ${r.adminNote})` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </div>
+            )}
+            {myReqs.length > 0 && (
+              <ul className="req-list">
+                {myReqs.map((r) => (
+                  <li key={r._id}>
+                    <b>{r.type.replace(/_/g, " ")}</b> — {r.status}
+                    {r.details ? `: ${r.details}` : ""}
+                    {r.adminNote ? ` (Reply: ${r.adminNote})` : ""}
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </aside>

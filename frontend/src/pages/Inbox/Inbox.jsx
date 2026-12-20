@@ -35,7 +35,7 @@ export default function Inbox() {
     const load = async () => {
       try {
         const { data } = await axios.get(`${url}/api/inbox/mine`, config);
-        if (!data.success) throw new Error();
+        if (!data.success || !Array.isArray(data.messages)) throw new Error();
         if (controller.signal.aborted) return;
         setThread({ token, messages: data.messages });
         setThreadError("");

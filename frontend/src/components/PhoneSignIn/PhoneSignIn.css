@@ -1,15 +1,28 @@
-.phone-sign-in { display: grid; gap: 12px; color: var(--text); }
-.phone-sign-in h2 { font-size: 1.18rem; }
-.phone-sign-in label { display: grid; gap: 6px; font-weight: 600; }
+.phone-sign-in { display: grid; gap: 16px; min-width: 0; color: var(--text); }
+.phone-sign-in h2 { font-size: 1.65rem; line-height: 1.2; letter-spacing: -.035em; }
+.phone-sign-in .phone-hint { color: var(--text-soft); line-height: 1.55; margin-top: -8px; font-size: .95rem; }
+.phone-sign-in label { display: grid; gap: 7px; font-size: .9rem; font-weight: 600; }
 .phone-sign-in input {
     width: 100%;
-    min-height: 48px;
-    padding: 10px 13px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 12px 15px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--cream);
     color: var(--text);
-    font-size: 1rem;
+    font-size: 1.05rem;
 }
+.phone-sign-in input:focus { outline: 2px solid #e55519; outline-offset: 1px; }
+.phone-sign-in input[autocomplete="one-time-code"]:not(:placeholder-shown) {
+    font-size: 1.4rem; font-weight: 650; letter-spacing: .35em; text-align: center;
+}
+.phone-sign-in button { border: 0; cursor: pointer; min-height: 44px; }
+.phone-sign-in .otp-gate-btn {
+    background: #c1440f; border-radius: 12px; padding: 14px; font-size: 1rem;
+    font-weight: 700; color: white; box-shadow: 0 6px 14px #c1440f20;
+}
+.phone-sign-in .otp-gate-btn:hover { background: #ab390c; }
 .phone-sign-in-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
-.phone-sign-in-actions button:disabled { opacity: .65; }
+.phone-sign-in-actions .otp-gate-link { padding: 0; margin: 0; color: var(--text); background: transparent; font-size: .93rem; width: auto; }
+.phone-sign-in button:disabled { opacity: .65; cursor: default; }

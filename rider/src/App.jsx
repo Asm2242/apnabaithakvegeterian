@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import "react-toastify/dist/ReactToastify.css";
 import DeliveryCard, { formatAmount, hasCashDue, isOpen } from "./DeliveryCard";
 import { getPos, watchPos } from "./lib/location";
+import Icon from "./Icon";
 import "./App.css";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
@@ -66,6 +67,8 @@ function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const [query, setQuery] = useState("");
   const [orders, setOrders] = useState([]);
   const [onDuty, setOnDuty] = useState(() => localStorage.getItem("ab_duty") === "1");
   const [gps, setGps] = useState(null);
@@ -95,7 +98,12 @@ function App() {
     setGps(null);
 
     const shareFix = async ({ lat, lng, accuracy }) => {
-      if (!active || sending || accuracy > 500 || Date.now() - lastSent.current < 10000) return;
+      if (!active || sending) return;
+      if (accuracy > 500) {
+        setGps((previous) => ({ ...previous, error: "GPS too imprecise. Enable precise location." }));
+        return;
+      }
+      if (Date.now() - lastSent.current < 10000) return;
       sending = true;
       try {
         const res = await axios.post(API + "/api/rider/location", { lat, lng, accuracy: Math.round(accuracy) }, {
@@ -145,6 +153,38 @@ function App() {
     return () => clearInterval(timer);
   }, [onDuty]);
 
+  const clearSession = useCallback(() => {
+    request.current++;
+    localStorage.removeItem("ab_rider_token");
+    localStorage.removeItem("ab_duty");
+    setToken("");
+    setOnDuty(false);
+    setGps(null);
+    setQrOrder(null);
+    setQrUrl("");
+    setQuery("");
+    setEmail("");
+    setOrders([]);
+    setQueueState("loading");
+    setLastSync(null);
+    setView("active");
+  }, []);
+
+  // Signing out in another tab must end this tab's watch and clear assignments too.
+  useEffect(() => {
+    if (!token) return;
+    const syncSession = (event) => {
+      if (event.key === null || (event.key === "ab_rider_token" && event.newValue !== token)) {
+        window.location.reload();
+      } else if (event.key === "ab_duty" && event.newValue !== "1") {
+        setOnDuty(false);
+        setGps(null);
+      }
+    };
+    window.addEventListener("storage", syncSession);
+    return () => window.removeEventListener("storage", syncSession);
+  }, [token]);
+
   const load = useCallback(async (signal) => {
     const id = ++request.current;
     setRefreshing(true);
@@ -152,18 +192,22 @@ function App() {
       const { data } = await axios.get(API + "/api/rider/myorders", {
         headers: { token }, signal, timeout: 8000,
       });
-      if (!data.success || !Array.isArray(data.data)) throw new Error();
-      if (id === request.current) {
-        setOrders(data.data);
-        setQueueState("ready");
-        setLastSync(Date.now());
+      if (id !== request.current) return;
+      if (!data.success && /jwt expired|invalid token|invalid signature|jwt malformed|account disabled|access denied|not authorized/i.test(data.message)) {
+        clearSession();
+        toast.error("Session ended. Please sign in again.");
+        return;
       }
+      if (!data.success || !Array.isArray(data.data)) throw new Error();
+      setOrders(data.data);
+      setQueueState("ready");
+      setLastSync(Date.now());
     } catch (error) {
       if (!axios.isCancel(error) && id === request.current) setQueueState("error");
     } finally {
       if (id === request.current) setRefreshing(false);
     }
-  }, [token]);
+  }, [token, clearSession]);
 
   useEffect(() => {
     if (!token) return;
@@ -186,6 +230,7 @@ function App() {
       if (!data.success) throw new Error(data.message || "Sign-in failed.");
       localStorage.setItem("ab_rider_token", data.token);
       setToken(data.token);
+      setReveal(false);
       setPassword("");
     } catch (error) {
       toast.error(apiError(error, "Could not sign in. Try again."));
@@ -218,15 +263,10 @@ function App() {
   };
 
   const logout = async () => {
-    if (dutyBusy || (onDuty && !await updateDuty(false))) return;
-    request.current++;
-    setToken("");
-    localStorage.removeItem("ab_rider_token");
-    localStorage.removeItem("ab_duty");
-    setOrders([]);
-    setQueueState("loading");
-    setLastSync(null);
-    setView("active");
+    if (dutyBusy) return;
+    if (onDuty && !await updateDuty(false) &&
+        !window.confirm("Cannot confirm off-duty status. Sign out locally and stop sharing GPS? Tell dispatch you are offline.")) return;
+    clearSession();
   };
 
   const patchOrder = (orderId, patch) => setOrders((previous) => previous.map((order) => order._id === orderId ? { ...order, ...patch } : order));
@@ -313,14 +353,31 @@ function App() {
     return (
       <main className="rider-login">
         <ToastContainer />
-        <form onSubmit={login} className="rider-login-card">
-          <p className="rider-login-brand"><img src="https://apnabaithak.com/apna-brand-192.png" width="40" height="40" alt="" /> Apna Baithak</p>
-          <h1>Delivery partner sign-in</h1>
-          <p>Use the account provided by your restaurant admin.</p>
-          <label>Email<input value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" type="email" required /></label>
-          <label>Password<input value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" type="password" required /></label>
-          <button className="rider-button rider-button-primary" type="submit" disabled={signingIn}>{signingIn ? "Signing in…" : "Sign in"}</button>
-        </form>
+        <section className="rider-login-shell">
+          <div className="rider-login-art">
+            <p className="rider-login-brand"><img src="/apna-brand-192.png" width="52" height="52" alt="" /> Apna Baithak</p>
+            <img src="/ride.svg" alt="" className="rider-illustration" />
+            <p className="rider-login-city"><Icon name="pin" /> Eldeco City, Lucknow</p>
+          </div>
+          <form onSubmit={login} className="rider-login-card">
+            <div className="rider-eyebrow">Delivery partner</div>
+            <h1>Rider sign-in</h1>
+            <p>Use the account provided by your restaurant admin.</p>
+            <label>Email address
+              <span className="rider-field"><Icon name="mail" /><input value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" type="email" placeholder="you@example.com" required /></span>
+            </label>
+            <div>
+              <label htmlFor="rider-password">Password</label>
+              <div className="rider-field">
+                <Icon name="lock" />
+                <input id="rider-password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" type={reveal ? "text" : "password"} placeholder="Enter your password" required />
+                <button type="button" aria-label={reveal ? "Hide password" : "Show password"} onClick={() => setReveal(!reveal)}><Icon name={reveal ? "hidden" : "eye"} /></button>
+              </div>
+            </div>
+            <button className="rider-button rider-button-primary" type="submit" disabled={signingIn}>{signingIn ? "Signing in…" : "Sign in"}<Icon name="arrow" /></button>
+            <small>Location sharing starts when you go on duty.</small>
+          </form>
+        </section>
       </main>
     );
   }
@@ -331,7 +388,12 @@ function App() {
   const cashOrders = orders.filter(hasCashDue);
   const history = orders.filter((order) => !isOpen(order));
   const delivered = history.filter((order) => order.status === "DELIVERED");
-  const visible = { active, pickup: pickups, dropoff: enRoute, cash: cashOrders, history }[view];
+  const filtered = { active, pickup: pickups, dropoff: enRoute, cash: cashOrders, history }[view];
+  const search = query.trim().replace(/^#/, "").toLowerCase();
+  const visible = search ? filtered.filter((order) =>
+    [order._id, order.customerName, order.address?.street || order.address, order.landmark]
+      .some((value) => String(value || "").toLowerCase().includes(search))
+  ) : filtered;
   const cashOutstanding = cashOrders.reduce((sum, order) => sum + (Number(order.amount) || 0), 0);
   const gpsFresh = onDuty && gps?.at && dutyClock - gps.at < 90000;
   const gpsNote = !onDuty ? "Location sharing paused" : gps?.error || (gpsFresh ? `Location shared · ±${gps.accuracy} m` : gps?.at ? "Location update overdue" : "Waiting for GPS");
@@ -342,27 +404,27 @@ function App() {
       <ToastContainer />
       <header className="rider-header">
         <div className="rider-header-inner">
-          <div className="rider-brand"><img src="https://apnabaithak.com/apna-brand-192.png" width="40" height="40" alt="" /><div><span>Apna Baithak</span><strong>Rider workspace</strong></div></div>
+          <div className="rider-brand"><img src="/apna-brand-192.png" width="40" height="40" alt="" /><div><span>Apna Baithak</span><strong>Rider workspace</strong></div></div>
           <div className="rider-account">
             <button className="rider-button rider-duty" type="button" aria-label="Available for deliveries" aria-pressed={onDuty} onClick={() => updateDuty(!onDuty)} disabled={dutyBusy}>
               {dutyBusy ? "Updating…" : onDuty ? "On duty" : "Off duty"}
             </button>
-            <button type="button" className="rider-button rider-signout" onClick={logout} disabled={dutyBusy || Boolean(orderBusy)}>Sign out</button>
+            <button type="button" className="rider-button rider-signout" onClick={logout} aria-label="Sign out" disabled={dutyBusy || Boolean(orderBusy)}><Icon name="logout" /><span>Sign out</span></button>
           </div>
         </div>
       </header>
       <main className="rider-main">
         <div className="rider-main-heading">
-          <div><h1>My deliveries</h1><p>{gpsNote}</p></div>
+          <div><h1>My deliveries</h1><p className="rider-gps"><Icon name="pin" />{gpsNote}</p></div>
           <button className="rider-button rider-button-secondary" type="button" onClick={() => load()} disabled={refreshing}>
-            {refreshing ? "Refreshing…" : "Refresh"}
+            <Icon name="refresh" />Refresh
           </button>
         </div>
         <div className="rider-summary" aria-label="Queue summary">
-          <div><span>Pickup queue</span><strong>{pickups.length}</strong></div>
-          <div><span>En route</span><strong>{enRoute.length}</strong></div>
-          <div><span>Recent deliveries</span><strong>{delivered.length}</strong></div>
-          <div><span>Cash to collect</span><strong>{formatAmount(cashOutstanding)}</strong></div>
+          <div><Icon name="bag"/><span>Pickups</span><strong>{pickups.length}</strong></div>
+          <div><Icon name="navigate"/><span>En route</span><strong>{enRoute.length}</strong></div>
+          <div><Icon name="done"/><span>Delivered</span><strong>{delivered.length}</strong></div>
+          <div><Icon name="paid"/><span>Cash due</span><strong>{formatAmount(cashOutstanding)}</strong></div>
         </div>
         <section className="rider-queue" aria-label="Delivery queue">
           <div className="rider-queue-controls">
@@ -371,12 +433,15 @@ function App() {
                 <button key={id} className="rider-button" aria-pressed={view === id} type="button" onClick={() => setView(id)}>{label}</button>
               ))}
             </div>
-            {lastSync && <p>Synced {syncClock.format(lastSync)}</p>}
+            <label className="rider-field rider-search"><Icon name="search" /><input type="search" aria-label="Search this view" placeholder="Order ID, name or street" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           </div>
+          {lastSync && <p className="rider-sync">Synced {syncClock.format(lastSync)} · {visible.length} shown</p>}
           {queueState === "error" && <p className="rider-notice" role="status">Could not refresh assignments. {lastSync ? "Showing the last synced orders." : "Use Refresh to try again."}</p>}
           {queueState === "loading" && <p role="status">Loading assignments…</p>}
           {queueState === "ready" && visible.length === 0 && (
-            <div className="rider-empty"><h2>{queueViews.find((entry) => entry.id === view).empty}</h2></div>
+            <div className="rider-empty"><Icon name={search ? "search" : "bag"} /><h2>{search ? "No matches in this view" : queueViews.find((entry) => entry.id === view).empty}</h2>
+              {search && <button type="button" className="rider-button rider-button-secondary" onClick={() => setQuery("")}>Clear search</button>}
+            </div>
           )}
           <div className="rider-delivery-grid">
             {visible.map((order) => (

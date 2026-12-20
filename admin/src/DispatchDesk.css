@@ -24,30 +24,30 @@ body[data-theme="dark"] .dispatch-desk {
 .desk-banner {
   display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: center;
   flex-wrap: wrap;
   gap: 16px;
-  padding: clamp(19px, 4vw, 32px);
+  padding: 0;
   border-radius: 20px;
-  background: #263f34;
-  color: #fcf8ed;
+  background: transparent;
+  color: var(--text);
 }
-.desk-banner h2 { margin: 0 0 6px; font-size: clamp(29px, 5vw, 45px); line-height: 1.08; }
-.desk-banner p { margin: 0; color: #d8e4d4; }
+.desk-banner h2 { margin: 5px 0 0; font-size: clamp(26px, 4vw, 36px); letter-spacing: -.04em; line-height: 1.08; }
+.desk-banner p { margin: 0; color: var(--brand); }
 .desk-banner-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.desk-banner-actions span { border-radius: 30px; padding: 8px 12px; background: #365747; font-size: .875rem; font-weight: 700; }
+.desk-banner-actions span { border-radius: 30px; padding: 8px 12px; background: var(--desk-pill); color: var(--desk-pill-text); font-size: .875rem; font-weight: 700; }
 .desk-banner-actions button, .desk-primary {
   min-height: 42px;
   padding: 8px 14px;
-  border: 1px solid #f7d393;
+  border: 1px solid var(--action);
   border-radius: 9px;
-  background: #f7d393;
-  color: #332611;
+  background: var(--action);
+  color: white;
   font: inherit;
   font-weight: 750;
 }
 
-.desk-queues { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.desk-queues { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .desk-queue {
   display: grid;
   justify-items: start;
@@ -70,7 +70,7 @@ body[data-theme="dark"] .dispatch-desk {
   display: grid;
   grid-template-columns: minmax(175px, 1.8fr) repeat(4, minmax(0, 1fr));
   gap: 9px;
-  padding: 10px 0;
+  padding: 0;
 }
 .desk-controls label, .desk-rider-field { min-width: 0; display: grid; gap: 6px; font-size: .875rem; font-weight: 680; }
 .desk-controls input, .dispatch-desk select {
@@ -146,7 +146,7 @@ body[data-theme="dark"] .dispatch-desk {
 .desk-message, .desk-empty { margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .desk-empty p { margin: 0 0 8px; }
 
-@media (max-width: 780px) {
+@media (max-width: 960px) {
   .desk-queues { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .desk-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .desk-search { grid-column: 1 / -1; }
@@ -154,4 +154,37 @@ body[data-theme="dark"] .dispatch-desk {
 @media (max-width: 620px) {
   .desk-order-grid { grid-template-columns: minmax(0, 1fr); }
   .desk-controls, .desk-queues { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.desk-queue { grid-template-rows:auto 1fr auto; transition:border-color .16s; }
+.desk-queue[aria-pressed=true] { background:#42251b; color:#fffaf3; border-color:transparent; box-shadow:none; }
+.desk-queue[aria-pressed=true] small { color:#ffdfc4; }
+.desk-queue[aria-pressed=true] b { color:#ffb375; }
+.desk-queue small { font-size:.77rem; }
+.desk-controls label { margin:0; }
+.desk-order, .desk-actions, .desk-controls label { grid-template-columns:minmax(0,1fr); }
+.desk-actions .desk-primary { justify-self:stretch; }
+.desk-stage--placed { background:#ffe9d9; color:#9b360e; }
+.ticket-heading { display:none; }
+.ticket-print { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:9px; min-height:40px; }
+@media (max-width:960px) {
+  .desk-queue { display:flex; justify-content:space-between; align-items:center; gap:5px; }
+  .desk-queue small { display:none; }
+  .desk-queue span { font-size:.8rem; }
+  .desk-queue b { font-size:1.22rem; }
+}
+@media (max-width:620px) {
+  .desk-banner { gap:8px; }
+  .desk-banner-actions { width:100%; justify-content:space-between; }
+  .desk-banner-actions span, .desk-banner-actions button { font-size:.8rem; }
+  .desk-controls input { font-size:16px; }
+  .desk-controls label { font-size:13px; }
+  .desk-queue { min-height:46px; }
+  .desk-list-heading p { font-size:.74rem; }
+}
+@media print {
+  body:has(.print-ticket) :is(.admin-header,.Toastify,.dispatch-desk > :not(.desk-order-grid),.desk-order:not(.print-ticket),.desk-order-top,.desk-order-customer,.desk-contact,.desk-actions,.desk-order-line span:nth-child(2)) { display:none !important; }
+  body:has(.print-ticket), .admin:has(.print-ticket), .admin:has(.print-ticket) main, .print-ticket, .print-ticket .desk-order-note, .print-ticket .desk-placed { padding:0; color:black; background:white; box-shadow:none; border:0; }
+  .desk-order-grid:has(.print-ticket) { display:block; }
+  .print-ticket { font-family:monospace; }
+  .print-ticket .ticket-heading { display:block; font-size:16px; font-weight:bold; }
 }

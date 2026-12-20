@@ -6,7 +6,8 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { assets } from "../../assets/assets";
 import { StoreContext } from "../../Context/StoreContext";
 import { disableDevicePush } from "../../lib/devicePush";
-import { recordSearch } from "../../lib/searchHistory";
+import HomeSearch from "../../pages/Home/HomeSearch";
+import Icon from "../Icon";
 import "./Navbar.css";
 import PropTypes from "prop-types";
 
@@ -19,46 +20,13 @@ const NAV_LINKS = [
 ];
 
 const Navbar = ({ setShowLogin }) => {
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [q, setQ] = useState("");
+
   const [unread, setUnread] = useState(null);
-  const { cartItems, token, url, setToken, theme, toggleTheme } = useContext(StoreContext);
+  const { food_list, cartItems, token, url, setToken, theme, toggleTheme } = useContext(StoreContext);
   const navigate = useNavigate();
   const location = useLocation();
-  const nav = useRef(null);
-  const trigger = useRef(null);
   const drawer = useRef(null);
-
-  const close = () => setSearchOpen(false);
-  const toggleSearch = (event) => {
-    trigger.current = event.currentTarget;
-    setSearchOpen((open) => !open);
-  };
-
-  useEffect(() => {
-    setSearchOpen(false);
-    drawer.current?.close();
-  }, [location.key]);
-
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === "Escape" && searchOpen) {
-        setSearchOpen(false);
-        trigger.current?.focus();
-      }
-    };
-    const onOutsideClick = (event) => {
-      if (!nav.current?.contains(event.target)) setSearchOpen(false);
-    };
-    if (searchOpen) {
-      window.addEventListener("keydown", onKey);
-      document.addEventListener("pointerdown", onOutsideClick);
-    }
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onOutsideClick);
-    };
-  }, [searchOpen]);
+  useEffect(() => { drawer.current?.close(); }, [location.key]);
 
   useEffect(() => {
     if (!token) return;
@@ -81,74 +49,45 @@ const Navbar = ({ setShowLogin }) => {
   const cartCount = Object.values(cartItems || {}).reduce((a, b) => a + (b || 0), 0);
   const themeLabel = theme === "light" ? "Use dark theme" : "Use light theme";
 
-  const doSearch = (event) => {
-    event.preventDefault();
-    const query = q.trim();
-    if (!query) return;
-    recordSearch(query);
-    navigate(`/menu?q=${encodeURIComponent(query)}`);
-    setQ("");
-    close();
-  };
-
   const logout = () => {
     disableDevicePush(url, token).catch(() => {});
     localStorage.removeItem("token");
     localStorage.removeItem("ab_phone");
     localStorage.removeItem("ab_phone_verified");
     setToken("");
-    close();
+
     navigate("/");
   };
 
   return (
-    <nav className="navbar" aria-label="Main menu" ref={nav}>
+    <div className="nav-shell"><nav className="navbar" aria-label="Main menu">
       <div className="navbar-brand-group">
         <button type="button" className="hamburger side-menu-trigger" aria-label={unreadCount > 0 ? `Open navigation, ${unreadCount} unread messages` : "Open navigation"}
           aria-haspopup="dialog" aria-controls="main-navigation-drawer"
-          onClick={() => { close(); drawer.current.showModal(); }}>
+          onClick={() => { drawer.current.showModal(); }}>
           <span /><span /><span />
           {unreadCount > 0 && <small className="icon-badge cart-badge" aria-hidden="true">{Math.min(unreadCount, 99)}</small>}
         </button>
-        <Link to="/" className="brand" onClick={close}>
+        <Link to="/" className="brand">
           <img className="brand-logo" src={assets.baithakLogo} alt="" />
           <span className="text-logo">
             Apna Baithak
-            <span>Pure Veg · Lucknow</span>
+            <span><Icon name="pin" size={14}/> Eldeco City, Lucknow</span>
           </span>
         </Link>
       </div>
+      {location.pathname !== "/menu" && <HomeSearch key={location.key} foods={food_list} />}
       <div className="navbar-right">
-        <NavLink to="/menu" className="navbar-menu-link" onClick={close}>Menu</NavLink>
-        <button
-          type="button"
-          className="nav-icon-btn"
-          onClick={toggleSearch}
-          aria-label="Search dishes"
-          aria-expanded={searchOpen}
-          aria-controls={searchOpen ? "navbar-search" : undefined}
-        >
-          <img src={assets.search_icon} alt="" />
-        </button>
-        <Link to="/cart" className="nav-icon-btn cart-link" onClick={close} aria-label={cartCount ? `Cart, ${cartCount} items` : "Cart"}>
-          <img src={assets.basket_icon} alt="" />
-          {cartCount > 0 && <span className="icon-badge cart-badge" aria-hidden="true">{cartCount}</span>}
+        <NavLink to="/menu" className="nav-menu">Menu</NavLink>
+        <NavLink to="/myorders" className="nav-orders"><Icon name="orders"/>My orders</NavLink>
+        <NavLink to="/wishlist" aria-label="Favourites" className="nav-wish"><Icon name="heart" size={22}/></NavLink>
+        {token ? <Link to="/profile" aria-label="My profile"><Icon name="user"/><span>Profile</span></Link>
+         : <button type="button" aria-label="Sign in" onClick={() => setShowLogin(true)}><Icon name="user"/><span>Sign in</span></button>}
+        <Link to="/cart" className="cart-link" aria-label={cartCount ? `Cart, ${cartCount} items` : "Cart"}>
+          <Icon name="bag"/><span>Cart</span>
+          {cartCount > 0 && <b>{cartCount}</b>}
         </Link>
       </div>
-      {searchOpen && (
-        <form id="navbar-search" className="navbar-search-bar" onSubmit={doSearch}>
-          <input
-            autoFocus
-            type="search"
-            aria-label="Search dishes"
-            value={q}
-            onChange={(event) => setQ(event.target.value)}
-            maxLength={120} placeholder="Search पनीर, momos or thali"
-          />
-          <button type="submit" className="ns-go">Search</button>
-          <button type="button" className="ns-close" aria-label="Close search" onClick={() => { close(); trigger.current?.focus(); }}>×</button>
-        </form>
-      )}
       <dialog id="main-navigation-drawer" ref={drawer} className="side-menu" aria-labelledby="side-menu-title"
         onClick={(event) => { if (event.target === event.currentTarget) drawer.current.close(); }}>
         <div className="side-menu-body">
@@ -171,7 +110,7 @@ const Navbar = ({ setShowLogin }) => {
           </section>
         </div>
       </dialog>
-    </nav>
+    </nav></div>
   );
 };
 

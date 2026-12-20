@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Icon from "../../components/Icon";
+import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import { indexFoodSearch, scoreFoodSearch } from "../../lib/foodSearch";
 import { readSearchHistory, recordSearch, saveSearchHistory } from "../../lib/searchHistory";
@@ -53,12 +55,13 @@ export default function HomeSearch({ foods }) {
           setOpen(false);
         }
       }}>
+      <button type="submit" aria-label="Search menu"><Icon name="search" size={21}/></button>
       <input ref={input} type="search" aria-label="Search the menu" maxLength={120} autoComplete="off"
         aria-controls={open ? "home-search-card" : undefined}
-        placeholder="Search पनीर, momos or thali" value={query}
+        placeholder="Search for thali, पनीर, momos…" value={query}
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
         onChange={(event) => { setQuery(event.target.value); setOpen(true); }} />
-      <button type="submit">Search menu</button>
+
       {open && (
         <div id="home-search-card" className="home-search-card">
           {!term && recent.length > 0 && (
@@ -85,3 +88,5 @@ export default function HomeSearch({ foods }) {
     </form>
   );
 }
+
+HomeSearch.propTypes = { foods: PropTypes.array.isRequired };

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" fill="none">
+  <defs>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffbf68"/><stop offset="1" stop-color="#e9551c"/>
+    </linearGradient>
+    <g id="wheel" stroke="#351d19">
+      <circle r="42" fill="#2b1b1b" stroke="#ffdbac" stroke-width="3"/>
+      <circle r="27" fill="#dec4a7" stroke="#150f14" stroke-width="4"/>
+      <circle r="11" fill="#fff1d0" stroke-width="4"/>
+    </g>
+    <g id="tower" fill="#ae391c">
+      <path d="M0 0h24v-85H0zM-3-87h30v-5H-3zM0-95h24q2-10-12-21Q-2-105 0-95"/>
+      <path d="M12-112v-17" stroke="#ae391c" stroke-width="3"/>
+      <path d="M7-57h10v-17q-5-10-10 0z" fill="#ef8d42"/>
+    </g>
+  </defs>
+  <circle cx="240" cy="169" r="154" fill="url(#sun)"/>
+  <g opacity=".65">
+    <use href="#tower" x="110" y="222"/><use href="#tower" x="340" y="222"/>
+    <path d="M92 217h296l-12 23H103zM134 183h211v40H134z" fill="#ae391c"/>
+  </g>
+  <g stroke="#fff0c7" stroke-width="2.5" stroke-linecap="round">
+    <path d="M79 156q-63-86 39-97c80-8 108 98 192 9 32-34 75-40 99-12" stroke-dasharray="5 9"/>
+    <path d="M198 60l-6-5m6 5q3-6 10-6M280 38l-6-5m6 5q3-6 10-6M244 74l-5-4m5 4q3-5 8-5"/>
+  </g>
+  <path d="M407 118s-26-29-26-43a26 26 0 0 1 52 0q0 14-26 43Z" fill="#f56628" stroke="#ffdfb1" stroke-width="4"/>
+  <circle cx="407" cy="75" r="10" fill="#fff3de"/>
+  <path fill="#351d19" d="M0 255h480v65H0z"/>
+  <path d="M30 281h421" stroke="#f7aa6c" stroke-width="3" stroke-linecap="round"/>
+  <use href="#wheel" x="135" y="237"/><use href="#wheel" x="346" y="237"/>
+  <g stroke="#381b17" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M301 214q23-47 64-18l21 18z" fill="#ffe3bb"/>
+    <path d="M309 115l37 122" stroke-width="10"/>
+    <path fill="#ef5420" d="M82 221q8-53 54-56h82q-16 32 4 47h54q28-43 17-87l18-8q44 37 13 78-15 22-39 37H167q-25-16-85-11Z"/>
+    <path d="M314 141q13 12 12 28M101 204q11-22 35-24" stroke="#ffac53"/>
+    <path d="M285 108l-15-20-9-2m20 29h25"/>
+    <path d="M318 102v26h-16q-19-15 0-26Z" fill="#ee571d"/>
+    <path d="M318 102v26q22-12 0-26Z" fill="#ffe478"/>
+    <rect x="114" y="146" width="111" height="20" rx="10" fill="#75371f"/>
+    <rect x="83" y="98" width="87" height="63" rx="8" fill="#ffcb69"/>
+    <path d="M83 115h87M117 112v-11h19v11M126 128v21m-9-16 18 10m-18 0 18-10" stroke-width="4"/>
+    <path d="M107 236h72" stroke-width="14"/><path d="M105 235h66" stroke-width="5" stroke="#cda785"/>
+  </g>
+  <path d="M48 193h29M34 210h32M57 227h16" stroke="#ffb464" stroke-width="4" stroke-linecap="round"/>
+</svg>

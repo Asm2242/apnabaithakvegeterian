@@ -6,7 +6,7 @@ import { StoreContext } from "../../Context/StoreContext";
 import "./PhoneSignIn.css";
 
 export default function PhoneSignIn({ onSuccess }) {
-  const { url, setToken, loadCartData } = useContext(StoreContext);
+  const { url, setToken, loadCartData, cartItems } = useContext(StoreContext);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
@@ -66,8 +66,8 @@ export default function PhoneSignIn({ onSuccess }) {
       }
       localStorage.setItem("token", data.token);
       setToken(data.token);
-      await loadCartData(data.token);
-      toast.success(`Welcome, ${data.name || "friend"}!`);
+      await loadCartData(data.token, cartItems);
+      toast.success("Signed in successfully");
       onSuccess();
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not sign in. Please try again.");
@@ -78,20 +78,23 @@ export default function PhoneSignIn({ onSuccess }) {
 
   return (
     <form className="phone-sign-in" onSubmit={submit} noValidate>
-      <h2>Sign in with your mobile</h2>
+      <h2>{codeSent ? "Enter your code" : "Sign in to order"}</h2>
+      <p className="phone-hint" role="status">{codeSent
+        ? "Your 6-digit code is valid for 5 minutes. Check for a text or an automated call."
+        : "Use your mobile number to save addresses and track your orders."}</p>
       {codeSent ? (
         <label>
-          Enter the OTP sent to +91 {phone}
+          OTP for +91 {phone}
           <input ref={codeInput} type="text" inputMode="numeric" autoComplete="one-time-code"
-            placeholder="6-digit OTP" maxLength={6} value={code} disabled={busy}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} />
+            placeholder="6-digit OTP" value={code} disabled={busy}
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} />
         </label>
       ) : (
         <label>
           Mobile number (+91)
           <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="Mobile number"
-            maxLength={10} value={phone} disabled={busy}
-            onChange={(event) => setPhone(event.target.value.replace(/\D/g, ""))} />
+            value={phone} disabled={busy}
+            onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").replace(/^91(?=\d{10}$)|^0(?=\d{10}$)/, ""))} />
         </label>
       )}
       <button className="otp-gate-btn" type="submit" disabled={busy || (!codeSent && resendIn > 0)}>

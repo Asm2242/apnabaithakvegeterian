@@ -4,6 +4,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
 import FoodItem from "../../components/FoodItem/FoodItem";
+import Icon from "../../components/Icon";
 import ReviewBox from "../../components/ReviewBox/ReviewBox";
 import "./FoodDetail.css";
 
@@ -24,14 +25,20 @@ const FoodDetail = () => {
   const [size, setSize] = useState("Regular");
 
   useEffect(() => {
+    const controller = new AbortController();
+    const options = {signal: controller.signal, timeout: 10000};
     setLoading(true);
+    setFood(null);
+    setReviews([]);
+    setRelated([]);
     Promise.all([
-      axios.get(`${url}/api/food/${id}`),
-      axios.get(`${url}/api/food/list`),
-      axios.get(`${url}/api/review/${id}`),
+      axios.get(`${url}/api/food/${id}`, options),
+      axios.get(`${url}/api/food/list`, options).catch(() => ({data:{}})),
+      axios.get(`${url}/api/review/${id}`, options).catch(() => ({data:{}})),
     ])
       .then(([one, all, rev]) => {
-        if (one.data.success) {
+        if (controller.signal.aborted) return;
+        if (one.data.success && one.data.data?._id) {
           setFood(one.data.data);
           setSize(pickDefaultSize(one.data.data));
         }
@@ -41,9 +48,10 @@ const FoodDetail = () => {
         }
         if (rev.data.success) setReviews(rev.data.data || []);
       })
-      .catch(() => toast.error("Dish load nahi hua"))
-      .finally(() => setLoading(false));
+      .catch(() => { if (!controller.signal.aborted) toast.error("Could not load dish details"); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     window.scrollTo(0, 0);
+    return () => controller.abort();
   }, [id, url]);
 
   useEffect(() => {
@@ -99,8 +107,8 @@ const FoodDetail = () => {
         <div className="fd-image-wrap">
           <img src={imgUrl(food.image)} alt={food.name} />
           {soldOut && <div className="fd-soldout">SOLD OUT</div>}
-          <button className={`fd-wish ${wished ? "active" : ""}`} onClick={() => toggleWish(String(food._id))} title="Save to wishlist">
-            {wished ? "❤️" : "🤍"}
+          <button className={`fd-wish ${wished ? "active" : ""}`} onClick={() => toggleWish(String(food._id))} aria-pressed={wished} aria-label={wished ? "Remove from favourites" : "Save to favourites"}>
+            <Icon name="heart" filled={wished}/>
           </button>
         </div>
 
@@ -189,7 +197,7 @@ const FoodDetail = () => {
 
       {related.length > 0 && (
         <section className="fd-related">
-          <h2>🍽️ More from {food.category}</h2>
+          <h2>More from {food.category}</h2>
           <div className="fd-related-grid">
             {related.map((item) => (
               <FoodItem

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-320 -320 640 640">
+<defs>
+<g id="petal" fill="none" stroke="#cd631b" stroke-width="1.3">
+<path d="M-23 -228Q-27 -248 0 -290Q27 -248 23 -228 M-18 -225Q-24 -246 0 -281Q24 -246 18 -225 M-9 -233Q-13 -240 0 -264Q13 -240 9 -233Q8 -225 0 -223Q-8 -225 -9 -233Z"/>
+<path d="M-22 -218Q1 -242 22 -218 M-23 -212Q0 -229 23 -212 M-24 -207Q0 -215 24 -207"/>
+<circle cy="-236" r="4"/><circle cy="-299" r="3" fill="#cd631b"/>
+<g transform="rotate(6)"><path d="M0 -251Q-17 -268 0 -288Q17 -268 0 -251 M0 -266V-249 M0 -237Q-19 -255 -8 -291Q0 -306 0 -312Q0 -306 8 -291Q19 -255 0 -237Z"/><circle r="2.5" cy="-275"/></g>
+</g>
+</defs>
+<g fill="none" stroke="#cd631b" stroke-width="1.4"><circle r="206"/><circle r="202"/><circle r="197" stroke-width="3" stroke-dasharray="2 5"/><circle r="316" stroke-dasharray="2 7"/></g>
+<use href="#petal" transform="rotate(0)"/>
+<use href="#petal" transform="rotate(12)"/>
+<use href="#petal" transform="rotate(24)"/>
+<use href="#petal" transform="rotate(36)"/>
+<use href="#petal" transform="rotate(48)"/>
+<use href="#petal" transform="rotate(60)"/>
+<use href="#petal" transform="rotate(72)"/>
+<use href="#petal" transform="rotate(84)"/>
+<use href="#petal" transform="rotate(96)"/>
+<use href="#petal" transform="rotate(108)"/>
+<use href="#petal" transform="rotate(120)"/>
+<use href="#petal" transform="rotate(132)"/>
+<use href="#petal" transform="rotate(144)"/>
+<use href="#petal" transform="rotate(156)"/>
+<use href="#petal" transform="rotate(168)"/>
+<use href="#petal" transform="rotate(180)"/>
+<use href="#petal" transform="rotate(192)"/>
+<use href="#petal" transform="rotate(204)"/>
+<use href="#petal" transform="rotate(216)"/>
+<use href="#petal" transform="rotate(228)"/>
+<use href="#petal" transform="rotate(240)"/>
+<use href="#petal" transform="rotate(252)"/>
+<use href="#petal" transform="rotate(264)"/>
+<use href="#petal" transform="rotate(276)"/>
+<use href="#petal" transform="rotate(288)"/>
+<use href="#petal" transform="rotate(300)"/>
+<use href="#petal" transform="rotate(312)"/>
+<use href="#petal" transform="rotate(324)"/>
+<use href="#petal" transform="rotate(336)"/>
+<use href="#petal" transform="rotate(348)"/>
+</svg>

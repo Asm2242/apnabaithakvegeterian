@@ -1,109 +1,30 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Baloo+2:wght@500;600;700;800&display=swap');
+@font-face{font-family:Outfit;src:url('/fonts/outfit-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:"Baloo 2";src:url('/fonts/baloo-2-latin-wght-normal.woff2') format('woff2');font-weight:400 800;font-display:swap}
+@font-face{font-family:"Baloo 2";src:url('/fonts/baloo-2-devanagari-wght-normal.woff2') format('woff2');font-weight:400 800;font-display:swap;unicode-range:U+0900-097F,U+200C-200D,U+20B9}
 
 :root {
-  --cream: #F8F8F0;
-  --cream-2: #F2F2E5;
-  --cream-3: #E8EAD8;
-  --saffron: #FF6F00;
-  --saffron-deep: #E65100;
-  --marigold: #FFD54F;
-  --marigold-deep: #FFB300;
-  --maroon: #293821;
-  --maroon-deep: #2E0808;
-  --maroon-soft: #6E2A18;
-  --leaf: #2E7D32;
-  --gold-glow: 0 0 24px rgba(255, 213, 79, 0.55);
-  --gold-glow-strong: 0 0 44px rgba(255, 213, 79, 0.9), 0 18px 48px -12px rgba(255, 111, 0, 0.85);
-  --saffron-glow: 0 0 22px rgba(255, 111, 0, 0.5);
-  --card-shadow: 0 10px 30px -12px rgba(74, 14, 14, 0.25);
-  --card-shadow-lg: 0 24px 60px -24px rgba(74, 14, 14, 0.45);
-  --text: #262F22;
-  --text-soft: #606752;
-  --line: #DFE2D2;
+  --cream:#fffbf5; --cream-2:#fff4e4; --cream-3:#f9e8d2; --paper:#fff;
+  --saffron:#e95516; --saffron-deep:#bc390b; --marigold:#ffd56a; --marigold-deep:#f5ac32;
+  --maroon:#381b0f; --maroon-deep:#2e0808; --maroon-soft:#6e2a18;
+  --leaf:#307037; --text:#331c13; --text-soft:#745e51; --line:#eedfd1;
+  --accent:#c94113; --action:#d44310;
+  --card-shadow:0 5px 18px #5727050a; --card-shadow-lg:0 14px 36px #64230519;
+  --gold-glow:var(--card-shadow); --gold-glow-strong:var(--card-shadow-lg); --saffron-glow:var(--card-shadow);
+  --page:min(1260px,90%);
 }
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: 'Outfit', sans-serif;
-}
-
-body {
-  min-height: 100vh;
-  background:
-    radial-gradient(900px 420px at 12% -6%, rgba(92, 126, 61, 0.12), transparent 60%),
-    radial-gradient(800px 380px at 95% 4%, rgba(241, 174, 74, 0.12), transparent 55%),
-    var(--cream);
-  color: var(--text);
-}
-
-/* Decorative layers stay behind the page and never receive input. */
-body {
-  isolation: isolate;
-  --ambient-first: radial-gradient(ellipse at 12% 32%, #8fae65 0%, transparent 62%);
-  --ambient-second: radial-gradient(ellipse at 82% 61%, #f6bf70 0%, transparent 61%);
-  --ambient-pattern: repeating-linear-gradient(128deg, transparent 0 24px, #8c9d5b18 25px 26px, transparent 27px 48px);
-  --ambient-opacity: .56;
-}
-
-html[data-theme="dark"] body {
-  --ambient-first: radial-gradient(ellipse at 16% 29%, #a13519 0%, transparent 61%);
-  --ambient-second: radial-gradient(ellipse at 83% 66%, #bc621c 0%, transparent 59%);
-  --ambient-pattern: radial-gradient(circle, #ffd07742 0 1px, transparent 1.6px) 0 0 / 27px 27px;
-  --ambient-opacity: .64;
-}
-
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: var(--ambient-opacity);
-}
-
-body::before {
-  background: var(--ambient-first);
-  animation: ambient-drift 21s ease-in-out infinite alternate;
-}
-
-body::after {
-  background: var(--ambient-second), var(--ambient-pattern);
-  animation: ambient-drift 26s -8s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes ambient-drift {
-  from { transform: translate(-4%, -5%) scale(1.14); }
-  to { transform: translate(5%, 5%) scale(1.22); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body::before,
-  body::after { animation: none; }
-}
-
-/* ---- dark theme ---- */
+* {margin:0; padding:0; box-sizing:border-box; font-family:Outfit,"Baloo 2",sans-serif}
+body {min-height:100vh; background:var(--cream); color:var(--text)}
+button, a, input, select, textarea {touch-action:manipulation}
+button,select {cursor:pointer}
+svg {flex-shrink:0}
 html[data-theme="dark"] {
-  --cream: #1C130C;
-  --cream-2: #241A12;
-  --cream-3: #2E2015;
-  --text: #F6ECDD;
-  --text-soft: #B9A88F;
-  --line: #3A2A1A;
-  --maroon: #FFD54F;
-  --card-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
-  --card-shadow-lg: 0 24px 60px -24px rgba(0, 0, 0, 0.85);
+  --cream:#19120f; --cream-2:#302119; --cream-3:#432e21; --paper:#251a14;
+  --text:#fff4e6; --text-soft:#d7bea9; --line:#4a3528; --maroon:#ffdfae;
+  --accent:#ff9f65; --leaf:#96d491;
+  --card-shadow:0 6px 24px #0002; --card-shadow-lg:0 16px 44px #0004;
 }
-html[data-theme="dark"] body {
-  background:
-    radial-gradient(1100px 480px at 50% 112%, rgba(255, 111, 0, 0.3), transparent 62%),
-    radial-gradient(700px 360px at 12% 108%, rgba(255, 213, 79, 0.14), transparent 60%),
-    radial-gradient(700px 360px at 88% 108%, rgba(255, 111, 0, 0.16), transparent 60%),
-    linear-gradient(180deg, #160b06 0%, #26110a 38%, #3b180c 72%, #4a0e0e 100%);
-  color: var(--text);
-}
+@media(max-width:800px){:root{--page:calc(100% - 32px)}}
+@media(max-width:365px){:root{--page:calc(100% - 22px)}}
 html[data-theme="dark"] .food-item,
 html[data-theme="dark"] .cart-total,
 html[data-theme="dark"] .login-popup-container,
@@ -166,10 +87,11 @@ a {
 /* headings get the rounded, friendly display face */
 h1, h2, h3 {
   font-family: 'Baloo 2', 'Outfit', sans-serif;
-  letter-spacing: 0.2px;
+  letter-spacing: -.025em;
+  line-height: 1.2;
 }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 
 @keyframes sectionIn {
   from { opacity: 0; transform: translateY(24px); }
@@ -177,7 +99,8 @@ html { scroll-behavior: smooth; }
 }
 
 .app {
-  width: min(1440px, calc(100% - clamp(24px, 6vw, 96px)));
+  width: var(--page);
+  min-height: 55vh;
   margin-inline: auto;
 }
 
@@ -192,7 +115,7 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 3px solid rgba(255, 213, 79, 0.75);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -252,3 +175,10 @@ html { -webkit-tap-highlight-color: transparent; }
   border-radius: 10px;
   cursor: pointer;
 }
+
+@media(prefers-reduced-motion:reduce){
+  *, *::before, *::after {animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; scroll-behavior:auto!important}
+}
+.Toastify__toast--success,.Toastify__toast--error {color:#fff!important}
+.Toastify__toast--success .Toastify__toast-icon svg,.Toastify__toast--error .Toastify__toast-icon svg {fill:#fff}
+.Toastify__toast--success .Toastify__close-button,.Toastify__toast--error .Toastify__close-button {color:#fff;opacity:.9}

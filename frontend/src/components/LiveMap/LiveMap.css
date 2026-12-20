@@ -1,46 +1,21 @@
-.live-map {
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid #ffd54f;
-  margin-top: 10px;
-  box-shadow: 0 14px 34px -18px rgba(74, 14, 14, 0.5);
-  position: relative;
+.live-map {border-radius: 14px; overflow: hidden; border: 1px solid var(--line); isolation: isolate;}
+.route-eta, .live-map-notice, .live-caption {
+  font-size: 14px; padding: 10px; margin: 0; text-align: center;
+  font-weight: 650; background: #edf5ff; color: #144d94;
 }
-.route-eta {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 640;
-  background: #fff;
-  color: #1a73e8;
-  font-size: 13px;
-  font-weight: 800;
-  padding: 8px 14px;
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
-  pointer-events: none;
-  white-space: nowrap;
+.live-map-notice, .live-caption {background: var(--cream-3); color: var(--text);}
+.live-map-box {height: clamp(285px, 42vh, 430px); width: 100%; z-index: 1;}
+.live-map.paused .gm-rider-pulse {display: none;}
+.live-map.paused .gm-rider-body {filter: grayscale(1);}
+.live-recenter {
+  position: absolute; z-index: 650; right: 10px; bottom: 28px;
+  font-size: 14px; line-height: 1; background: white; color: #144d94;
+  padding: 12px; border: 1px solid #c3d9f5; border-radius: 12px; cursor: pointer;
+  font-weight: 700; box-shadow: 0 4px 12px #1f44742a;
 }
-.live-map-notice {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  right: 12px;
-  z-index: 640;
-  background: rgba(220, 38, 38, 0.92);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-  padding: 8px 12px;
-  border-radius: 10px;
+@media (prefers-reduced-motion: reduce) {
+  .live-map .gm-rider-pulse {animation: none;}
 }
-.live-map-box {
-  height: 340px;
-  width: 100%;
-  z-index: 1;
-}
-
 /* ---------- Google-style teardrop pins ---------- */
 .gm-pin-body {
   width: 34px;
@@ -121,18 +96,4 @@
   background: rgba(255, 255, 255, 0.8) !important;
   font-size: 9px;
   border-radius: 6px 0 0 0;
-}
-
-.live-caption {
-  text-align: center;
-  font-size: 13px;
-  color: #ff6f00;
-  font-weight: 600;
-  padding: 8px;
-  margin: 0;
-  background: #fdf6ec;
-}
-html[data-theme="dark"] .live-caption {
-  background: #241a12;
-  color: #ffd54f;
 }

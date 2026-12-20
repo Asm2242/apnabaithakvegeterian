@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
 import LocationPicker from "../../components/LocationPicker/LocationPicker";
+import "../Cart/Cart.css";
 import "./PlaceOrder.css";
 
 const addressFields = (address) => ({
@@ -49,7 +50,7 @@ const PlaceOrder = () => {
 
   const {
     getTotalCartAmount, token, cartLines, url, setCartItems, food_list, priceFor,
-    phone, setShowLogin, orderingOffline,
+    phone, setShowLogin, orderingOffline, cartReady, menuState,
     coupon, applyCoupon,
   } = useContext(StoreContext);
 
@@ -65,6 +66,7 @@ const PlaceOrder = () => {
 
   // init: login gate + saved addresses + gate pin
   useEffect(() => {
+    if (!cartReady || menuState === "loading") return;
     if (!token) {
       toast.info("Login to continue checkout");
       setShowLogin(true);
@@ -107,7 +109,7 @@ const PlaceOrder = () => {
     });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, cartReady, menuState]);
   useEffect(() => {
     const controller = new AbortController();
     const refreshConfig = async () => {
@@ -206,7 +208,7 @@ const PlaceOrder = () => {
 
   const placeOrder = async (e) => {
     e.preventDefault();
-    if (placing || !acceptingOrders || orderingOffline) return;
+    if (!token || placing || !acceptingOrders || orderingOffline || getTotalCartAmount() <= 0) return;
     setPlacing(true);
     try {
       if (payment === "online" && (!rzpKey || !await loadRazorpayScript())) {
@@ -251,7 +253,7 @@ const PlaceOrder = () => {
       setCartItems({});
       if (response.data.cod) {
         applyCoupon(null);
-        toast.success("Order placed! Pay cash on delivery");
+        toast.success(mode === "takeaway" ? "Order placed! Pay at pickup." : "Order placed! Pay cash on delivery.");
         navigate("/success/" + response.data.orderId);
         return;
       }
@@ -323,7 +325,16 @@ const PlaceOrder = () => {
     return dish ? [{ ...line, name: dish.name, amount: priceFor(dish, line.size) * line.qty }] : [];
   });
 
-  if (token && loadingDetails) return <p role="status">Loading saved checkout details…</p>;
+  const servings = contents.reduce((count, item) => count + item.qty, 0);
+  if (!cartReady || menuState === "loading") return <p className="cart-empty" role="status">Preparing checkout…</p>;
+  if (!token) return (
+    <div className="cart-empty">
+      <h1>Sign in to continue</h1>
+      <button type="button" onClick={() => setShowLogin(true)}>Sign in with mobile</button>
+      <Link to="/cart">Back to cart</Link>
+    </div>
+  );
+  if (loadingDetails) return <p role="status">Loading saved checkout details…</p>;
 
   return (
     <div className="checkout-steps">
@@ -348,7 +359,7 @@ const PlaceOrder = () => {
                   else setStep("pin");
                 }}
               >
-                {m === "delivery" ? "🛵 Delivery" : "🛍️ Takeaway"}
+                {m === "delivery" ? "Delivery" : "Takeaway"}
               </button>
             ))}
           </div>
@@ -372,38 +383,38 @@ const PlaceOrder = () => {
                 <p>{[data.flat, data.street, data.city, data.zipcode].filter(Boolean).join(", ")}</p>
                 <p className="muted">Delivery pin saved with this address</p>
                 <div className="checkout-edit-actions">
-                  <button type="button" className="back-btn" disabled={savingDetails} onClick={() => { setConfirmedAddress(null); setStep("details"); }}>Edit details</button>
+                  <button type="button" className="back-btn" disabled={savingDetails} onClick={() => { setConfirmedAddress(null); setStep("details"); }}>Edit details or add notes</button>
                   <button type="button" className="back-btn" disabled={savingDetails} onClick={() => setEditingPin(true)}>Edit pin</button>
                 </div>
                 <button type="button" className="place-order-submit" onClick={() => saveDetails()} disabled={savingDetails}>{savingDetails ? "Saving…" : "Confirm and continue"}</button>
               </div>
             ) : pin && !editingPin ? (
               <div className="step-card loc-confirm-card">
-                <h2>📍 Confirm your delivery location</h2>
+                <h2>Confirm delivery location</h2>
                 <p className="muted">We will deliver to this pinned spot.</p>
                 <div className="loc-confirm-pin">
-                  <div className="loc-confirm-icon">📍</div>
+
                   <div className="loc-confirm-coords">
                     <b>{pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}</b>
                     <small>Exact GPS pin — rider will navigate here</small>
                   </div>
                 </div>
                 <button className="place-order-submit" onClick={savePin}>
-                  ✅ Confirm & continue →
+                  Confirm & continue →
                 </button>
                 <button className="back-btn" onClick={() => setEditingPin(true)}>
-                  ✏️ Edit location
+                  Edit location
                 </button>
               </div>
             ) : (
               <div className="step-card">
-                <h2>📍 Drop your location pin</h2>
+                <h2>Set your delivery pin</h2>
                 <p className="muted">The rider will come straight to this pin. Tap the map or use GPS.</p>
                 <LocationPicker
                   value={pin ? [pin.lat, pin.lng] : null}
                   onChange={(next) => { setPin(next); setConfirmedAddress(null); }}
                 />
-                <button className="place-order-submit" onClick={savePin}>
+                <button className="place-order-submit" disabled={!pin} onClick={savePin}>
                   Save pin & continue →
                 </button>
               </div>
@@ -412,34 +423,34 @@ const PlaceOrder = () => {
 
           {(step === "details" || (step === "pin" && mode === "takeaway")) && (
             <div className="step-card popup-look">
-              <h2>👤 Personal details</h2>
+              <h2>Contact details</h2>
               {saved.length > 0 && mode === "delivery" && (
                 <div className="saved-chips">
-                  {saved.slice(0, 3).map((a) => (
+                  {saved.map((a) => (
                     <button key={a._id} type="button" onClick={() => pickSaved(a)}>
-                      📍 {a.label || a.street?.slice(0, 22) || "Address"}
+                      {a.label || a.street?.slice(0, 22) || "Address"}
                     </button>
                   ))}
                 </div>
               )}
               <form onSubmit={saveDetails}>
-                <input name="fullName" autoComplete="name" value={data.fullName} onChange={onChangeHandler} placeholder="Full name" required />
+                <label>Full name<input name="fullName" autoComplete="name" value={data.fullName} onChange={onChangeHandler} required /></label>
                 <div className="multi-field">
-                  <input name="phone" type="tel" autoComplete="tel" value={data.phone} onChange={onChangeHandler} placeholder="10-digit mobile" required />
-                  <input name="altPhone" value={data.altPhone} onChange={onChangeHandler} placeholder="Alt number (optional)" />
+                  <label>10-digit mobile<input name="phone" type="tel" autoComplete="tel" value={data.phone} onChange={onChangeHandler} required /></label>
+                  <label>Alt number (optional)<input type="tel" name="altPhone" value={data.altPhone} onChange={onChangeHandler} /></label>
                 </div>
                 {mode === "delivery" && (
                   <>
-                    <input name="flat" value={data.flat} onChange={onChangeHandler} placeholder="Block / Building / Apartment / Flat" />
-                    <input name="street" value={data.street} onChange={onChangeHandler} placeholder="House / flat, street" required />
+                    <label>Flat or building (optional)<input name="flat" value={data.flat} onChange={onChangeHandler} /></label>
+                    <label>Street and locality<input name="street" value={data.street} onChange={onChangeHandler} required /></label>
                     <div className="multi-field">
-                      <input name="city" value={data.city} onChange={onChangeHandler} placeholder="City" required />
-                      <input name="zipcode" value={data.zipcode} onChange={onChangeHandler} placeholder="Pincode" required />
+                      <label>City<input name="city" value={data.city} onChange={onChangeHandler} required /></label>
+                      <label>Pincode<input autoComplete="postal-code" inputMode="numeric" maxLength={6} name="zipcode" value={data.zipcode} onChange={onChangeHandler} required /></label>
                     </div>
-                    <input name="landmark" value={data.landmark} onChange={onChangeHandler} placeholder="Landmark (optional)" />
-                    <input name="notes" value={data.notes} onChange={onChangeHandler} placeholder="Cooking instructions (optional)" />
+                    <label>Landmark (optional)<input name="landmark" value={data.landmark} onChange={onChangeHandler} /></label>
                   </>
                 )}
+                <label>Cooking instructions (optional)<input name="notes" value={data.notes} onChange={onChangeHandler} /></label>
                 <div className="step-btns">
                   {mode === "delivery" && (
                     <button type="button" className="back-btn" onClick={() => setStep("pin")}>← Pin</button>
@@ -461,7 +472,8 @@ const PlaceOrder = () => {
                   </div>
                   <button type="button" className="back-btn" disabled={placing} onClick={() => setStep("details")}>Edit</button>
                 </section>
-                <h2 className="font24">Payment method</h2>
+                {data.notes && <p className="checkout-note">Kitchen note · {data.notes}</p>}
+                <h2>Payment method</h2>
                 <div className="pay-methods">
                   <label className={payment === "online" ? "active" : ""}>
                     <input
@@ -480,7 +492,7 @@ const PlaceOrder = () => {
                 </div>
                 {!onlineOn && (
                   <p className="pay-off-note">
-                    Online payment is temporarily disabled — Cash on Delivery has been selected.
+                    Online payment is temporarily unavailable. Please pay in cash.
                   </p>
                 )}
               </div>
@@ -491,7 +503,7 @@ const PlaceOrder = () => {
             <div className="cart-total">
               <h2>Order summary</h2>
               {contents.length > 0 && <details className="checkout-items" open={step === "payment" ? true : undefined}>
-                <summary>{contents.reduce((count, item) => count + item.qty, 0)} items in this order</summary>
+                <summary>{servings} {servings === 1 ? "item" : "items"} in this order</summary>
                 <ul>{contents.map((item) => (
                   <li key={`${item.foodId}__${item.size}`}>
                     <span>{item.qty} × {item.name}{item.size === "Regular" ? "" : ` (${item.size})`}</span>

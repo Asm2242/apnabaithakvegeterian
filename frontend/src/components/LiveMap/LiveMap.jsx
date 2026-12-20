@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MapContainer, Marker, Popup, Polyline, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -8,7 +8,7 @@ import { getRoadRoute } from "../../lib/route";
 import PropTypes from "prop-types";
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const SHOP = { lat: 26.9381402, lng: 80.9129123, name: "Apna Baithak, Eldeco City" };
+export const SHOP = { lat: 26.9382982, lng: 80.9129917, name: "Apna Baithak, Eldeco City" };
 
 // Google-Maps-style teardrop pins (no image assets needed)
 const makePin = (emoji, bg) =>
@@ -31,34 +31,39 @@ const riderIcon = L.divIcon({
   popupAnchor: [0, -26],
 });
 
-// rider + customer hamesha ek saath: door ho to zoom OUT,
-// paas aaye to khud zoom IN (har location update par)
-const FitBoth = ({ riderPos, custPos }) => {
+const shopPos = [SHOP.lat, SHOP.lng];
+
+// Preserve a customer's manual pan and zoom across rider GPS updates.
+const FollowRoute = ({ riderPos, custPos, route }) => {
   const map = useMap();
-  const first = useRef(true);
+  const [manual, setManual] = useState(false);
   useEffect(() => {
-    try {
-      if (riderPos && custPos) {
-        const b = L.latLngBounds([riderPos, custPos]);
-        if (first.current) {
-          map.fitBounds(b, { padding: [50, 50] });
-          first.current = false;
-        } else {
-          map.flyToBounds(b, { padding: [50, 50], duration: 1.2 });
-        }
-      } else if (riderPos || custPos) {
-        map.setView(riderPos || custPos, 14);
-      }
-    } catch { /* ignore */ }
-  }, [riderPos, custPos, map]);
-  return null;
+    const pause = () => setManual(true);
+    map.on("dragstart", pause);
+    map.on("zoomstart", pause);
+    return () => {
+      map.off("dragstart", pause);
+      map.off("zoomstart", pause);
+    };
+  }, [map]);
+  useEffect(() => {
+    if (manual) return;
+    const points = [riderPos || shopPos, ...(route?.coords || []), custPos].filter(Boolean);
+    const bounds = L.latLngBounds(points);
+    map.fitBounds(bounds, { padding: [44, 52], maxZoom: points.length === 1 ? 15 : 17, animate: false });
+    // Leaflet emits zoomstart even when fitBounds changes zoom programmatically.
+    setManual(false);
+  }, [map, riderPos, custPos, manual, route]);
+  return manual && (
+    <button className="live-recenter" type="button" onClick={() => setManual(false)}>Recenter</button>
+  );
 };
 
-FitBoth.propTypes = {
+FollowRoute.propTypes = {
   riderPos: PropTypes.array,
   custPos: PropTypes.array,
+  route: PropTypes.object,
 };
-
 
 // Live map: shop pin + moving rider pin + customer home pin + road route (OSM roads via OSRM)
 const LiveMap = ({ rider, riderLabel, customer, live = true }) => {
@@ -68,7 +73,6 @@ const LiveMap = ({ rider, riderLabel, customer, live = true }) => {
   const toLng = customer?.lng;
   const riderPos = useMemo(() => Number.isFinite(fromLat) && Number.isFinite(fromLng) ? [fromLat, fromLng] : null, [fromLat, fromLng]);
   const custPos = useMemo(() => Number.isFinite(toLat) && Number.isFinite(toLng) ? [toLat, toLng] : null, [toLat, toLng]);
-  const shopPos = [SHOP.lat, SHOP.lng];
   const center = riderPos || custPos || shopPos;
   const [result, setResult] = useState(null);
   const destination = custPos?.join(",");
@@ -87,29 +91,29 @@ const LiveMap = ({ rider, riderLabel, customer, live = true }) => {
     return () => controller.abort();
   }, [riderPos, custPos, live, origin, destination]);
 
-  const route = live && result?.destination === destination ? result?.route : null;
+  const route = live && result?.origin === origin && result?.destination === destination ? result?.route : null;
   const updating = live && riderPos && custPos &&
     (result?.origin !== origin || result?.destination !== destination);
   const linePath = live && riderPos && custPos ? route?.coords || [riderPos, custPos] : null;
   return (
-    <div className="live-map">
+    <div className={live ? "live-map" : "live-map paused"}>
       <MapContainer
         center={center}
         zoom={15}
         scrollWheelZoom={false}
         className="live-map-box"
       >
-        <FitBoth riderPos={riderPos} custPos={custPos} />
+        <FollowRoute riderPos={riderPos} custPos={custPos} route={route} />
         <MapBasemap />
         <Marker position={shopPos} icon={shopIcon}>
-          <Popup>{SHOP.name}<br />7:30 AM – 10 PM</Popup>
+          <Popup>{SHOP.name}</Popup>
         </Marker>
         {custPos && (
           <Marker position={custPos} icon={homeIcon}>
-            <Popup>Your home 📍 (your dropped pin)</Popup>
+            <Popup>Delivery pin</Popup>
           </Marker>
         )}
-        {riderPos && custPos && (
+        {riderPos && (
           <>
             <Marker position={riderPos} icon={riderIcon}>
               <Popup>
@@ -129,31 +133,19 @@ const LiveMap = ({ rider, riderLabel, customer, live = true }) => {
                 />
                 <Polyline
                   positions={linePath}
-                  pathOptions={{ color: "#1A73E8", weight: 5, opacity: 0.95, dashArray: route ? undefined : "6 9" }}
+                  pathOptions={{ color: "#1A73E8", weight: 5, opacity: 0.95, dashArray: route ? "" : "6 9" }}
                 />
               </>
             )}
           </>
         )}
 
-        {/* rider shown even when customer didn't drop a pin */}
-        {riderPos && !custPos && (
-          <Marker position={riderPos} icon={riderIcon}>
-            <Popup>
-              {rider.name || "Rider"} · {live ? "Live location" : "Last known location"}
-              {rider.updatedAt ? <br /> : null}
-              {rider.updatedAt
-                ? new Date(rider.updatedAt).toLocaleTimeString("en-IN")
-                : ""}
-            </Popup>
-          </Marker>
-        )}
       </MapContainer>
       {linePath && (
         <div className="route-eta">
           {route
-            ? `${(route.distance / 1000).toFixed(1)} km · ~${Math.max(1, Math.round(route.duration / 60))} min${updating ? " · Updating" : ""}`
-            : updating ? "Finding road route…" : "Road route unavailable"}
+            ? `${(route.distance / 1000).toFixed(1)} km · ~${Math.max(1, Math.round(route.duration / 60))} min drive`
+            : updating ? "Finding road route…" : "Dashed line · direct distance only"}
         </div>
       )}
       {!custPos && (

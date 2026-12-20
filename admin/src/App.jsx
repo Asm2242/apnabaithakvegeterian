@@ -9,17 +9,39 @@ import Foods from "./Foods";
 import CustomerChat from "./CustomerChat";
 import DispatchDesk from "./DispatchDesk";
 import OrderAlerts from "./OrderAlerts";
+import "./Workspace.css";
+
+const sections = [
+  ["overview", "Overview", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  ["orders", "Orders", "M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6 M9 12h6"],
+  ["requests", "Requests", "M4 5h16v13H4z M4 5l8 7 8-7"],
+  ["foods", "Menu", "M2 17h20 M4 17a8 8 0 0 1 16 0 M12 9V5 M10 5h4 M5 20h14"],
+  ["riders", "Riders", "M7 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M23 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M4 17l4-8h8l-5 8H4 M20 17L15 4h-3 M5 6h4"],
+  ["customers", "Customers", "M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21a8 6 0 0 1 16 0 M18 5q5 3 0 6 M20 15q3 1 3 5"],
+  ["coupons", "Coupons", "M3 4h18v5a3 3 0 0 0 0 6v5H3v-5a3 3 0 0 0 0-6z M9 15l6-6 M9 9h.3 M15 15h.3"],
+  ["feedback", "Feedback", "M4 4h16v13H9l-5 4z M8 9h8 M8 13h5"],
+  ["reviews", "Reviews", "M12 3l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"],
+  ["inbox", "Customer chat", "M3 3h14v12H8l-5 4z M20 7h2v15l-5-4h-6"],
+  ["chat", "AI helper", "M10 4q0 8 8 8-8 0-8 8 0-8-8-8 8 0 8-8 M19 2v6 M16 5h6"],
+  ["settings", "Settings", "M3 6h4m4 0h10 M3 12h11m4 0h3 M3 18h4m4 0h10 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0"],
+];
+
+function Glyph({ path }) {
+  return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>;
+}
+
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const FLOW = ["PLACED", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
 
 const api = (token) => axios.create({ baseURL: API, headers: { token } });
 
-function Switch({ checked, onChange, disabled }) {
+function Switch({ checked, onChange, disabled, label }) {
   return (
     <label className="switch">
       <input
         type="checkbox"
+        aria-label={label}
         checked={!!checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
@@ -69,7 +91,7 @@ function Settings({ token }) {
           <b>Accepting orders <span className={`pill ${acceptingOrders ? "live" : "off"}`}>{acceptingOrders ? "Open" : "Paused"}</span></b>
           <small>Pause new orders during a rush. Current orders can still be prepared, dispatched and tracked.</small>
         </div>
-        <Switch checked={acceptingOrders} disabled={busy} onChange={(value) => flip("acceptingOrders", value)} />
+        <Switch label="Accepting orders" checked={acceptingOrders} disabled={busy} onChange={(value) => flip("acceptingOrders", value)} />
       </div>
       <hr />
       <div className="setting-row">
@@ -86,6 +108,7 @@ function Settings({ token }) {
           </small>
         </div>
         <Switch
+          label="Online payments"
           checked={settings.onlinePayment}
           disabled={busy}
           onChange={(value) => flip("onlinePayment", value)}
@@ -109,28 +132,49 @@ function Login({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
+  const [sending, setSending] = useState(false);
+  const [visible, setVisible] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
+    if (sending) return;
+    setSending(true);
     setErr("");
     try {
-      const res = await axios.post(API + "/api/user/login", { email, password });
+      const res = await axios.post(API + "/api/user/login", { email: email.trim(), password }, { timeout: 30000 });
       if (res.data.success && res.data.role === "admin") {
         onLogin(res.data.token, res.data.name);
       } else if (res.data.success) {
         setErr("This account is not an admin");
       } else setErr(res.data.message);
     } catch {
-      setErr("Login failed");
+      setErr("Could not sign in. Check your connection and try again.");
+    } finally {
+      setSending(false);
     }
   };
   return (
-    <main className="login-wrap">
-      <form onSubmit={submit} className="card login-card">
-        <h1><img src="https://apnabaithak.com/apna-brand-192.png" width="40" height="40" alt="" /> Apna Baithak <span>Admin</span></h1>
-        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Admin email" type="email" required />
-        <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" required />
-        {err && <p className="err">{err}</p>}
-        <button type="submit">Login</button>
+    <main className="staff-login">
+      <section className="staff-welcome">
+        <div className="staff-identity"><img src="/apna-brand-192.png" width="64" height="64" alt="" />Apna Baithak</div>
+        <div className="staff-caption">
+          <span>ELDECO CITY · LUCKNOW</span>
+          <h1>From kitchen<br />to doorstep.</h1>
+        </div>
+      </section>
+      <form onSubmit={submit} className="staff-form">
+        <span>RESTAURANT ADMIN</span>
+        <h2>Welcome back</h2>
+        <p>Sign in to manage orders, menus and deliveries.</p>
+        <label htmlFor="admin-email">Admin email</label>
+        <input id="admin-email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email address" type="email" autoComplete="username" required />
+        <label htmlFor="admin-password">Password</label>
+        <div className="staff-password">
+          <input id="admin-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter password" type={visible ? "text" : "password"} autoComplete="current-password" required />
+          <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"}>{visible ? "Hide" : "Show"}</button>
+        </div>
+        {err && <p className="err" role="alert">{err}</p>}
+        <button type="submit" disabled={sending}>{sending ? "Signing in…" : "Sign in"} <Glyph path="M4 12h16 M13 5l7 7-7 7"/></button>
+        <a href="https://apnabaithak.com/">Visit customer website</a>
       </form>
     </main>
   );
@@ -491,7 +535,7 @@ function Reviews({ token }) {
     .sort((a, b) => (b.reportCount || 0) - (a.reportCount || 0));
   return (
     <div>
-      <h3 className="list-head">⭐ Dish reviews ({list.length})</h3>
+      <h3 className="list-head">Dish reviews ({list.length})</h3>
       <label><input type="checkbox" checked={reportedOnly} onChange={(event) => setReportedOnly(event.target.checked)} /> Reported reviews only</label>
       {visible.map((r) => (
         <div key={r._id} className="card fb-row">
@@ -674,69 +718,88 @@ function Chat({ token }) {
 function Overview({ token, onTab }) {
   const [orders, setOrders] = useState([]);
   const [stats, setStats] = useState({});
+  const [error, setError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      api(token).get("/api/order/list"),
-      api(token).get("/api/admin/stats"),
-    ])
-      .then(([o, s]) => {
-        if (o.data.success) setOrders(o.data.data || []);
-        if (s.data.success) setStats(s.data.data);
-      })
-      .catch(() => toast.error("Dashboard load nahi hua"));
+    const controller = new AbortController();
+    const options = { timeout: 15000, signal: controller.signal };
+    const refresh = async () => {
+      try {
+        const [o, s] = await Promise.all([
+          api(token).get("/api/order/list", options),
+          api(token).get("/api/admin/stats", options),
+        ]);
+        if (!o.data.success || !s.data.success) throw new Error();
+        setOrders(o.data.data || []);
+        setStats(s.data.data);
+        setLoaded(true);
+        setError(false);
+      } catch {
+        if (!controller.signal.aborted) setError(true);
+      }
+    };
+    refresh();
+    const timer = setInterval(refresh, 30000);
+    return () => { clearInterval(timer); controller.abort(); };
   }, [token]);
 
-  const todayKey = new Date().toISOString().slice(0, 10);
-  const todays = orders.filter((o) => new Date(o.date).toISOString().slice(0, 10) === todayKey);
-  const paidToday = todays.filter((o) => o.paymentStatus === "PAID");
-  const onlineRevenue = paidToday.reduce((s, o) => s + (o.amount || 0), 0);
-  const codRevenue = todays.filter((o) => o.paymentStatus === "COD").reduce((s, o) => s + (o.amount || 0), 0);
-  const totalRevenue = onlineRevenue + codRevenue;
+  if (!loaded) return <p className="desk-message" role="status">{error ? "Could not load the dashboard. Retrying automatically…" : "Loading dashboard…"}</p>;
 
-  const statusCounts = FLOW.map((s) => ({ label: s, n: orders.filter((o) => o.status === s).length }));
+  const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
+  const now = Date.now();
+  const placedOn = orders.map(order => ({ order, date: Date.parse(order.date) }));
+  const ordersOn = date => {
+    const key = dayKey.format(date);
+    return placedOn.filter(item => Number.isFinite(item.date) && dayKey.format(item.date) === key).map(item => item.order);
+  };
+  const todays = ordersOn(now);
+  const valid = todays.filter(o => o.status !== "CANCELLED");
+  const sum = rows => rows.reduce((total, item) => total + (Number(item.amount) || 0), 0);
+  const onlineRevenue = sum(valid.filter(o => o.paymentStatus === "PAID"));
+  const codRevenue = sum(valid.filter(o => o.paymentStatus === "COD" && o.cashCollected));
+  const totalRevenue = onlineRevenue + codRevenue;
+  const rupees = n => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+  const statusCounts = FLOW.map((s) => ({ label: s, n: todays.filter((o) => o.status === s).length }));
   const maxStatus = Math.max(1, ...statusCounts.map((s) => s.n));
 
   const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
-    const key = d.toISOString().slice(0, 10);
+    const d = new Date(now - (6 - i) * 86400000);
     return {
-      label: d.toLocaleDateString("en-IN", { weekday: "short" }),
-      n: orders.filter((o) => new Date(o.date).toISOString().slice(0, 10) === key).length,
+      label: d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" }),
+      n: ordersOn(d).length,
     };
   });
   const maxDay = Math.max(1, ...days.map((d) => d.n));
 
   return (
     <div className="overview">
+      {error && <p role="status" className="desk-message">Showing earlier data. Retrying automatically…</p>}
       <div className="ov-head">
         <div>
           <h2>Dashboard</h2>
-          <p>Yeh raha aaj ka Apna Baithak overview.</p>
+          <p>Lucknow · Orders by date placed (IST)</p>
         </div>
-        <span className="ov-date">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</span>
+        <span className="ov-date">{new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" })}</span>
       </div>
 
+      {orders.length >= 200 && <p className="desk-message">Totals and charts cover the latest 200 orders only.</p>}
       <div className="ov-stats">
         <div className="ov-card revenue">
-          <span>💰</span>
-          <b>₹{totalRevenue}</b>
-          <small>Today's revenue</small>
-          <em>Online ₹{onlineRevenue} • COD ₹{codRevenue}</em>
+          <b>₹{rupees(totalRevenue)}</b>
+          <small>Paid on today’s orders</small>
+          <em>Online ₹{rupees(onlineRevenue)} · Cash ₹{rupees(codRevenue)}</em>
         </div>
         <div className="ov-card">
-          <span>📦</span>
           <b>{todays.length}</b>
           <small>Orders today</small>
         </div>
         <div className="ov-card">
-          <span>🔥</span>
           <b>{stats.pendingOrders ?? 0}</b>
           <small>Live / pending</small>
         </div>
         <div className="ov-card">
-          <span>⭐</span>
           <b>{stats.avgRating ? `${stats.avgRating}★` : "—"}</b>
           <small>Avg rating ({stats.reviewCount ?? 0})</small>
         </div>
@@ -744,7 +807,7 @@ function Overview({ token, onTab }) {
 
       <div className="ov-panels">
         <section className="ov-panel">
-          <h3>📈 Last 7 days orders</h3>
+          <h3>Orders · Last 7 days</h3>
           <div className="ov-chart">
             {days.map((d, i) => (
               <div className="ov-bar-wrap" key={i} title={`${d.label}: ${d.n} orders`}>
@@ -758,28 +821,28 @@ function Overview({ token, onTab }) {
         </section>
 
         <section className="ov-panel">
-          <h3>📊 Order status</h3>
+          <h3>Today's orders by status</h3>
           <div className="ov-status-list">
             {statusCounts.filter((s) => s.n > 0).map((s) => (
               <div className="ov-status-row" key={s.label}>
-                <span>{s.label}</span>
+                <span>{s.label.toLowerCase().replaceAll("_", " ")}</span>
                 <div className="ov-track"><i style={{ width: `${(s.n / maxStatus) * 100}%` }} /></div>
                 <b>{s.n}</b>
               </div>
             ))}
-            {statusCounts.every((s) => !s.n) && <p className="empty">Abhi koi order nahi hai.</p>}
+            {statusCounts.every((s) => !s.n) && <p className="empty">No orders today.</p>}
           </div>
         </section>
       </div>
 
       <section className="ov-panel">
-        <h3>⚡ Quick actions</h3>
+        <h3>Quick actions</h3>
         <div className="ov-actions">
-          <button onClick={() => onTab("orders")}>📦 Manage orders</button>
-          <button onClick={() => onTab("foods")}>🍲 Edit menu</button>
-          <button onClick={() => onTab("riders")}>🛵 Assign riders</button>
-          <button onClick={() => onTab("coupons")}>🎟️ Coupons</button>
-          <button onClick={() => onTab("chat")}>🤖 AI helper</button>
+          <button onClick={() => onTab("orders")}>Manage orders</button>
+          <button onClick={() => onTab("foods")}>Edit menu</button>
+          <button onClick={() => onTab("riders")}>Manage riders</button>
+          <button onClick={() => onTab("coupons")}>Coupons</button>
+          <button onClick={() => onTab("chat")}>AI helper</button>
         </div>
       </section>
     </div>
@@ -790,12 +853,17 @@ function App() {
   const [token, setToken] = useState(localStorage.getItem("ab_admin_token") || "");
   const [tab, setTab] = useState("orders");
   const [chatCustomer, setChatCustomer] = useState("");
-  const [theme, setTheme] = useState(localStorage.getItem("ab_admin_theme") || "dark");
+  const [theme, setTheme] = useState(localStorage.getItem("ab_admin_theme") || "light");
 
   useEffect(() => {
     document.body.dataset.theme = theme;
     localStorage.setItem("ab_admin_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.querySelector(".admin-header [aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab, token]);
 
   const login = (tok) => {
     setToken(tok);
@@ -811,7 +879,7 @@ function App() {
       <ToastContainer theme={theme} position="top-right" />
       <header className="admin-header">
         <div className="admin-header-top">
-          <div className="admin-brand"><img src="https://apnabaithak.com/apna-brand-192.png" width="40" height="40" alt="" /><strong>Apna Baithak</strong><span>Admin</span></div>
+          <div className="admin-brand"><img src="/apna-brand-192.png" width="40" height="40" alt="" /><strong>Apna Baithak</strong><span>Admin</span></div>
           <div className="admin-header-actions">
             <OrderAlerts key={token} token={token} api={api} onOrders={() => setTab("orders")} />
             <button type="button" className="theme-btn" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
@@ -821,9 +889,9 @@ function App() {
           </div>
         </div>
         <nav aria-label="Admin sections">
-          {["overview", "orders", "requests", "foods", "riders", "customers", "coupons", "settings", "feedback", "reviews", "inbox", "chat"].map((section) => (
+          {sections.map(([section, title, path]) => (
             <button key={section} type="button" aria-current={tab === section ? "page" : undefined} onClick={() => setTab(section)}>
-              {section === "chat" ? "AI helper" : section === "inbox" ? "Customer chat" : section}
+              <Glyph path={path} />{title}
             </button>
           ))}
         </nav>

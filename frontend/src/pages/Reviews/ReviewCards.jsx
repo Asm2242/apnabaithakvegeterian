@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import "./Reviews.css";
 
@@ -19,3 +20,8 @@ export default function ReviewCards({ reviews, apiUrl }) {
     </div>
   );
 }
+
+ReviewCards.propTypes = {
+  reviews: PropTypes.arrayOf(PropTypes.object).isRequired,
+  apiUrl: PropTypes.string.isRequired,
+};

@@ -1,142 +1,152 @@
 import axios from "axios";
-import { useContext, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { lazy, Suspense, useContext, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
+import { useCoupons } from "../../lib/useCoupons";
 import "./Profile.css";
 
-// Profile: saved address, wishlist, orders, coupons
-const Profile = () => {
-  const { url, token, food_list, wishlist, toggleWish, addToCart, phone } =
-    useContext(StoreContext);
-  const navigate = useNavigate();
-  const [addr, setAddr] = useState({ street: "", city: "Lucknow", state: "Uttar Pradesh", zipcode: "", country: "India", landmark: "" });
-  const [addresses, setAddresses] = useState([]);
-  const [coupons, setCoupons] = useState([]);
+const LocationPicker = lazy(() => import("../../components/LocationPicker/LocationPicker"));
+const emptyAddress = {
+  label: "", street: "", city: "Lucknow", zipcode: "", landmark: "", lat: null, lng: null
+};
+const hasPin = (address) => Number.isFinite(address.lat) && Number.isFinite(address.lng);
 
-  const loadAddrs = () => {
-    axios
-      .get(url + "/api/user/addresses", { headers: { token } })
-      .then((res) => {
-        if (res.data.success) {
-          setAddresses(res.data.data || []);
-          const first = (res.data.data || [])[0];
-          if (first) setAddr((a) => ({ ...a, ...first }));
-        }
-      })
-      .catch(() => {});
-  };
+function AddressBook() {
+  const { url, token } = useContext(StoreContext);
+  const [addresses, setAddresses] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const endpoint = url + "/api/user/addresses";
 
   useEffect(() => {
-    if (!token) {
-      navigate("/cart");
-      return;
-    }
-    loadAddrs();
-    axios
-      .get(url + "/api/coupon/list")
-      .then((res) => {
-        if (res.data.success) setCoupons(res.data.data);
+    const controller = new AbortController();
+    setError(false);
+    axios.get(endpoint, { headers: { token }, signal: controller.signal, timeout: 12000 })
+      .then(({ data }) => {
+        if (!data.success || !Array.isArray(data.data)) throw new Error();
+        if (!controller.signal.aborted) setAddresses(data.data);
       })
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+      .catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  }, [endpoint, token, revision]);
 
-  const save = async (e) => {
-    e.preventDefault();
+  async function update(method, path, body, success) {
+    if (busy) return;
+    setBusy(true);
     try {
-      const res = await axios.post(url + "/api/user/addresses", addr, { headers: { token } });
-      if (res.data.success) {
-        toast.success("Address saved!");
-        loadAddrs();
-      } else toast.error(res.data.message);
+      const { data } = await axios({ method, url: endpoint + path, data: body, headers: { token }, timeout: 12000 });
+      if (!data.success) return toast.error(data.message || "Could not update your addresses.");
+      toast.success(success);
+      setEditing(null);
+      setAddresses(null);
+      setRevision((n) => n + 1);
     } catch {
-      toast.error("Save failed");
+      toast.error("Could not update your addresses. Please try again.");
+    } finally {
+      setBusy(false);
     }
+  }
+
+  const save = (event) => {
+    event.preventDefault();
+    if (!editing.street.trim() || !editing.city.trim()) return toast.error("Enter your street and city.");
+    const { _id, label, street, city, zipcode, landmark, lat, lng } = editing;
+    update(_id ? "put" : "post", _id ? "/" + _id : "",
+      { label, street: street.trim(), city: city.trim(), zipcode, landmark, lat, lng }, "Address saved");
   };
 
-  const switchAddr = async (id) => {
-    try {
-      await axios.post(url + `/api/user/addresses/use/${id}`, {}, { headers: { token } });
-      toast.success("Default address changed!");
-      loadAddrs();
-    } catch {
-      toast.error("Failed");
-    }
-  };
-
-  const delAddr = async (id) => {
-    if (!window.confirm("Delete this address?")) return;
-    try {
-      await axios.delete(url + `/api/user/addresses/${id}`, { headers: { token } });
-      loadAddrs();
-    } catch {
-      toast.error("Failed");
-    }
-  };
-
-  const set = (k) => (e) => setAddr((a) => ({ ...a, [k]: e.target.value }));
-  const wished = food_list.filter((f) => wishlist.includes(String(f._id)));
+  function field(name, label, maxLength, attrs) {
+    return <label>{label}
+      <input value={editing[name] ?? ""} maxLength={maxLength} {...attrs}
+        onChange={(e) => {
+          const value = e.target.value;
+          const moved = ["city", "street", "zipcode"].includes(name);
+          setEditing((item) => ({ ...item, [name]: value, ...(moved ? { lat: null, lng: null } : {}) }));
+        }} />
+    </label>;
+  }
 
   return (
-    <div className="profile">
-      <h2>My Profile</h2>
-      {phone && <p className="profile-phone">+91 {phone} ✓ verified</p>}
-
-      <section className="card">
-        <h3>My Addresses ({addresses.length})</h3>
-        {addresses.map((a, i) => (
-          <div key={a._id} className="addr-row">
-            <div>
-              <b>{a.label || `Address ${i + 1}`}</b>
-              {i === 0 && <span className="default-tag">DEFAULT</span>}
-              <p>{a.street}, {a.city} {a.zipcode}{a.landmark ? ` (${a.landmark})` : ""}{a.lat != null ? " 📍" : ""}</p>
-            </div>
-            <div className="row-btns">
-              {i !== 0 && <button onClick={() => switchAddr(a._id)}>Make default</button>}
-              <button onClick={() => delAddr(a._id)} className="ghost">Delete</button>
-            </div>
+    <section className="profile-panel">
+      <h2>Saved addresses</h2>
+      {error ? <p role="alert">Could not load addresses. <button onClick={() => setRevision((n) => n + 1)}>Retry</button></p>
+        : !addresses ? <p role="status">Loading addresses…</p>
+        : !addresses.length && <p>Save a delivery address and map pin for your next order.</p>}
+      {!editing && addresses?.map((a, i) => (
+        <div key={a._id} className="profile-address">
+          <b>{a.label || `Address ${i + 1}`}</b>
+          <p>{[a.street, a.landmark, a.city, a.zipcode].filter(Boolean).join(", ")}</p>
+          <span>{hasPin(a) ? "Pin saved" : "Pin needed at checkout"}</span>
+          <div className="profile-actions">
+            <button disabled={busy} onClick={() => setEditing(a)}>Edit</button>
+            <button disabled={busy} onClick={() => update("post", "/use/" + a._id, {}, "Selected for checkout")}>Use at checkout</button>
+            <button disabled={busy} onClick={() => {
+              if (window.confirm("Delete this address?")) update("delete", "/" + a._id, undefined, "Address removed");
+            }}>Delete</button>
           </div>
-        ))}
-        <h4>Add new address</h4>
+        </div>
+      ))}
+      {!editing && addresses && addresses.length < 5 &&
+        <button className="profile-primary" disabled={busy} onClick={() => setEditing(emptyAddress)}>+ Add address</button>}
+      {editing &&
         <form onSubmit={save}>
-          <input value={addr.street} onChange={set("street")} placeholder="House / flat, street" />
-          <div className="row2">
-            <input value={addr.city} onChange={set("city")} placeholder="City" />
-            <input value={addr.zipcode} onChange={set("zipcode")} placeholder="Pincode" />
+          <h3>{editing._id ? "Edit address" : "New address"}</h3>
+          {field("label", "Label (optional)", 30, { placeholder: "Home or work" })}
+          {field("street", "House, flat and street", 500, { required: true, autoComplete: "street-address" })}
+          <div className="profile-fields">
+            {field("city", "City", 100, { required: true, autoComplete: "address-level2" })}
+            {field("zipcode", "PIN code", 6, { required: true, inputMode: "numeric", autoComplete: "postal-code", pattern: "[0-9]{6}" })}
           </div>
-          <input value={addr.landmark} onChange={set("landmark")} placeholder="Landmark" />
-          <button type="submit">Save address</button>
-        </form>
-      </section>
+          {field("landmark", "Landmark (optional)", 200)}
+          <Suspense fallback={<p role="status">Loading map…</p>}>
+            <LocationPicker key={hasPin(editing) ? "pin" : "empty"}
+              value={hasPin(editing) ? [editing.lat, editing.lng] : null}
+              onChange={(pin) => setEditing((item) => item && ({ ...item, ...pin }))} />
+          </Suspense>
+          <div className="profile-actions">
+            <button type="submit" className="profile-primary" disabled={busy}>{busy ? "Saving…" : "Save address"}</button>
+            <button type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
+          </div>
+        </form>}
+    </section>
+  );
+}
 
-      <section className="card">
-        <h3>My Wishlist ({wished.length})</h3>
-        {wished.length === 0 && <p>No favourites yet — tap 🤍 on any dish.</p>}
-        {wished.map((f) => (
-          <div key={f._id} className="wish-row">
-            <span>{f.name} — ₹{f.price}</span>
-            <div>
-              <button onClick={() => addToCart(String(f._id), "Regular")}>Add</button>
-              <button onClick={() => toggleWish(String(f._id))} className="ghost">Remove</button>
+export default function Profile() {
+  const { token, wishlist, setShowLogin, phone, phoneVerified } = useContext(StoreContext);
+  const coupons = useCoupons();
+  return (
+    <div className="profile">
+      <h1>My profile</h1>
+      {token && phone && phoneVerified && <p>+91 {phone}</p>}
+      <nav aria-label="My account">
+        <Link to="/myorders">My orders →</Link>
+        <Link to="/wishlist">Wishlist ({wishlist.length}) →</Link>
+        <Link to="/inbox">Inbox →</Link>
+      </nav>
+      <div className="profile-grid">
+        {token ? <AddressBook key={token} /> : (
+          <section className="profile-panel">
+            <h2>Saved addresses</h2>
+            <p>Sign in to manage your delivery addresses and map pins.</p>
+            <button className="profile-primary" onClick={() => setShowLogin(true)}>Sign in</button>
+          </section>
+        )}
+        <section className="profile-panel">
+          <h2>Offers</h2>
+          {!coupons.length && <p>No offers to show right now.</p>}
+          {coupons.map((c) => (
+            <div key={c._id} className="profile-offer">
+              <b>{c.code}</b>
+              <p>{c.description || `${c.type === "flat" ? `₹${c.value}` : `${c.value}%`} off on ₹${c.minOrder}+`}</p>
             </div>
-          </div>
-        ))}
-      </section>
-
-      <section className="card">
-        <h3>My Coupons</h3>
-        {coupons.length === 0 && <p>No offers right now.</p>}
-        {coupons.map((c) => (
-          <div key={c._id} className="coupon-row">
-            <b>{c.code}</b>
-            <span>{c.description || `${c.type === "flat" ? `Rs.${c.value} off` : `${c.value}% off`} on Rs.${c.minOrder}+`}</span>
-          </div>
-        ))}
-        <Link to="/myorders" className="link-btn">My Orders →</Link>
-      </section>
+          ))}
+          <Link to="/cart">Open cart →</Link>
+        </section>
+      </div>
     </div>
   );
-};
-
-export default Profile;
+}

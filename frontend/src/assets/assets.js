@@ -7,9 +7,6 @@ import search_icon from "./search_icon.png";
 
 //my image start
 
-import cakelogo from "./cakelogo.jpg";
-import pureveglogo from "./pureveglogo.jpg";
-import rollslogo from "./rollslogo.jpg";
 
 //for veg
 import butterpaner from "./butterpaner.jpg";
@@ -81,20 +78,20 @@ export const assets = {
 };
 
 export const menu_list = [
-  { menu_name: "Chai & Coffee", menu_image: vanilacake },
-  { menu_name: "Breakfast", menu_image: panerroll },
-  { menu_name: "Maggi", menu_image: masalapaner },
-  { menu_name: "Sandwich", menu_image: pureveglogo },
-  { menu_name: "Burger", menu_image: rollslogo },
-  { menu_name: "Pizza", menu_image: cakelogo },
-  { menu_name: "Chinese", menu_image: chilipaner },
-  { menu_name: "Snacks", menu_image: butterpaner },
-  { menu_name: "Paratha & Roti", menu_image: pureveglogo },
-  { menu_name: "Dal & Sabzi", menu_image: masalapaner },
-  { menu_name: "Raita", menu_image: vanilacake },
-  { menu_name: "Dessert", menu_image: chocolatecake },
-  { menu_name: "Thali", menu_image: butterpaner },
-  { menu_name: "Combo", menu_image: chilipaner },
+  { menu_name: "Thali", menu_image: "/categories/thali.webp" },
+  { menu_name: "Breakfast", menu_image: "/categories/breakfast.webp" },
+  { menu_name: "Dal & Sabzi", menu_image: "/categories/dal.webp" },
+  { menu_name: "Paratha & Roti", menu_image: "/categories/paratha.webp" },
+  { menu_name: "Snacks", menu_image: "/categories/snacks.webp" },
+  { menu_name: "Pizza", menu_image: "/categories/pizza.webp" },
+  { menu_name: "Chinese", menu_image: "/categories/chinese.webp" },
+  { menu_name: "Burger", menu_image: "/categories/burger.webp" },
+  { menu_name: "Dessert", menu_image: "/categories/dessert.webp" },
+  { menu_name: "Chai & Coffee", menu_image: "/categories/chai.webp" },
+  { menu_name: "Maggi", menu_image: "/categories/maggi.webp" },
+  { menu_name: "Sandwich", menu_image: "/categories/sandwich.webp" },
+  { menu_name: "Combo", menu_image: "/categories/combo.webp" },
+  { menu_name: "Raita", menu_image: "/categories/raita.webp" },
 ];
 
 export const food_list = [

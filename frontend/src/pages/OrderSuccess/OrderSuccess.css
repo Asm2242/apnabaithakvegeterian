@@ -43,10 +43,10 @@
   height: 58px;
   margin-bottom: 14px;
   border-radius: 18px;
-  background: #244936;
+  background: #b43b0e;
 }
 .plate-stage .tick-circle svg { width: 36px; height: 36px; margin: 0; }
-.plate-stage .tick-circle circle, .plate-stage .tick-circle path { stroke: #d6ecd7; }
+.plate-stage .tick-circle circle, .plate-stage .tick-circle path { stroke: #fffaf3; }
 .confirmation-details { display: grid; gap: 0; margin: 16px 0 4px; }
 .confirmation-details > div {
   display: flex;
@@ -57,4 +57,19 @@
 }
 .confirmation-details dt { color: var(--text-soft); }
 .confirmation-details dd { margin: 0; font-weight: 700; color: var(--text); }
-.plate-stage .track-link { background: #244936; color: #fffaf1; }
+.plate-stage .track-link { background: #b43b0e; color: #fffaf1; }
+
+.success-wrap .plate-stage {
+  padding: clamp(20px,4vw,36px);
+  border-top: 5px solid #e55519;
+  box-shadow: 0 16px 45px #46231012;
+}
+.plate-stage .tick-circle { border-radius: 50%; background: #236342; }
+.plate-stage h1 { letter-spacing: -.04em; }
+.confirmation-details { padding: 12px 16px; background: var(--cream); border-radius: 14px; }
+.confirmation-details > div:last-child { border: 0; }
+.plate-stage .track-link { margin-left: 0; border-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .tick-circle path { stroke-dasharray: 40; animation: receipt-check .55s ease-out; }
+  @keyframes receipt-check { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+}

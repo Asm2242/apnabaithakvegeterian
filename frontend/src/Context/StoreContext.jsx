@@ -24,7 +24,8 @@ const StoreContextProvider = (props) => {
       return {};
     }
   });
-  const [token, setToken] = useState("");
+  const [cartReady, setCartReady] = useState(() => !localStorage.getItem("token"));
+  const [token, setToken] = useState(() => localStorage.getItem("token") || "");
   // global login popup (navbar + auto-open at checkout)
   const [showLogin, setShowLogin] = useState(false);
   // dark/light theme (default light)
@@ -74,10 +75,12 @@ const StoreContextProvider = (props) => {
   const cartKey = (id, size) => `${id}__${size}`;
 
   const addToCart = async (itemId, size = "Regular") => {
+    if (!cartReady) return false;
     if (orderingOffline) {
       toast.info("Reconnect to update your cart.", { toastId: "offline-cart" });
       return false;
     }
+    if (coupon) applyCoupon(null);
     const key = cartKey(itemId, size);
     setCartItems((prev) => ({ ...prev, [key]: (prev[key] || 0) + 1 }));
     if (token) {
@@ -101,10 +104,12 @@ const StoreContextProvider = (props) => {
   };
 
   const removeFromCart = async (itemId, size = "Regular") => {
+    if (!cartReady) return false;
     if (orderingOffline) {
       toast.info("Reconnect to update your cart.", { toastId: "offline-cart" });
       return false;
     }
+    if (coupon) applyCoupon(null);
     const key = cartKey(itemId, size);
     setCartItems((prev) => {
       const next = { ...prev };
@@ -114,13 +119,16 @@ const StoreContextProvider = (props) => {
     });
     if (token) {
       try {
-        await axios.post(url + "/api/cart/remove", { itemId: key }, { headers: { token } });
+        const { data } = await axios.post(url + "/api/cart/remove", { itemId: key }, { headers: { token }, timeout: 10000 });
+        if (!data?.success) throw new Error("Cart update failed");
       } catch (error) {
         // server rejected it — undo the optimistic update
         setCartItems((prev) => ({ ...prev, [key]: (prev[key] || 0) + 1 }));
         console.error("Could not sync cart:", error.message);
+        return false;
       }
     }
+    return true;
   };
 
   // split a cart key back into food + size
@@ -204,17 +212,35 @@ const StoreContextProvider = (props) => {
     }
   }, [url]);
 
-  const loadCartData = useCallback(async (tok) => {
+  const loadCartData = useCallback(async (tok, guestCart = {}) => {
+    // The cart API adds one serving per call and updates a whole document.
+    // Keep writes sequential so one serving never overwrites another.
+    setCartReady(false);
     try {
+      try {
+        for (const [itemId, qty] of Object.entries(guestCart)) {
+          if (!Number.isSafeInteger(qty) || qty <= 0) continue;
+          for (let i = 0; i < qty; i++) {
+            const { data } = await axios.post(url + "/api/cart/add", { itemId }, { headers: { token: tok }, timeout: 8000 });
+            if (!data.success) throw new Error("Cart sync failed");
+          }
+        }
+      } catch {
+        toast.warn("Some dishes could not be added. Please check your cart.");
+      }
       const response = await axios.post(
         url + "/api/cart/get",
         {},
-        { headers: { token: tok } }
+        { headers: { token: tok }, timeout: 10000 }
       );
+      if (localStorage.getItem("token") !== tok) return;
       handleApiData(response.data);
       setCartItems(response.data?.cartData || {});
     } catch (error) {
       console.error("Could not load cart:", error.message);
+      toast.error("Could not refresh the cart. Please reload before ordering.");
+    } finally {
+      setCartReady(true);
     }
   }, [url, handleApiData]);
 
@@ -257,8 +283,8 @@ const StoreContextProvider = (props) => {
 
   // guests: persist cart locally; logged-in users keep it on the server
   useEffect(() => {
-    if (!token) localStorage.setItem("ab_guest_cart", JSON.stringify(cartItems));
-  }, [cartItems, token]);
+    if (!token && cartReady) localStorage.setItem("ab_guest_cart", JSON.stringify(cartItems));
+  }, [cartItems, token, cartReady]);
 
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
@@ -270,7 +296,7 @@ const StoreContextProvider = (props) => {
   const updateToken = (tok) => {
     setToken(tok);
     if (tok) localStorage.removeItem("ab_guest_cart");
-    else setCartItems({});
+    else { setCartItems({}); clearPhone(); applyCoupon(null); }
   };
 
   const toggleWish = (id) => {
@@ -289,13 +315,13 @@ const StoreContextProvider = (props) => {
 
   useEffect(() => {
     async function loadData() {
-      await fetchFoodList();
+      const initialToken = localStorage.getItem("token");
+      fetchFoodList();
       fetchReviewSummary();
-      if (localStorage.getItem("token")) {
-        const tok = localStorage.getItem("token");
-        setToken(tok);
-        await loadCartData(tok);
-      }
+      if (initialToken && initialToken === localStorage.getItem("token")) {
+        setToken(initialToken);
+        await loadCartData(initialToken);
+      } else if (initialToken) setCartReady(true);
     }
     loadData();
   }, [fetchFoodList, loadCartData, fetchReviewSummary]);
@@ -311,6 +337,7 @@ const StoreContextProvider = (props) => {
     reviewSummary,
     refreshReviews: fetchReviewSummary,
     cartItems,
+    cartReady,
     addToCart,
     removeFromCart,
     getTotalCartAmount,

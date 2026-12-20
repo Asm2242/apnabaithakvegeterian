@@ -146,3 +146,10 @@ html[data-theme="dark"] .fd-related h2 { color: var(--marigold); }
 }
 
 #reviews { scroll-margin-top: 100px; }
+.fd-info .fd-add,.fd-info .size-btn.active {background:var(--action);color:white;box-shadow:none}
+.fd-image-wrap {border-color:var(--line);box-shadow:var(--card-shadow);aspect-ratio:1.18}
+.fd-info .fd-name {letter-spacing:-.04em}
+.fd-image-wrap .fd-wish {display:grid;place-items:center;color:#bb3013}
+.fd-related-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+@media(max-width:600px){.fd-related-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-width:360px){.fd-related-grid {grid-template-columns:1fr}}

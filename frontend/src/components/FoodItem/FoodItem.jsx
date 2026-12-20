@@ -1,11 +1,14 @@
 import { useContext, useId, useRef } from "react";
 import { Link } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
+import Icon from "../Icon";
 import "./FoodItem.css";
 import PropTypes from "prop-types";
 
 const FoodItem = ({ image, name, price, desc, id, food }) => {
   const {
+    cartReady,
+    menu_list,
     cartItems,
     addToCart,
     removeFromCart,
@@ -41,14 +44,18 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
       <div className="food-card-media">
         <img
           className="food-card-img"
-          src={imgUrl(image)}
+          src={imgUrl(image).replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)v/, "$1c_fill,w_550,h_400,q_auto,f_auto/v")}
+          onError={(event) => {
+            const fallback = menu_list.find(c => c.menu_name === item.category)?.menu_image || "/apna-brand-192.png";
+            if (event.currentTarget.getAttribute("src") !== fallback) event.currentTarget.src = fallback;
+          }}
           alt={name}
           loading="lazy"
           decoding="async"
         />
         <Link to={`/food/${itemId}`} className="food-card-open" aria-label={`View ${name} details`} />
         <div className="food-card-tags">
-          {item.bestSeller && <span className="food-tag best">⭐ Bestseller</span>}
+          {item.bestSeller && <span className="food-tag best">Bestseller</span>}
         </div>
         <button
           type="button"
@@ -57,7 +64,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
           className={`food-card-wish ${wished ? "active" : ""}`}
           onClick={() => toggleWish(itemId)}
         >
-          {wished ? "❤️" : "🤍"}
+          <Icon name="heart" size={19} filled={wished}/>
         </button>
         {rating?.count > 0 && (
           <span className="food-card-rating">★ {rating.avg}</span>
@@ -69,7 +76,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
         <h3 className="food-card-name">
           <span className="veg-dot" title="Pure vegetarian" /> <Link to={`/food/${itemId}`}>{name}</Link>
         </h3>
-        <p className="food-card-desc">{desc}</p>
+        {desc && !/^(Small|Half) Rs\./i.test(desc) && <p className="food-card-desc">{desc}</p>}
 
         <div className="food-card-bottom">
           <div className="food-card-price">
@@ -79,7 +86,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
             </b>
           </div>
           {dual && !soldOut ? (
-            <button type="button" className="food-card-add food-card-add-variants" aria-haspopup="dialog" onClick={() => picker.current?.showModal()}>
+            <button type="button" disabled={!cartReady} className="food-card-add food-card-add-variants" aria-haspopup="dialog" onClick={() => picker.current?.showModal()}>
               <strong>{variantQty > 0 ? `${variantQty} in cart` : "+ ADD"}</strong>
               <small>{options.length} options</small>
             </button>
@@ -88,7 +95,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
               type="button"
               className="food-card-add"
               onClick={() => addToCart(itemId, size)}
-              disabled={soldOut}
+              disabled={soldOut || !cartReady}
             >
               {soldOut ? "SOLD OUT" : <><span>+</span> ADD</>}
             </button>
@@ -101,8 +108,8 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
           )}
         </div>
 
-        <Link to={`/food/${itemId}#reviews`} className="food-card-details">
-          {rating?.count ? `${rating.count} ${rating.count === 1 ? "review" : "reviews"}` : "Rate this dish"}
+        <Link to={`/food/${itemId}${rating?.count ? "#reviews" : ""}`} className="food-card-details">
+          {rating?.count ? `${rating.count} ${rating.count === 1 ? "review" : "reviews"}` : "Dish details"}
         </Link>
       </div>
       {dual && !soldOut && (

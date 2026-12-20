@@ -126,3 +126,9 @@
 @media (max-width: 640px) {
   .feedback-card { padding: 26px 18px; }
 }
+.feedback-section {width:var(--page);margin:auto}
+.feedback-card {background:var(--paper);border-color:var(--line);box-shadow:var(--card-shadow)}
+.feedback-card::before {display:none}
+.feedback-card>a {color:var(--accent);text-decoration:underline}
+.feedback-card .fb-send {background:var(--action);box-shadow:none}
+.fb-form input,.fb-form textarea {background:var(--cream);color:var(--text);border-color:var(--line)}

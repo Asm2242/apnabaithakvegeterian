@@ -55,17 +55,18 @@ const OrderSuccess = () => {
             <div className="tick-circle" aria-hidden="true">
               <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" /><path d="M14 27l8 8 16-16" /></svg>
             </div>
-            <h1>Order placed</h1>
+            <h1>{order.status === "DELIVERED" ? (order.mode === "takeaway" ? "Order collected" : "Order delivered") : "Order placed"}</h1>
+            <p>Find this order anytime in My Orders.</p>
             <dl className="confirmation-details">
               <div><dt>Order number</dt><dd>#{id.slice(-6).toUpperCase()}</dd></div>
               <div><dt>Order type</dt><dd>{order.mode === "takeaway" ? "Pickup" : "Delivery"}</dd></div>
-              <div><dt>{order.paymentStatus === "PAID" ? "Paid online" : order.mode === "takeaway" ? "Pay at pickup" : "Pay on delivery"}</dt><dd>₹{order.amount}</dd></div>
+              <div><dt>{order.cashCollected ? "Cash collected" : order.paymentStatus === "PAID" ? "Paid online" : order.mode === "takeaway" ? "Pay at pickup" : "Pay on delivery"}</dt><dd>₹{order.amount}</dd></div>
             </dl>
-            <Link to={`/track/${id}`} className="track-link">Track order</Link>
+            <Link to={`/track/${id}`} className="track-link">{order.status === "DELIVERED" ? "View receipt" : "Track order"}</Link>
           </>
         ) : (
           <>
-            <h1>{cancelled ? "Order cancelled" : failed ? "Payment not completed" : pending ? "Payment confirmation pending" : "Order payment status"}</h1>
+            <h1>{cancelled ? "Order cancelled" : failed ? "Payment not completed" : pending ? "Payment confirmation pending" : order?.paymentStatus === "REFUNDED" ? "Payment refunded" : "Order payment status"}</h1>
             {pending && !cancelled && (
               <>
                 <p>Check the payment status before placing another order.</p>

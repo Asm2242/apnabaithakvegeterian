@@ -1,9 +1,11 @@
-﻿.loc-picker{margin:6px 0 15px 0}
-.loc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.loc-head span{font-weight:700;color:#FF6F00;font-size:14px}
-.loc-head button{border:1px solid #FF6F00;background:#fff;color:#FF6F00;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer}
-.loc-map{height:230px;width:100%;border-radius:12px;border:1px solid #FFD54F;z-index:1}
-.lp-pin div{font-size:32px;text-align:center;filter:drop-shadow(0 3px 5px #0006)}
-.loc-hint{font-size:12px;color:#8A7A6C;margin:6px 0 0 0}
-html[data-theme="dark"] .loc-hint{color:#c9b896}
-
+.loc-picker {margin: 12px 0; min-width: 0;}
+.loc-head {display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 8px;}
+.loc-head span {font-weight: 700; color: var(--text); font-size: 15px;}
+.loc-picker .loc-head button {
+  border: 1px solid #e7b79c; background: #fff5ea; color: #963716;
+  border-radius: 12px; padding: 10px 14px; min-height: 44px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.loc-map {height: 260px; width: 100%; border-radius: 14px; border: 1px solid var(--line); z-index: 1;}
+.lp-pin div {font-size: 32px; line-height: 1; text-align: center; filter: drop-shadow(0 3px 5px #0006);}
+.loc-hint {font-size: 13px; color: var(--text-soft); margin: 6px 0 0;}

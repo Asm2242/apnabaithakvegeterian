@@ -1,0 +1,97 @@
+/* Shared visual language for front desk and kitchen */
+:root {
+  --brand:#b53a0f;
+  --brand-2:#f6843e;
+  --brand-deep:#732b13;
+  --bg:#f8f6f1;
+  --bg-2:#fffdfa;
+  --text:#2d211d;
+  --muted:#74655b;
+  --line:#e6dfd6;
+  --shadow:0 3px 9px #4c210609;
+  --shadow-lg:0 5px 18px #4c210610;
+  --action:#b43b0e;
+}
+body[data-theme="dark"] {
+  --brand:#ff9d62;
+  --brand-deep:#ffb88b;
+  --muted:#ccbaa9;
+  --line:#534236;
+  --shadow:none;
+  --shadow-lg:0 5px 16px #0003;
+  color-scheme:dark;
+}
+button, a, input, select { touch-action:manipulation; }
+button:focus-visible, a:focus-visible, .staff-login input:focus-visible, .switch:focus-within { outline:3px solid var(--brand); outline-offset:2px; }
+.staff-login { display:grid; grid-template-columns:1fr 1fr; min-height:100vh; min-height:100svh; background:var(--bg-2); }
+.staff-welcome {
+  background:linear-gradient(180deg,#1e0a02c9,transparent 40%,#1e0a02eb),url('/apna-baithak-storefront.webp') 47% center/cover #30190b;
+  margin:clamp(12px,2vw,28px); border-radius:24px; color:#fff9eb;
+  display:flex; flex-direction:column; justify-content:space-between; padding:clamp(24px,4vw,74px);
+}
+.staff-identity { display:flex; align-items:center; gap:14px; font:700 clamp(24px,2.4vw,40px) Georgia,serif; letter-spacing:-.04em; }
+.staff-caption h1 { font:500 clamp(48px,5vw,86px)/1.02 Georgia,serif; margin:16px 0 0; letter-spacing:-.045em; }
+.staff-caption span, .staff-form > span, .desk-banner p { font-size:.73rem; letter-spacing:.16em; font-weight:800; }
+.staff-form { align-self:center; justify-self:center; width:min(79%,406px); padding:42px 0; }
+.staff-form > span { color:var(--brand); }
+.staff-form h2 { margin:14px 0 10px; font-size:clamp(30px,3.1vw,44px); letter-spacing:-.05em; line-height:1.15; }
+.staff-form > p:not(.err) { color:var(--muted); margin:0 0 32px; line-height:1.5; }
+.staff-form label { margin:18px 0 8px; font-weight:650; }
+.staff-form input { border:1px solid var(--line); padding:0 15px; width:100%; background:var(--card); color:var(--text); font-size:16px; min-height:52px; border-radius:11px; }
+.staff-password { position:relative; }
+.staff-password input { padding-right:68px; }
+.staff-form button { cursor:pointer; border:none; }
+.staff-password button { position:absolute; inset:0 0 0 auto; padding-inline:14px; background:none; color:var(--brand); }
+.staff-form button[type="submit"] { margin-top:24px; background:var(--action); color:white; border-radius:11px; display:flex; align-items:center; justify-content:center; gap:16px; width:100%; min-height:52px; font-size:16px; }
+.staff-form button:disabled { opacity:.7; cursor:progress; }
+.staff-form > a { display:block; text-align:center; margin-top:26px; color:var(--muted); text-underline-offset:4px; font-size:.85rem; }
+
+.admin { background:var(--bg); font-variant-numeric:tabular-nums; }
+.admin > .admin-header { background:#2b1c17; box-shadow:none; }
+.admin-brand strong { font:700 21px Georgia,serif; letter-spacing:-.025em; }
+.admin-header nav button { display:flex; align-items:center; gap:10px; min-height:42px; text-transform:none; }
+.admin-header nav button[aria-current] { background:#ffddba; color:#55200b; }
+.admin-header .order-alert-dialog { color:var(--text); background:var(--card); border-color:var(--line); }
+.admin-header .order-alert-dialog button { color:var(--brand); border:1px solid var(--line); text-transform:none; }
+.admin-header .order-alert-dialog button:hover { background:var(--bg); }
+.admin main { max-width:1420px; padding:26px clamp(14px,2.5vw,44px) 60px; }
+.admin .card { overflow-wrap:anywhere; }
+.admin .card button:not(.ghost,.danger) { background:var(--action); color:white; }
+.ov-card.revenue { background:#42251b; border-color:transparent; }
+.ov-card b { overflow-wrap:anywhere; }
+.ov-status-row > span { text-transform:capitalize; }
+.ov-panels, .ov-panel { min-width:0; }
+.ov-chart { gap:5px; }
+.ov-bar-wrap { min-width:0; }
+@media (min-width:1060px) {
+  .admin { padding-left:196px; }
+  .admin-header-top { border:0; }
+  .admin-header nav { position:fixed; inset:0 auto 0 0; width:196px; padding:18px 12px; flex-direction:column; align-items:stretch; gap:4px; background:#2b1c17; border-right:1px solid #fff2; overflow-y:auto; }
+  .admin-header nav::before { content:"WORKSPACE"; font-size:11px; letter-spacing:.16em; font-weight:700; padding:8px 12px 22px; color:#d8b89f; }
+  .admin-header nav button:is(:nth-child(4),:nth-child(8),:nth-child(12)) { margin-top:12px; }
+}
+@media (max-width:720px) {
+  .staff-login { grid-template-columns:1fr; grid-template-rows:auto 1fr; }
+  .staff-welcome { margin:0; min-height:clamp(115px,25svh,215px); border-radius:0 0 24px 24px; justify-content:end; background-position:center 25%; }
+  .staff-caption { display:none; }
+  .staff-form { padding:30px 0; width:min(88%,406px); align-self:start; }
+  .admin-brand span { display:none; }
+  .admin-header button { padding-inline:8px; }
+  .admin-header-actions { gap:5px; }
+  .admin-header nav button { font-size:.82rem; gap:6px; }
+  .admin-brand strong { font-size:18px; }
+  .admin-header-top { padding:8px 0; }
+  .admin-header nav { padding-block:4px; }
+  .ov-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .ov-card { padding:14px; }
+  .ov-card b { font-size:22px; }
+  .ov-card small { font-size:10px; }
+  .ov-actions button { flex:1 1 128px; }
+}
+@media (max-width:360px) {
+  .admin-brand strong { display:none; }
+  .ov-panel { padding:14px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .admin *, .staff-login * { animation:none !important; transition:none !important; }
+}

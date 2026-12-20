@@ -3,11 +3,12 @@ import { MapContainer, Marker, Polyline, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { getRoadRoute } from "./lib/route";
+import Icon from "./Icon";
 import MapBasemap from "./MapBasemap";
 
 const RESTAURANT = [26.9381402, 80.9129123];
 const restaurantAddress = "Apna Baithak Vegetarian Restaurant, Eldeco City, Lucknow";
-const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const time = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 
 const marker = (symbol, style) => L.divIcon({
@@ -30,7 +31,7 @@ const getAddress = (order) => {
 
 const getDrop = (order) => {
   const { lat, lng } = order;
-  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+  return (lat !== 0 || lng !== 0) && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
 };
 
 const phoneLink = (phone) => {
@@ -44,19 +45,20 @@ const formatTime = (date) => {
   return date && !Number.isNaN(value.getTime()) ? time.format(value) : "";
 };
 
-const FitRoute = ({ origin, destination }) => {
+const FitRoute = ({ origin, destination, path }) => {
   const map = useMap();
   useEffect(() => {
     if (origin) {
-      map.fitBounds([origin, destination], { padding: [32, 32], maxZoom: 16 });
+      map.fitBounds([origin, destination, ...(path || [])], { padding: [32, 32], maxZoom: 16 });
     } else {
       map.setView(destination, 15);
     }
-  }, [map, origin, destination]);
+  }, [map, origin, destination, path]);
   return null;
 };
 
 function RoutePreview({ pickup, destination, livePos }) {
+  const [finding, setFinding] = useState(false);
   const [route, setRoute] = useState(null);
   // Snap the route request to about 100 m so small GPS changes don't churn routes.
   const fromLat = livePos ? Number(livePos[0].toFixed(3)) : null;
@@ -67,27 +69,32 @@ function RoutePreview({ pickup, destination, livePos }) {
 
   useEffect(() => {
     setRoute(null);
+    setFinding(Boolean(routeOrigin));
     if (!routeOrigin) return;
     const controller = new AbortController();
+    const timeout = setTimeout(() => { controller.abort(); setFinding(false); }, 10000);
     getRoadRoute(routeOrigin, routeDestination, controller.signal).then((result) => {
       if (!controller.signal.aborted) setRoute(result);
-    }).catch(() => {});
-    return () => controller.abort();
+    }).catch(() => {}).finally(() => {
+      clearTimeout(timeout);
+      if (!controller.signal.aborted) setFinding(false);
+    });
+    return () => { clearTimeout(timeout); controller.abort(); };
   }, [routeOrigin, routeDestination]);
 
   const routeLabel = route && `${(route.distance / 1000).toFixed(1)} km · about ${Math.max(1, Math.round(route.duration / 60))} min`;
   return (
     <div className="rider-route">
       <MapContainer center={routeDestination} zoom={15} scrollWheelZoom={false}>
-        <FitRoute origin={routeOrigin} destination={routeDestination} />
+        <FitRoute origin={routeOrigin} destination={routeDestination} path={route?.coords} />
         <MapBasemap />
         <Marker position={routeDestination} icon={pickup ? restaurantMarker : dropMarker}>
           <Popup>{pickup ? "Pickup at Apna Baithak" : "Customer drop-off"}</Popup>
         </Marker>
         {livePos && <Marker position={livePos} icon={riderMarker}><Popup>Your last shared location</Popup></Marker>}
-        {route && <Polyline positions={route.coords} pathOptions={{ color: "#24534a", weight: 5 }} />}
+        {route && <Polyline positions={route.coords} pathOptions={{ color: "#1463db", weight: 5 }} />}
       </MapContainer>
-      <p>{routeLabel || (livePos ? "Route estimate unavailable. Open Maps for directions." : "Go on duty and share GPS to see a route estimate.")}</p>
+      <p>{routeLabel || (finding ? "Finding a road route…" : livePos ? "Route estimate unavailable. Open Maps for directions." : "Go on duty and share GPS to see a route estimate.")}</p>
     </div>
   );
 }
@@ -117,7 +124,7 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
     api: "1", destination, travelmode: "driving",
   })}`;
   const phone = phoneLink(order.phone);
-  const itemCount = (order.items || []).reduce((count, item) => count + (Number(item.qty) || 0), 0);
+  const itemCount = (order.items || []).reduce((count, item) => count + (Number(item.qty ?? item.quantity) || 0), 0);
   const payment = order.cashCollected ? "Cash collected" : order.paymentStatus === "PAID" ? "Paid" : cashDue ? "Cash due" : order.paymentStatus;
   const placed = formatTime(order.date);
 
@@ -148,9 +155,9 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
       {open && (
         <>
           <div className="delivery-shortcuts">
-            {mapsUrl && <a className="rider-button" href={mapsUrl} target="_blank" rel="noreferrer">{onRoad ? "Navigate to customer" : "Navigate to pickup"}</a>}
-            {phone && <a className="rider-button rider-button-secondary" href={phone}>Call customer</a>}
-            {mapPin && <button className="rider-button rider-button-secondary" type="button" aria-expanded={showMap} onClick={() => setShowMap((visible) => !visible)}>{showMap ? "Hide map" : "Preview map"}</button>}
+            {mapsUrl && <a className="rider-button" href={mapsUrl} target="_blank" rel="noreferrer"><Icon name="navigate" />{onRoad ? "Navigate to customer" : "Navigate to pickup"}</a>}
+            {phone && <a className="rider-button rider-button-secondary" href={phone}><Icon name="phone" />Call customer</a>}
+            {mapPin && <button className="rider-button rider-button-secondary" type="button" aria-expanded={showMap} onClick={() => setShowMap((visible) => !visible)}><Icon name="map" />{showMap ? "Hide map" : "Preview map"}</button>}
           </div>
           {showMap && mapPin && <RoutePreview pickup={!onRoad} destination={mapPin} livePos={livePos} />}
           {onRoad && !drop && <p className="delivery-note">No pin was shared. Use the address or call the customer.</p>}
@@ -159,7 +166,7 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
               <summary>Order items and notes</summary>
               <ul>{(order.items || []).map((item, i) => (
                 <li key={`${item.foodId || item.name}-${item.size}-${i}`}>
-                  <span>{item.name}{item.size ? ` (${item.size})` : ""}</span><strong>× {item.qty}</strong>
+                  <span>{item.name}{item.size ? ` (${item.size})` : ""}</span><strong>× {item.qty ?? item.quantity}</strong>
                 </li>
               ))}</ul>
               {order.notes && <p>{order.notes}</p>}
@@ -170,8 +177,8 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
 
       {(order.status === "READY" || onRoad || canCollect) && (
         <div className="delivery-next">
-          {canCollect && <button className="rider-button rider-button-secondary" type="button" onClick={() => onCash(order)} disabled={busy}>Record cash received</button>}
-          {canUseQr && <button className="rider-button rider-button-secondary" type="button" onClick={() => onQr(order)} disabled={busy}>Show payment QR</button>}
+          {canCollect && <button className="rider-button rider-button-secondary" type="button" onClick={() => onCash(order)} disabled={busy}>Cash received</button>}
+          {canUseQr && <button className="rider-button rider-button-secondary" type="button" onClick={() => onQr(order)} disabled={busy}>Payment QR</button>}
           {order.status === "READY" && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "OUT_FOR_DELIVERY")} disabled={busy}>Confirm pickup</button>}
           {onRoad && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "DELIVERED")} disabled={busy}>Mark delivered</button>}
         </div>

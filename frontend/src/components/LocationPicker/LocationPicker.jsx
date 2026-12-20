@@ -10,7 +10,7 @@ import { getPos } from "../../lib/location";
 
 const pinIcon = L.divIcon({
   className: "lp-pin",
-  html: "<div>📍</div>",
+  html: "<div>📍</div>",
   iconSize: [36, 36],
   iconAnchor: [18, 32],
 });
@@ -34,7 +34,7 @@ const Recenter = ({ pos }) => {
   const map = useMap();
   const first = useRef(true);
   useEffect(() => {
-    if (pos && !first.current) map.flyTo(pos, 16, { duration: 1 });
+    if (pos && !first.current) map.setView(pos, Math.max(16, map.getZoom()), { animate: false });
     if (first.current) first.current = false;
   }, [pos, map]);
   return null;
@@ -48,39 +48,47 @@ Recenter.propTypes = {
 const LocationPicker = ({ value, onChange }) => {
   const [pos, setPos] = useState(value || null);
   const [locating, setLocating] = useState(false);
-  const fallback = [26.9381402, 80.9129123]; // Eldeco City
+  const fallback = [26.9382982, 80.9129917]; // Eldeco City
+
+  const gpsAttempt = useRef(0);
+  useEffect(() => () => { gpsAttempt.current++; }, []);
 
   const pick = (p) => {
+    // A delayed GPS fix must never overwrite a newer manual selection.
+    gpsAttempt.current++;
+    setLocating(false);
     setPos(p);
     onChange({ lat: Math.round(p[0] * 100000) / 100000, lng: Math.round(p[1] * 100000) / 100000 });
   };
 
   const useGps = async () => {
+    const attempt = ++gpsAttempt.current;
     setLocating(true);
     try {
       const p = await getPos();
-      pick([p.lat, p.lng]);
+      if (attempt === gpsAttempt.current) pick([p.lat, p.lng]);
     } catch {
+      if (attempt !== gpsAttempt.current) return;
       toast.error("Location not found — tap on the map");
+      setLocating(false);
     }
-    setLocating(false);
   };
 
   return (
     <div className="loc-picker">
       <div className="loc-head">
-        <span>📍 Delivery location pin</span>
+        <span>Delivery pin</span>
         <button type="button" onClick={useGps} disabled={locating}>
-          {locating ? "Locating…" : "📡 Use my location"}
+          {locating ? "Locating…" : "Use my location"}
         </button>
       </div>
       <MapContainer center={pos || fallback} zoom={15} scrollWheelZoom={false} className="loc-map">
         <Recenter pos={pos} />
         <MapBasemap />
         <TapToSet onPick={pick} />
-        {(pos || fallback) && (
+        {pos && (
           <Marker
-            position={pos || fallback}
+            position={pos}
             icon={pinIcon}
             draggable
             eventHandlers={{ dragend: (e) => {
@@ -92,8 +100,8 @@ const LocationPicker = ({ value, onChange }) => {
       </MapContainer>
       <p className="loc-hint">
         {pos
-          ? `Pin: ${pos[0].toFixed(5)}, ${pos[1].toFixed(5)} — the rider will come straight here`
-          : "Tap on the map or use GPS — the rider will come straight to the pin"}
+          ? `Pin: ${pos[0].toFixed(5)}, ${pos[1].toFixed(5)} · Drag the pin to adjust`
+          : "Tap the map at your entrance or use your current location."}
       </p>
     </div>
   );

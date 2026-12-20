@@ -6,7 +6,7 @@ import { isActiveOrder, useCustomerOrders } from "../../lib/useCustomerOrders";
 import "./MyOrders.css";
 
 const MONEY = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0 });
-const ORDER_DATE = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
+const ORDER_DATE = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
 const MAX_QUANTITY = 20;
 const STATUS_NAMES = {
   PLACED: "Order received",
@@ -46,8 +46,8 @@ function orderDate(order) {
 }
 
 function paymentLabel(order) {
-  if (order.paymentStatus === "PAID" || order.cashCollected) return "Paid";
   if (order.paymentStatus === "REFUNDED") return "Refunded";
+  if (order.paymentStatus === "PAID" || order.cashCollected) return "Paid";
   if (order.paymentMethod === "cod" && order.status !== "CANCELLED") return order.mode === "takeaway" ? "Cash at pickup" : "Cash on delivery";
   return "";
 }
@@ -154,7 +154,7 @@ function MyOrders() {
     const payment = paymentLabel(order);
     const thumbnails = items.map((item) => menu.get(String(item.foodId || item._id))?.image).filter(Boolean);
     return (
-      <article className="history-order" key={order._id}>
+      <article className={live ? "history-order active-order" : "history-order"} key={order._id}>
         <div className="history-order-header">
           <div>
             <p className="history-order-id">Order #{orderNumber(order)}</p>
@@ -162,6 +162,9 @@ function MyOrders() {
           </div>
           <span className={`history-order-status ${live ? "is-live" : issue || order.status === "CANCELLED" ? "has-issue" : ""}`}>{orderStatus(order)}</span>
         </div>
+        {live && <div className="history-meter" aria-hidden="true">
+          <span style={{ width: ({ PLACED: 15, CONFIRMED: 32, PREPARING: 50, READY: 70, OUT_FOR_DELIVERY: 88 })[order.status] + "%" }} />
+        </div>}
         <div className="history-order-body">
           {thumbnails.length > 0 && <div className="history-order-photos" aria-hidden="true">
             {thumbnails.slice(0, 3).map((image, index) => <img key={index} src={imgUrl(image)} alt="" loading="lazy" />)}
@@ -196,7 +199,7 @@ function MyOrders() {
   return (
     <section className="my-orders" aria-labelledby="orders-title">
       <header className="history-header">
-        <div><h1 id="orders-title">My orders</h1><p>Track a delivery or order your favourites again.</p></div>
+        <div><h1 id="orders-title">My orders</h1><p>{active.length ? `${active.length} in progress · ${past.length} past orders` : "Track a delivery or order your favourites again."}</p></div>
         <Link to="/menu" className="history-secondary">Browse menu</Link>
       </header>
 

@@ -12,4 +12,4 @@
   font-size: 12px;
   pointer-events: none;
 }
-.live-map-box .map-basemap-status { inset: 48px 12px auto; }
+.live-map-box .map-basemap-status { inset: 8px 8px auto 58px; }
