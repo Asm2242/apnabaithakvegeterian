@@ -22,7 +22,7 @@ const NAV_LINKS = [
 const Navbar = ({ setShowLogin }) => {
 
   const [unread, setUnread] = useState(null);
-  const { food_list, cartItems, token, url, setToken, theme, toggleTheme } = useContext(StoreContext);
+  const { food_list, cartItems, token, url, setToken, themePreference, chooseTheme } = useContext(StoreContext);
   const navigate = useNavigate();
   const location = useLocation();
   const drawer = useRef(null);
@@ -47,7 +47,6 @@ const Navbar = ({ setShowLogin }) => {
   const unreadCount = unread?.token === token ? unread.count : 0;
 
   const cartCount = Object.values(cartItems || {}).reduce((a, b) => a + (b || 0), 0);
-  const themeLabel = theme === "light" ? "Use dark theme" : "Use light theme";
 
   const logout = () => {
     disableDevicePush(url, token).catch(() => {});
@@ -108,7 +107,16 @@ const Navbar = ({ setShowLogin }) => {
           </nav>
           <section className="side-menu-settings" aria-labelledby="drawer-settings">
             <h3 id="drawer-settings">Settings</h3>
-            <button type="button" onClick={toggleTheme}>{themeLabel}</button>
+            <fieldset className="nav-theme">
+              <legend>Theme</legend>
+              {["system", "light", "dark"].map(mode => (
+                <label key={mode}>
+                  <input type="radio" name="theme" value={mode}
+                    checked={themePreference === mode} onChange={() => chooseTheme(mode)} />
+                  <span>{mode[0].toUpperCase() + mode.slice(1)}</span>
+                </label>
+              ))}
+            </fieldset>
             {token ? <button type="button" onClick={() => { drawer.current.close(); logout(); }}>Log out</button>
               : <button type="button" onClick={() => { drawer.current.close(); setShowLogin(true); }}>Sign in</button>}
           </section>

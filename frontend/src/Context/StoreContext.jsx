@@ -1,5 +1,5 @@
 import axios from "axios";
-import { createContext, useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { isCustomerApp, loadSavedMenu, saveMenu, cartTap } from "../lib/customerApp";
 import { menu_list } from "../assets/assets";
@@ -28,8 +28,8 @@ const StoreContextProvider = (props) => {
   const [token, setToken] = useState(() => localStorage.getItem("token") || "");
   // global login popup (navbar + auto-open at checkout)
   const [showLogin, setShowLogin] = useState(false);
-  // dark/light theme (default light)
-  const [theme, setTheme] = useState(localStorage.getItem("ab_color_preference") === "dark" ? "dark" : "light");
+  const [themePreference, setPreference] = useState(document.documentElement.dataset.preference || "system");
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme);
   // wishlist (food _ids, local)
   const [wishlist, setWishlist] = useState(() => {
     try {
@@ -277,19 +277,34 @@ const StoreContextProvider = (props) => {
     localStorage.removeItem("ab_phone_verified");
   };
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+  useLayoutEffect(() => {
+    const device = window.matchMedia("(prefers-color-scheme: dark)");
+    const update = () => {
+      const next = themePreference === "system" ? (device.matches ? "dark" : "light") : themePreference;
+      document.documentElement.dataset.theme = next;
+      document.querySelector('meta[name="theme-color"]').content = next === "dark" ? "#251a14" : "#ffffff";
+      setTheme(next);
+    };
+    document.documentElement.dataset.preference = themePreference;
+    update();
+    if (themePreference !== "system") return;
+    if (device.addEventListener) {
+      device.addEventListener("change", update);
+      return () => device.removeEventListener("change", update);
+    }
+    device.addListener(update);
+    return () => device.removeListener(update);
+  }, [themePreference]);
 
   // guests: persist cart locally; logged-in users keep it on the server
   useEffect(() => {
     if (!token && cartReady) localStorage.setItem("ab_guest_cart", JSON.stringify(cartItems));
   }, [cartItems, token, cartReady]);
 
-  const toggleTheme = () => {
-    const next = theme === "light" ? "dark" : "light";
-    localStorage.setItem("ab_color_preference", next);
-    setTheme(next);
+  const chooseTheme = (preference) => {
+    setPreference(preference);
+    if (preference === "system") localStorage.removeItem("ab_color_preference");
+    else localStorage.setItem("ab_color_preference", preference);
   };
 
   // keep guest cart from leaking into a logged-in session (and vice versa)
@@ -353,7 +368,8 @@ const StoreContextProvider = (props) => {
     showLogin,
     setShowLogin,
     theme,
-    toggleTheme,
+    themePreference,
+    chooseTheme,
     wishlist,
     toggleWish,
     coupon,
