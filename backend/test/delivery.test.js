@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deliveryZone, validateZone, giftLine, giftLimit } from "../utils/delivery.js";
+import { deliveryZone, validateZone, giftLine } from "../utils/delivery.js";
 
 const gate = { lat: 26.94, lng: 80.91 };
 const point = (lat, lng = 0) => ({ lat: gate.lat + lat, lng: gate.lng + lng });
@@ -27,10 +27,6 @@ test("pin selects a zone, including boundary and exactly 5 km, with no fallback 
 });
 
 test("one gift by paid subtotal only, strict price ceilings and valid menu variants", () => {
-  for (const area of ["legacy","outside","missing","pickup"]) assert.equal(giftLimit(2000,area),0);
-  for (const area of ["eldeco","nearby"]) {
-    assert.deepEqual([499,500,999,1000].map(n=>giftLimit(n,area)),[0,70,70,120]);
-  }
   const food = { _id:"1", name:"Test", available:true, price:69 };
   assert.equal(giftLine(food,"Half",70),null);
   assert.equal(giftLine({...food,available:false},"Regular",120),null);

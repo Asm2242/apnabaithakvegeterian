@@ -60,9 +60,6 @@ export function deliveryZone(zone, pin) {
   return { area: city ? "eldeco" : "nearby", target: city ? 100 : 199, metres: Math.round(distance) };
 }
 
-export const giftLimit = (subtotal, area) =>
-  !["eldeco","nearby"].includes(area) ? 0 : subtotal >= 1000 ? 120 : subtotal >= 500 ? 70 : 0;
-
 export function menuPrice(food, size) {
   if (!food?.available) return null;
   if (food.isPizza) {
@@ -75,8 +72,8 @@ export function menuPrice(food, size) {
   return null;
 }
 
-export function giftLine(food, size, limit) {
+export function giftLine(food, size, limit, minimum = 0, inclusive = false) {
   const price = menuPrice(food, size);
-  if (!Number.isFinite(price) || price <= 0 || price >= limit) return null;
+  if (!Number.isFinite(price) || price <= 0 || price < minimum || (inclusive ? price > limit : price >= limit)) return null;
   return { foodId: String(food._id), name: food.name + " (Free gift)", size, qty: 1, price: 0, isGift: true };
 }

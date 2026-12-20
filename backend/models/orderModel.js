@@ -8,6 +8,8 @@ const orderSchema = new mongoose.Schema({
     amount: { type: Number, required: true },
     subtotal: { type: Number, default: 0 },
     discount: { type: Number, default: 0 },
+    walletUsed: { type: Number, default: 0, min: 0 },
+    walletCredit: { type: Number, default: 0, min: 0 },
     couponCode: { type: String, default: "" },
     deliveryCharge: { type: Number, default: 0 },
     address: { type: Object, required: true },
@@ -22,7 +24,7 @@ const orderSchema = new mongoose.Schema({
     date: { type: Date, default: Date.now },
     statusTimes: { type: Map, of: Date },
     // online (Razorpay) or COD
-    paymentMethod: { type: String, enum: ["online", "cod"], default: "online" },
+    paymentMethod: { type: String, enum: ["online", "cod", "wallet"], default: "online" },
     // PENDING / PAID / COD / FAILED / REFUNDED
     paymentStatus: { type: String, default: "PENDING" },
     payment: { type: Boolean, default: false },
@@ -38,5 +40,6 @@ const orderSchema = new mongoose.Schema({
     otpVerified: { type: Boolean, default: false }
 })
 
+orderSchema.index({userId: 1, date: -1});
 const orderModel = mongoose.models.order || mongoose.model("order", orderSchema);
 export default orderModel;

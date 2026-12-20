@@ -1,0 +1,55 @@
+import Order from "../models/orderModel.js";
+import User from "../models/userModel.js";
+
+export const paise = n => Math.round(n * 100);
+const hold = 30 * 60 * 1000;
+
+// Orders are the ledger. A cancellation releases its debit and a delivery
+// contributes its credit exactly once, regardless of who changes the status.
+export function ledger(orders, now = Date.now()) {
+  let available = 0, pending = 0;
+  const history = [];
+  for (const order of orders) {
+    const {status, paymentStatus, date, walletUsed = 0, walletCredit = 0} = order;
+    if (status === "CANCELLED") continue;
+    const held = paymentStatus === "PENDING" && now - new Date(date).getTime() < hold;
+    if (!held && !["PAID","COD"].includes(paymentStatus)) continue;
+    const entry = (label, amount) => history.push({label, amount, date, order: String(order._id).slice(-6)});
+    if (walletUsed) {
+      available -= paise(walletUsed);
+      entry(held ? "Payment hold" : "Used on order", -walletUsed);
+    }
+    if (!held && walletCredit) {
+      if (status === "DELIVERED") {
+        available += paise(walletCredit);
+        entry("Gift credit", walletCredit);
+      } else {
+        pending += paise(walletCredit);
+        entry("After delivery", walletCredit);
+      }
+    }
+  }
+  return {balance: available / 100, pending: pending / 100, history: history.slice(0,30)};
+}
+
+export async function getWallet(userId, session = null, excludeId = null) {
+  const orders = await Order.find({
+    userId, ...(excludeId && {_id: {$ne: excludeId}}),
+    $or: [{walletCredit: {$gt: 0}}, {walletUsed: {$gt: 0}}],
+  }).select("walletUsed walletCredit date status paymentStatus").sort({date:-1}).session(session).lean();
+  return ledger(orders);
+}
+
+// Serialize spends for one customer, including two checkouts on different devices.
+// On payment verification, recheck the balance without the order's own hold.
+export async function withWallet(order, write, verify = false) {
+  if (!order.walletUsed) return write(null);
+  return Order.db.transaction(async session => {
+    const lock = await User.updateOne({_id: order.userId, active:true}, {$inc:{walletRevision:1}}, {session});
+    const {balance} = await getWallet(order.userId, session, verify ? order._id : null);
+    if (!lock.matchedCount || paise(balance) < paise(order.walletUsed)) {
+      throw Object.assign(new Error("Wallet balance changed"), {code:"WALLET_CHANGED"});
+    }
+    return write(session);
+  });
+}

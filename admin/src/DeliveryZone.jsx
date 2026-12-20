@@ -108,7 +108,7 @@ export default function DeliveryZone({ client }) {
       <button disabled={current === undefined} onClick={() => current === false ? load() : setOpen(!open)}>{current === false ? "Retry" : open ? "Cancel editing" : current ? "Edit map" : "Set up map"}</button>
     </div>
     <p>Free delivery from ₹100 inside Eldeco City or ₹199 nearby. No delivery beyond 5 km from the main gate.</p>
-    <p>One free item under ₹70 at ₹500, upgraded to under ₹120 at ₹1,000. Based on the food subtotal before coupons.</p>
+    <p>Manage free items below. Customers can choose multiple items within one gift budget.</p>
     {current === null && <small>Current delivery pricing stays in effect until you save the map.</small>}
     {open && <Editor initial={current} publish={publish} />}
   </section>;

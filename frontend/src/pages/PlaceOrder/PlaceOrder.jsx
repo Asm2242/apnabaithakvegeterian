@@ -1,3 +1,5 @@
+import CouponPanel from "../../components/CouponPanel";
+import {useRewards} from "../../lib/useRewards";
 import { useDelivery, savedDeliveryPin } from "../../lib/deliveryPricing";
 import DeliveryRewards from "../../components/DeliveryRewards";
 import axios from "axios";
@@ -52,7 +54,7 @@ const PlaceOrder = () => {
   const {
     getTotalCartAmount, token, cartLines, url, setCartItems, food_list, priceFor,
     phone, setShowLogin, orderingOffline, cartReady, menuState,
-    coupon, applyCoupon, cartPin, setCartPin, setGiftChoice, refreshMenu,
+    coupon, applyCoupon, cartPin, setCartPin, refreshMenu,
   } = useContext(StoreContext);
 
   const navigate = useNavigate();
@@ -213,10 +215,10 @@ const PlaceOrder = () => {
 
   const placeOrder = async (e) => {
     e.preventDefault();
-    if (!quote.ready || !token || placing || !acceptingOrders || orderingOffline || getTotalCartAmount() <= 0) return;
+    if (rewards.invalid || walletChecking || !quote.ready || !token || placing || !acceptingOrders || orderingOffline || getTotalCartAmount() <= 0) return;
     setPlacing(true);
     try {
-      if (payment === "online" && (!rzpKey || !await loadRazorpayScript())) {
+      if (grand > 0 && payment === "online" && (!rzpKey || !await loadRazorpayScript())) {
         toast.error("Online payment is unavailable. Choose Cash on Delivery or try again.");
         setPlacing(false);
         return;
@@ -236,11 +238,13 @@ const PlaceOrder = () => {
         },
         items: cartLines(),
         expectedTotal: grand,
-        ...(quote.gift ? { gift: { foodId: quote.gift.foodId, size: quote.gift.size } } : {}),
+        gifts: rewards.gifts.map(({foodId,size,qty}) => ({foodId,size,qty})),
+        expectedCredit: rewards.credit,
+        walletUsed: rewards.used,
         landmark: data.landmark,
         notes: data.notes,
         mode,
-        paymentMethod: payment,
+        paymentMethod: grand ? payment : "cod",
         otpVerified: true,
         couponCode: coupon?.code || "",
         ...(mode === "delivery" && pin ? { lat: pin.lat, lng: pin.lng } : {}),
@@ -251,8 +255,9 @@ const PlaceOrder = () => {
       });
 
       if (!response.data.success) {
-        if (["GIFT_CHANGED", "ZONE_CHANGED"].includes(response.data.code)) {
-          setGiftChoice(null);
+        if (response.data.code === "WALLET_CHANGED") rewards.wallet.retry();
+        if (["GIFT_CHANGED", "COUPON_CHANGED", "ZONE_CHANGED"].includes(response.data.code)) {
+          applyCoupon(null);
           quote.retry();
           refreshMenu();
         }
@@ -262,9 +267,9 @@ const PlaceOrder = () => {
       }
 
       setCartItems({});
-      if (response.data.cod) {
+      if (response.data.cod || response.data.prepaid) {
         applyCoupon(null);
-        toast.success(mode === "takeaway" ? "Order placed! Pay at pickup." : "Order placed! Pay cash on delivery.");
+        toast.success(response.data.prepaid ? "Order placed. Nothing to pay." : mode === "takeaway" ? "Order placed! Pay at pickup." : "Order placed! Pay cash on delivery.");
         navigate("/success/" + response.data.orderId);
         return;
       }
@@ -331,13 +336,15 @@ const PlaceOrder = () => {
   const discount = coupon?.discount || 0;
   const quote = useDelivery(pin, subtotal, mode);
   const { delivery, ready, area } = quote;
-  const grand = Math.max(0, subtotal - discount) + (delivery ?? 0);
+  const rewards = useRewards(quote);
+  const walletChecking = rewards.useBalance && (rewards.wallet.loading || rewards.wallet.error);
+  const grand = rewards.grand;
   const contents = cartLines().flatMap((line) => {
     const dish = food_list.find((item) => String(item._id) === line.foodId);
     return dish ? [{ ...line, name: dish.name, amount: priceFor(dish, line.size) * line.qty }] : [];
   });
 
-  if (quote.gift) contents.push({ ...quote.gift, name: quote.gift.name + " (Free gift)", qty: 1, amount: 0, isGift: true });
+  for (const gift of rewards.gifts) contents.push({ ...gift, name: gift.name + " (Free gift)", amount: 0, isGift: true });
   const servings = contents.reduce((count, item) => count + item.qty, 0);
   if (!cartReady || menuState === "loading") return <p className="cart-empty" role="status">Preparing checkout…</p>;
   if (!token) return (
@@ -491,6 +498,7 @@ const PlaceOrder = () => {
                   <button type="button" className="back-btn" disabled={placing} onClick={() => setStep("details")}>Edit</button>
                 </section>
                 {data.notes && <p className="checkout-note">Kitchen note · {data.notes}</p>}
+                {!grand ? <h2>Nothing to pay</h2> : <>
                 <h2>Payment method</h2>
                 <div className="pay-methods">
                   <label className={payment === "online" ? "active" : ""}>
@@ -513,6 +521,7 @@ const PlaceOrder = () => {
                     Online payment is temporarily unavailable. Please pay in cash.
                   </p>
                 )}
+                </>}
               </div>
             </form>
           )}
@@ -520,6 +529,7 @@ const PlaceOrder = () => {
           <aside className="place-order-right" aria-label="Order bill">
             <div className="cart-total">
               <h2>Order summary</h2>
+              <CouponPanel rewards={rewards} disabled={placing}/>
               <DeliveryRewards quote={quote} disabled={placing} />
               {contents.length > 0 && <details className="checkout-items" open={step === "payment" ? true : undefined}>
                 <summary>{servings} {servings === 1 ? "item" : "items"} in this order</summary>
@@ -536,6 +546,7 @@ const PlaceOrder = () => {
                   <p>₹{subtotal}</p>
                 </div>
                 <hr />
+                {rewards.used > 0 && <div className="cart-total-details"><p>Wallet</p><p>− ₹{rewards.used}</p></div>}
                 {discount > 0 && (
                   <>
                     <div className="cart-total-details">
@@ -558,10 +569,10 @@ const PlaceOrder = () => {
             </div>
             {step === "payment" && (
               <div className="checkout-pay-actions">
-                <button className="place-order-submit" type="submit" form="checkout-order-form" disabled={!ready || placing || orderingOffline || !acceptingOrders || subtotal <= 0}>
-                  {!ready ? "Check delivery location" : orderingOffline ? "Reconnect to order" : !acceptingOrders ? "Orders paused" : placing ? "Processing…" : payment === "online" ? `Pay ₹${grand}` : `Place order · ₹${grand}`}
+                <button className="place-order-submit" type="submit" form="checkout-order-form" disabled={rewards.invalid || walletChecking || !ready || placing || orderingOffline || !acceptingOrders || subtotal <= 0}>
+                  {!ready ? "Check delivery location" : orderingOffline ? "Reconnect to order" : !acceptingOrders ? "Orders paused" : placing ? "Processing…" : !grand ? "Place order · ₹0" : payment === "online" ? `Pay ₹${grand}` : `Place order · ₹${grand}`}
                 </button>
-                {payment === "online" && <p className="secure-note">Secure online payment by Razorpay</p>}
+                {grand > 0 && payment === "online" && <p className="secure-note">Secure online payment by Razorpay</p>}
               </div>
             )}
           </aside>

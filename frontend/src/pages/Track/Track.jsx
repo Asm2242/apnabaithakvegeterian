@@ -293,6 +293,8 @@ const Track = () => {
                   {order.status === "DELIVERED" && !paymentIssue && it.foodId && <Link className="rate-item" to={`/food/${it.foodId}`}>Rate dish →</Link>}</span>{it.price != null && <b>₹{it.price * (it.qty ?? it.quantity ?? 1)}</b>}</li>
               ))}
               {order.deliveryCharge > 0 && <li><span>Delivery charge</span><b>₹{order.deliveryCharge}</b></li>}
+              {order.walletUsed > 0 && <li><span>Wallet</span><b>−₹{order.walletUsed}</b></li>}
+              {order.walletCredit > 0 && order.status !== "CANCELLED" && ["COD","PAID"].includes(order.paymentStatus) && <li><span>{order.status === "DELIVERED" ? "Wallet credit" : "Wallet credit after delivery"}</span><b>+₹{order.walletCredit}</b></li>}
               {order.discount > 0 && <li><span>Discount {order.couponCode}</span><b>−₹{order.discount}</b></li>}
             </ul>
             <p className="tracking-amount"><span>Order total</span><strong>₹{order.amount}</strong></p>

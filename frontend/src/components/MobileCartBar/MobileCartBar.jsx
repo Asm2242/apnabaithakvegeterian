@@ -1,3 +1,9 @@
+import CouponProgress from "../CouponProgress";
+import { useCoupons } from "../../lib/useCoupons";
+function CartProgress() {
+  const { getTotalCartAmount } = useContext(StoreContext);
+  return <CouponProgress compact offers={useCoupons()} subtotal={getTotalCartAmount()} />;
+}
 import { useContext } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
@@ -17,6 +23,7 @@ const MobileCartBar = () => {
 
   return (
     <div className="mobile-cart-bar">
+      <CartProgress />
       <div className="mcb-info">
         <b>{count} item{count > 1 ? "s" : ""}</b>
         <span>₹{total} total</span>

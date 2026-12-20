@@ -39,3 +39,7 @@
 .zone-map .zone-dot,.zone-map .zone-gate { border-radius:50%; border:2px solid white; background:#007550; box-shadow:0 1px 4px #0007; }
 .zone-map .zone-gate { background:#bb420e; color:white; text-align:center; font:bold 15px/22px sans-serif; }
 .zone-card [role=alert] { color:var(--bad); }
+.coupon-example { padding:12px; border-radius:12px; line-height:1.45; background:var(--bg); font-size:.9rem; }
+.coupon-example p { margin:4px 0 0; }
+.coupon-ticket .coupon-value { font-size:clamp(1.1rem,2vw,1.45rem); }
+.coupon-editor label { min-width:0; }

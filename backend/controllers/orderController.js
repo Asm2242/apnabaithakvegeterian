@@ -7,7 +7,9 @@ import foodModel from "../models/foodModel.js";
 import riderModel from "../models/riderModel.js";
 import { couponDiscount } from "./couponController.js";
 import { notifyOwnerNewOrder, notifyCustomer } from "../utils/notify.js";
-import { deliveryZone, giftLimit, menuPrice, giftLine } from "../utils/delivery.js";
+import { paise, withWallet } from "../utils/wallet.js";
+import { priceGifts } from "../utils/freeItems.js";
+import { deliveryZone, menuPrice } from "../utils/delivery.js";
 import { loadDeliveryZone, getAllSettings, getSetting, isOnlinePaymentOn } from "../utils/settings.js";
 
 const razorpay = new Razorpay({
@@ -110,14 +112,24 @@ const placeOrder = async (req, res) => {
       lines.push({ foodId: String(food._id), name: food.name, size: line.size || "Regular", qty, price });
     }
     const deliveryCharge = subtotal >= zone.target ? 0 : DELIVERY_FEE;
-    const { gift, expectedTotal } = req.body;
-    if (gift != null) {
-      const limit = giftLimit(subtotal, zone.area);
-      const food = limit && typeof gift.foodId === "string" && /^[a-f0-9]{24}$/i.test(gift.foodId)
-        ? await foodModel.findById(gift.foodId) : null;
-      const free = giftLine(food, gift.size, limit);
-      if (!free) return res.json({ success: false, code: "GIFT_CHANGED", message: "This gift is no longer eligible. Choose another item." });
-      lines.push(free);
+    // coupon / first-order offer (server-side, never trust frontend)
+    const { discount, coupon, error: couponError } = await couponDiscount(couponCode, subtotal, userId);
+    if (couponCode && couponError) {
+      return res.json({ success: false, code: "COUPON_CHANGED", message: couponError });
+    }
+    const { gift, gifts = gift ? [gift] : [], expectedTotal, walletUsed = 0 } = req.body;
+    let walletCredit = 0;
+    if (coupon?.type === "gift") {
+      const reject = () => res.json({ success: false, code:"GIFT_CHANGED", message:"Review your gift items and wallet credit." });
+      if (!Array.isArray(gifts) || !gifts.length || gifts.length > 100 ||
+          !gifts.every(g => typeof g?.foodId === "string" && /^[a-f0-9]{24}$/i.test(g.foodId))) return reject();
+      const foods = await foodModel.find({_id: {$in: gifts.map(g => g.foodId)}});
+      const selection = priceGifts(coupon, subtotal, gifts, foods);
+      if (!selection || selection.credit !== req.body.expectedCredit) return reject();
+      walletCredit = selection.credit;
+      lines.push(...selection.lines);
+    } else if (gift || !Array.isArray(gifts) || gifts.length) {
+      return res.json({success:false, code:"COUPON_CHANGED", message:"Select a valid gift coupon."});
     }
     // customer dropped pin (validated ranges) — rider navigates here
     const pinLat = lat;
@@ -127,83 +139,59 @@ const placeOrder = async (req, res) => {
       pinLat >= -90 && pinLat <= 90 && pinLng >= -180 && pinLng <= 180;
     const contactName = String(addr.name || user.name || "").trim().slice(0, 150);
     const contactPhone = isIndianMobile(addr.phone) ? addr.phone : (user.phone || "");
-    // coupon / first-order offer (server-side, never trust frontend)
-    const { discount, error: couponError } = await couponDiscount(couponCode, subtotal, userId);
-    if (couponCode && couponError) {
-      return res.json({ success: false, message: couponError });
+    const due = paise(Math.max(0, subtotal - discount) + deliveryCharge);
+    if (!Number.isFinite(walletUsed) || walletUsed < 0 || paise(walletUsed) / 100 !== walletUsed || paise(walletUsed) > due) {
+      return res.json({success:false, code:"WALLET_CHANGED", message:"Review your wallet amount."});
     }
-    const amount = Math.max(0, subtotal - discount) + deliveryCharge;
-
+    const amount = (due - paise(walletUsed)) / 100;
     if (expectedTotal !== undefined && expectedTotal !== amount) {
       return res.json({ success: false, code: "ZONE_CHANGED", message: "Your bill changed. Review the updated total before placing the order." });
     }
 
-    if (paymentMethod === "cod") {
-      const order = await new orderModel({
-        userId,
-        customerName: contactName,
-        phone: contactPhone,
-        items: lines,
-        amount,
-        subtotal,
-        discount,
-        couponCode: couponCode ? String(couponCode).toUpperCase().trim() : "",
-        deliveryCharge,
-        address: { ...addr, deliveryArea: zone.area, gateMetres: zone.metres },
-        landmark: landmark || "",
-        notes: notes || "",
-        mode: mode || "delivery",
-        status: "PLACED",
-        paymentMethod: "cod",
-        paymentStatus: "COD",
-        ...(hasPin && mode !== "takeaway" ? { lat: pinLat, lng: pinLng } : {}),
-        otpVerified: true
-      }).save();
+    const prepaid = amount === 0;
+    const online = paymentMethod === "online" && !prepaid;
+    const order = new orderModel({
+      userId, customerName: contactName, phone: contactPhone, items: lines,
+      amount, subtotal, discount, walletCredit, walletUsed,
+      couponCode: coupon?.code || "", deliveryCharge,
+      address: { ...addr, deliveryArea: zone.area, gateMetres: zone.metres },
+      landmark: landmark || "", notes: notes || "", mode: mode || "delivery",
+      status: "PLACED", paymentMethod: prepaid ? "wallet" : paymentMethod,
+      paymentStatus: prepaid ? "PAID" : online ? "PENDING" : "COD",
+      payment: prepaid,
+      ...(hasPin && mode !== "takeaway" ? {lat:pinLat, lng:pinLng} : {}),
+      otpVerified: true
+    });
+    await withWallet(order, session => order.save({session}));
+    if (!online) {
       await userModel.findByIdAndUpdate(userId, { cartData: {} });
       notifyOwnerNewOrder(order);
-      notifyCustomer(user.phone, `Apna Baithak: order placed Rs.${amount}. Pay cash on delivery. Track: my orders page.`);
-      return res.json({ success: true, cod: true, orderId: order._id, amount, message: "Pay cash on delivery" });
+      const message = prepaid ? "Nothing due" : "Pay cash on delivery";
+      notifyCustomer(user.phone, `Apna Baithak: order placed Rs.${amount}. ${message}. Track: my orders page.`);
+      return res.json({success:true, cod:!prepaid, prepaid, orderId:order._id, amount, message});
     }
 
-    // online: save pending order + Razorpay order
-    const order = await new orderModel({
-      userId,
-      customerName: contactName,
-      phone: contactPhone,
-      items: lines,
-      amount,
-      subtotal,
-      discount,
-      couponCode: couponCode ? String(couponCode).toUpperCase().trim() : "",
-      deliveryCharge,
-      address: { ...addr, deliveryArea: zone.area, gateMetres: zone.metres },
-      landmark: landmark || "",
-      notes: notes || "",
-      mode: mode || "delivery",
-      status: "PLACED",
-      paymentMethod: "online",
-      paymentStatus: "PENDING",
-      ...(hasPin && mode !== "takeaway" ? { lat: pinLat, lng: pinLng } : {}),
-      otpVerified: true
-    }).save();
-    await userModel.findByIdAndUpdate(userId, { cartData: {} });
-
-    const razorpayOrder = await razorpay.orders.create({
-      amount: amount * 100, // paise
-      currency,
-      receipt: order._id.toString(),
-    });
-    order.razorpayOrderId = razorpayOrder.id;
-    await order.save();
-
+    let razorpayOrder;
+    try {
+      razorpayOrder = await razorpay.orders.create({
+        amount: paise(amount), currency, receipt: order._id.toString(),
+      });
+      order.razorpayOrderId = razorpayOrder.id;
+      await order.save();
+    } catch (error) {
+      await orderModel.updateOne({_id:order._id, paymentStatus:"PENDING"}, {$set:{paymentStatus:"FAILED"}});
+      throw error;
+    }
+    await userModel.findByIdAndUpdate(userId, {cartData:{}});
     res.json({
       success: true,
       razorpayOrderId: razorpayOrder.id,
       orderId: order._id,
-      amount: amount * 100,
+      amount: paise(amount),
       currency,
     });
   } catch (error) {
+    if (error.code === "WALLET_CHANGED") return res.json({success:false, code:error.code, message:"Wallet balance changed. Review your bill."});
     console.log(error);
     res.json({ success: false, message: "Order creation failed" });
   }
@@ -240,18 +228,16 @@ const verifyOrder = async (req, res) => {
 
     if (!signatureOk) {
       if (order.paymentStatus === "PENDING") {
-        order.paymentStatus = "FAILED";
-        await order.save();
+        await orderModel.updateOne({_id:order._id, paymentStatus:"PENDING"}, {$set:{paymentStatus:"FAILED"}});
       }
       return res.json({ success: false, message: "Payment verification failed" });
     }
 
-    order.payment = true;
-    order.paymentStatus = "PAID";
-    order.razorpayPaymentId = razorpay_payment_id;
-    await order.save();
-
-    notifyOwnerNewOrder(order);
+    const paid = await withWallet(order, session => orderModel.findOneAndUpdate({
+      _id: order._id, status: {$ne:"CANCELLED"}, paymentStatus: {$in:["PENDING","FAILED"]}
+    }, {$set: {payment:true, paymentStatus:"PAID", razorpayPaymentId:razorpay_payment_id}}, {new:true, session}), true);
+    if (!paid) return res.json({success:false, message:"Check payment status in My orders."});
+    notifyOwnerNewOrder(paid);
     const u = await userModel.findById(order.userId).select("phone");
     notifyCustomer(u?.phone, `Apna Baithak: payment Rs.${order.amount} received. Cooking started!`);
     res.json({ success: true, message: "Payment verified" });
