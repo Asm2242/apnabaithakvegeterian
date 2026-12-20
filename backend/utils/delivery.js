@@ -1,0 +1,82 @@
+// Coordinates are { lat, lng } throughout, including the admin map.
+export const validPin = p => Number.isFinite(p?.lat) && Number.isFinite(p?.lng)
+  && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
+
+export function distanceMetres(a, b) {
+  const rad = Math.PI / 180;
+  const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lng - a.lng) * rad / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+
+const side = (a, b, p) => (b.lng - a.lng) * (p.lat - a.lat) - (b.lat - a.lat) * (p.lng - a.lng);
+const onEdge = (a, b, p) => Math.abs(side(a,b,p)) < 1e-13 &&
+  (p.lat - a.lat) * (p.lat - b.lat) <= 0 && (p.lng - a.lng) * (p.lng - b.lng) <= 0;
+
+function intersects(a,b,c,d) {
+  return onEdge(a,b,c) || onEdge(a,b,d) || onEdge(c,d,a) || onEdge(c,d,b)
+    || (side(a,b,c)*side(a,b,d) < 0 && side(c,d,a)*side(c,d,b) < 0);
+}
+
+export function validateZone(zone) {
+  const { gate, boundary: points } = zone || {};
+  if (!validPin(gate)) return "Mark the Eldeco City main gate.";
+  if (!Array.isArray(points) || points.length < 3 || points.length > 200 ||
+      points.some(p => !validPin(p) || distanceMetres(gate,p) > 5000))
+    return "Mark 3–200 boundary points within 5 km of the main gate.";
+  const n = points.length;
+  let area = 0;
+  for (let i = 0; i < n; i++) {
+    const a = points[i], b = points[(i+1)%n];
+    if (distanceMetres(a,b) < 0.1) return "Remove duplicate points. The outline closes automatically.";
+    area += side(points[0],a,b);
+    for (let j = i+2; j < n; j++) {
+      if (!i && j === n-1) continue;
+      if (intersects(a,b,points[j],points[(j+1)%n])) return "Boundary lines cannot cross. Undo or move a point.";
+    }
+  }
+  if (Math.abs(area) < 1e-12) return "Draw an enclosed area around Eldeco City.";
+  return null;
+}
+
+function inside(points, pin) {
+  let hit = false;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i], b = points[(i+1)%points.length];
+    if (onEdge(a,b,pin)) return true;
+    if ((a.lat > pin.lat) !== (b.lat > pin.lat) &&
+        pin.lng < a.lng + (pin.lat-a.lat)*(b.lng-a.lng)/(b.lat-a.lat)) hit = !hit;
+  }
+  return hit;
+}
+
+export function deliveryZone(zone, pin) {
+  // Preserve existing pricing until the restaurant publishes its own map.
+  if (!zone) return { area: "legacy", target: 399 };
+  if (!validPin(pin)) return { area: "missing" };
+  const distance = distanceMetres(zone.gate,pin);
+  if (distance > 5000 + 1e-7) return { area: "outside" };
+  const city = inside(zone.boundary,pin);
+  return { area: city ? "eldeco" : "nearby", target: city ? 100 : 199, metres: Math.round(distance) };
+}
+
+export const giftLimit = (subtotal, area) =>
+  !["eldeco","nearby"].includes(area) ? 0 : subtotal >= 1000 ? 120 : subtotal >= 500 ? 70 : 0;
+
+export function menuPrice(food, size) {
+  if (!food?.available) return null;
+  if (food.isPizza) {
+    if (size === "Small") return food.halfPrice ?? Math.round(food.price / 2);
+    if (size === "Regular") return food.fullPrice ?? food.price;
+  } else if (food.halfPrice != null && food.fullPrice != null) {
+    if (size === "Half") return food.halfPrice;
+    if (size === "Full") return food.fullPrice;
+  } else if (size === "Regular") return food.price;
+  return null;
+}
+
+export function giftLine(food, size, limit) {
+  const price = menuPrice(food, size);
+  if (!Number.isFinite(price) || price <= 0 || price >= limit) return null;
+  return { foodId: String(food._id), name: food.name + " (Free gift)", size, qty: 1, price: 0, isGift: true };
+}

@@ -149,6 +149,7 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
         <details className="desk-contact">
           <summary>{delivery ? "Delivery details" : "Pickup contact"}</summary>
           {delivery && address && <p>{address}</p>}
+          {Number.isFinite(order.address?.gateMetres) && <p>{order.address.deliveryArea === "eldeco" ? "Inside Eldeco City" : "Outside Eldeco City"} · {order.address.gateMetres} m from main gate</p>}
           {delivery && order.landmark && <p>Landmark: {order.landmark}</p>}
           <div className="desk-contact-links">
             {order.phone && <a href={`tel:${order.phone}`}>Call {order.phone}</a>}

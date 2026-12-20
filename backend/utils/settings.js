@@ -38,3 +38,9 @@ export const setSetting = async (key, value) => {
 };
 
 export const isOnlinePaymentOn = async () => !!(await getSetting("onlinePayment"));
+// Do not fall back to unrestricted delivery on a database error.
+export async function loadDeliveryZone() {
+    const row = await settingModel.findOne({ key: "deliveryZone" }).lean();
+    if (row && !row.value?.gate) throw new Error("Invalid delivery zone");
+    return row?.value;
+}

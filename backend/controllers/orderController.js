@@ -7,7 +7,8 @@ import foodModel from "../models/foodModel.js";
 import riderModel from "../models/riderModel.js";
 import { couponDiscount } from "./couponController.js";
 import { notifyOwnerNewOrder, notifyCustomer } from "../utils/notify.js";
-import { getAllSettings, getSetting, isOnlinePaymentOn } from "../utils/settings.js";
+import { deliveryZone, giftLimit, menuPrice, giftLine } from "../utils/delivery.js";
+import { loadDeliveryZone, getAllSettings, getSetting, isOnlinePaymentOn } from "../utils/settings.js";
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -15,22 +16,21 @@ const razorpay = new Razorpay({
 });
 
 const currency = "INR";
-const FREE_DELIVERY_AT = 399;
+
 const DELIVERY_FEE = 39;
 
 const isIndianMobile = (phone) => /^[6-9]\d{9}$/.test(phone || "");
 
-// Server is authoritative: Half/Full from halfPrice/fullPrice.
-// Pizza Small/Regular stored in the same fields. Never trust frontend prices.
-const priceFor = (food, size) => {
-  if (size === "Half" || size === "Small") {
-    return food.halfPrice ?? Math.round(food.price / 2);
+const outOfRange = "Delivery is available only within 5 km of Eldeco City main gate. Change your pin or choose takeaway.";
+
+export async function checkDelivery(req, res) {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json({ success: true, data: deliveryZone(await loadDeliveryZone(), req.body) });
+  } catch {
+    res.status(503).json({ success: false, message: "Cannot check delivery right now." });
   }
-  if (size === "Full" || (size === "Regular" && food.isPizza)) {
-    return food.fullPrice ?? food.price;
-  }
-  return food.price;
-};
+}
 
 // GET /api/order/config — public shop config for checkout (no auth needed)
 const getConfig = async (req, res) => {
@@ -86,6 +86,13 @@ const placeOrder = async (req, res) => {
       return res.json({ success: false, message: "Give full delivery address" });
     }
 
+    const zone = mode === "takeaway" ? { area: "pickup", target: 0 }
+      : deliveryZone(await loadDeliveryZone(), { lat, lng });
+    if (zone.area === "outside" || zone.area === "missing") {
+      return res.json({ success: false, code: "ZONE_CHANGED",
+        message: zone.area === "outside" ? outOfRange : "Select a valid delivery pin." });
+    }
+
     // price every line from DB
     let subtotal = 0;
     const lines = [];
@@ -95,11 +102,23 @@ const placeOrder = async (req, res) => {
         return res.json({ success: false, message: `${line.name || "A dish"} is unavailable` });
       }
       const qty = Math.max(1, Math.min(50, Math.round(line.qty || 1)));
-      const price = priceFor(food, line.size || "Regular");
+      const price = menuPrice(food, line.size || "Regular");
+      if (!Number.isFinite(qty) || !Number.isFinite(price) || price < 0) {
+        return res.json({ success: false, message: "Check your item quantities and sizes." });
+      }
       subtotal += price * qty;
       lines.push({ foodId: String(food._id), name: food.name, size: line.size || "Regular", qty, price });
     }
-    const deliveryCharge = mode === "takeaway" || subtotal >= FREE_DELIVERY_AT ? 0 : DELIVERY_FEE;
+    const deliveryCharge = subtotal >= zone.target ? 0 : DELIVERY_FEE;
+    const { gift, expectedTotal } = req.body;
+    if (gift != null) {
+      const limit = giftLimit(subtotal, zone.area);
+      const food = limit && typeof gift.foodId === "string" && /^[a-f0-9]{24}$/i.test(gift.foodId)
+        ? await foodModel.findById(gift.foodId) : null;
+      const free = giftLine(food, gift.size, limit);
+      if (!free) return res.json({ success: false, code: "GIFT_CHANGED", message: "This gift is no longer eligible. Choose another item." });
+      lines.push(free);
+    }
     // customer dropped pin (validated ranges) — rider navigates here
     const pinLat = lat;
     const pinLng = lng;
@@ -115,6 +134,10 @@ const placeOrder = async (req, res) => {
     }
     const amount = Math.max(0, subtotal - discount) + deliveryCharge;
 
+    if (expectedTotal !== undefined && expectedTotal !== amount) {
+      return res.json({ success: false, code: "ZONE_CHANGED", message: "Your bill changed. Review the updated total before placing the order." });
+    }
+
     if (paymentMethod === "cod") {
       const order = await new orderModel({
         userId,
@@ -126,7 +149,7 @@ const placeOrder = async (req, res) => {
         discount,
         couponCode: couponCode ? String(couponCode).toUpperCase().trim() : "",
         deliveryCharge,
-        address: addr,
+        address: { ...addr, deliveryArea: zone.area, gateMetres: zone.metres },
         landmark: landmark || "",
         notes: notes || "",
         mode: mode || "delivery",
@@ -153,7 +176,7 @@ const placeOrder = async (req, res) => {
       discount,
       couponCode: couponCode ? String(couponCode).toUpperCase().trim() : "",
       deliveryCharge,
-      address: addr,
+      address: { ...addr, deliveryArea: zone.area, gateMetres: zone.metres },
       landmark: landmark || "",
       notes: notes || "",
       mode: mode || "delivery",
@@ -386,6 +409,9 @@ const setMissingDeliveryPin = async (req, res) => {
     const { lat, lng, userId } = req.body;
     if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) {
       return res.status(400).json({ success: false, message: "Select a valid delivery pin." });
+    }
+    if (deliveryZone(await loadDeliveryZone(), { lat, lng }).area === "outside") {
+      return res.status(400).json({ success: false, message: outOfRange });
     }
     const order = await orderModel.findOneAndUpdate(
       {

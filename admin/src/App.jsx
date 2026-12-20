@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import { toast, ToastContainer } from "react-toastify";
@@ -275,6 +276,7 @@ function Customers({ token, onMessage }) {
   );
 }
 
+const DeliveryZone = lazy(() => import("./DeliveryZone"));
 const EMPTY_COUPON = { code: "", description: "", type: "flat", value: "", minOrder: 0, maxDiscount: "", firstOrderOnly: false };
 
 function Coupons({ token }) {
@@ -346,6 +348,7 @@ function Coupons({ token }) {
         <div><h2>Coupons</h2><p>Manage discounts and first-order offers.</p></div>
         <div className="coupon-counts"><span><b>{active}</b> enabled</span><span><b>{list.length - active}</b> disabled</span></div>
       </div>
+      <Suspense fallback={<p>Loading delivery settings…</p>}><DeliveryZone client={api(token)} /></Suspense>
       <div className="coupon-layout">
         <form ref={editor} onSubmit={save} className="card coupon-editor">
           <h3>{editing ? "Edit coupon" : "Create coupon"}</h3>

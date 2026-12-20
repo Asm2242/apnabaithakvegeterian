@@ -1,3 +1,4 @@
+import { validateZone } from "../utils/delivery.js";
 import userModel from "../models/userModel.js";
 import orderModel from "../models/orderModel.js";
 import reviewModel from "../models/reviewModel.js";
@@ -74,6 +75,14 @@ const getSettings = async (req, res) => {
 const updateSettings = async (req, res) => {
     try {
         const { key } = req.body;
+        if (key === "deliveryZone") {
+            const error = validateZone(req.body.value);
+            if (error) return res.json({ success: false, message: error });
+            const coords = ({ lat, lng }) => ({ lat, lng });
+            const { gate, boundary } = req.body.value;
+            await setSetting(key, { gate: coords(gate), boundary: boundary.map(coords) });
+            return res.json({ success: true, data: await getAllSettings() });
+        }
         if (!["onlinePayment", "acceptingOrders"].includes(key) || typeof req.body.value !== "boolean") {
             return res.json({ success: false, message: "Invalid setting or value" });
         }

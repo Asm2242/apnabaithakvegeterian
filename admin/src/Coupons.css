@@ -28,3 +28,14 @@
 .coupon-ticket dt, .coupon-ticket small { color: var(--muted); }
 .coupon-actions button { min-height: 40px; }
 @media (max-width: 760px) { .coupon-layout { grid-template-columns: minmax(0,1fr); } }
+.zone-card, .zone-editor { display:grid; gap:10px; grid-template-columns:minmax(0,1fr); min-width:0; }
+.zone-card p,.zone-card h3 { margin:0; }
+.zone-card p { font-size:.94rem; line-height:1.5; }
+.zone-card small { color:var(--muted); }
+.zone-tools { display:flex; gap:9px; align-items:center; flex-wrap:wrap; }
+.zone-tools strong { font-size:.8rem; color:var(--warn); margin-right:auto; }
+.zone-tools button[aria-pressed=true] { background:#22523c; color:white; }
+.zone-map { height:clamp(320px,52vh,540px); border-radius:12px; isolation:isolate; cursor:crosshair; }
+.zone-map .zone-dot,.zone-map .zone-gate { border-radius:50%; border:2px solid white; background:#007550; box-shadow:0 1px 4px #0007; }
+.zone-map .zone-gate { background:#bb420e; color:white; text-align:center; font:bold 15px/22px sans-serif; }
+.zone-card [role=alert] { color:var(--bad); }
