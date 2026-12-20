@@ -1,3 +1,4 @@
+import { benefit } from "../../lib/couponProgress";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { useContext, useEffect, useRef, useState } from "react";
@@ -67,8 +68,8 @@ function Offers() {
   return <div className="home-offer">
     <Icon name="ticket" size={26}/>
     {offer && <>
-      <span><strong>{offer.type === "percent" ? offer.value + "%" : "₹" + offer.value} off</strong>
-        {offer.maxDiscount > 0 && ` up to ₹${offer.maxDiscount}`}
+      <span><strong>{benefit(offer)}</strong>
+
         {offer.minOrder > 0 && ` on ₹${offer.minOrder}+`}
         {offer.firstOrderOnly && " · First order only"}</span>
       <button type="button" onClick={copy} aria-live="polite">{offer.code} {copied || <Icon name="copy" size={15}/>}</button>

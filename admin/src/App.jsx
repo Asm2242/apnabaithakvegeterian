@@ -277,7 +277,7 @@ function Customers({ token, onMessage }) {
 }
 
 const DeliveryZone = lazy(() => import("./DeliveryZone"));
-const EMPTY_COUPON = { code: "", description: "", type: "flat", value: "", minOrder: 0, maxDiscount: "", firstOrderOnly: false };
+const EMPTY_COUPON = { code: "", description: "", type: "flat", value: "", minItemPrice: 0, inclusive: true, repeatEvery: 0, repeatValue: 0, minOrder: 0, maxDiscount: "", firstOrderOnly: false };
 
 function Coupons({ token }) {
   const [list, setList] = useState([]);
@@ -317,7 +317,8 @@ function Coupons({ token }) {
     setEditing(coupon._id);
     setForm({
       code: coupon.code, description: coupon.description || "", type: coupon.type,
-      value: coupon.value, minOrder: coupon.minOrder ?? 0,
+      inclusive: Boolean(coupon.inclusive), repeatEvery: coupon.repeatEvery || 0, repeatValue: coupon.repeatValue || 0,
+      value: coupon.value, minItemPrice: coupon.minItemPrice ?? 0, minOrder: coupon.minOrder ?? 0,
       maxDiscount: coupon.maxDiscount ?? "", firstOrderOnly: Boolean(coupon.firstOrderOnly),
     });
     editor.current?.scrollIntoView({ block: "center" });
@@ -334,8 +335,10 @@ function Coupons({ token }) {
   };
   const set = (k) => (e) => {
     const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
-    setForm((f) => ({ ...f, [k]: v }));
+    setForm((f) => k === "type" ? { ...f, type: v, value: "", minItemPrice: 0, inclusive: true, repeatEvery: 0, repeatValue: 0, maxDiscount: "" } : { ...f, [k]: v });
   };
+  const isGift = form.type === "gift";
+  const badRange = isGift && form.value !== "" && (form.inclusive ? Number(form.minItemPrice) > Number(form.value) : Number(form.minItemPrice) >= Number(form.value));
   const active = list.filter((coupon) => coupon.active).length;
   const matches = list.filter((coupon) =>
     (filter === "all" || Boolean(coupon.active) === (filter === "active")) &&
@@ -355,14 +358,29 @@ function Coupons({ token }) {
           <fieldset disabled={saving}>
             <label>Coupon code<input value={form.code} onChange={set("code")} placeholder="Enter a new code" required /></label>
             <label>Description<input value={form.description} onChange={set("description")} placeholder="First order offer" /></label>
+            <label>Offer type<select value={form.type} onChange={set("type")}><option value="flat">Flat amount (₹)</option><option value="percent">Percentage</option><option value="gift">Free items + wallet</option></select></label>
             <div className="coupon-fields">
-              <label>Discount type<select value={form.type} onChange={set("type")}><option value="flat">Flat amount</option><option value="percent">Percentage</option></select></label>
-              <label>Discount {form.type === "percent" ? "(%)" : "(₹)"}<input value={form.value} onChange={set("value")} type="number" min="0.01" step="0.01" max={form.type === "percent" ? 100 : undefined} required /></label>
-              <label>Minimum order (₹)<input value={form.minOrder} onChange={set("minOrder")} type="number" min="0" step="0.01" /></label>
-              <label>Maximum discount (₹)<input value={form.maxDiscount} onChange={set("maxDiscount")} placeholder="No cap" type="number" min="0" step="0.01" /></label>
+              {isGift && <label>Item from (₹)<input value={form.minItemPrice} onChange={set("minItemPrice")} type="number" min="0" step="0.01" placeholder="0" /></label>}
+              <label>{isGift ? ("Gift budget (₹)") : form.type === "percent" ? "Discount (%)" : "Discount (₹)"}<input value={form.value} onChange={set("value")} type="number" min="0.01" step="0.01" placeholder={isGift ? "70" : undefined} max={form.type === "percent" ? 100 : undefined} required /></label>
+              {!isGift && <label>Maximum discount (₹)<input value={form.maxDiscount} onChange={set("maxDiscount")} placeholder="No cap" type="number" min="0" step="0.01" /></label>}
             </div>
+            <label>Minimum order (₹)<input value={form.minOrder} onChange={set("minOrder")} type="number" min="0" step="0.01" required /></label>
+            {isGift && <>
+              <label className="coupon-check"><input type="checkbox" checked={form.inclusive} onChange={set("inclusive")} /> Include the upper price</label>
+              <div className="coupon-fields">
+                <label>Every extra (₹)<input type="number" min="0" step="0.01" value={form.repeatEvery} onChange={set("repeatEvery")} /></label>
+                <label>Raise limit by (₹)<input type="number" min="0" step="0.01" value={form.repeatValue} onChange={set("repeatValue")} /></label>
+              </div>
+              <small>Leave both at zero for a fixed limit.</small>
+            </>}
+            {isGift && <div className="coupon-example" role="status">
+              {badRange ? "Item price must start below the upper limit." : <>
+                <strong>Free items · ₹{form.minItemPrice || 0} {form.inclusive ? "to" : "to under"} ₹{form.value || 50}</strong>
+                <p>{Number(form.minOrder) ? "Unlocks at ₹" + form.minOrder + " before discounts." : "Available with any paid item."} Choose multiple items within budget. Remaining credit goes to the wallet after delivery.</p>
+              </>}
+            </div>}
             <label className="coupon-check"><input type="checkbox" checked={form.firstOrderOnly} onChange={set("firstOrderOnly")} /> First order only</label>
-            <div className="row"><button className="coupon-save" type="submit">{saving ? "Saving…" : editing ? "Save changes" : "Create coupon"}</button>{editing && <button type="button" onClick={reset}>Cancel editing</button>}</div>
+            <div className="row"><button className="coupon-save" type="submit" disabled={badRange}>{saving ? "Saving…" : editing ? "Save changes" : "Create coupon"}</button>{editing && <button type="button" onClick={reset}>Cancel editing</button>}</div>
           </fieldset>
         </form>
         <section className="coupon-library" aria-label="Coupon library">
@@ -376,7 +394,8 @@ function Coupons({ token }) {
             {matches.map((c) => (
               <article key={c._id} className="coupon-ticket" data-editing={editing === c._id}>
                 <div className="coupon-ticket-top"><h3>{c.code}</h3><span className={c.active ? "coupon-enabled" : ""}>{c.active ? "Enabled" : "Disabled"}</span></div>
-                <strong className="coupon-value">{c.type === "flat" ? `₹${c.value}` : `${c.value}%`} off</strong>
+                <strong className="coupon-value">{c.type === "gift" ? `Free items · ₹${c.minItemPrice || 0} ${c.inclusive ? "to" : "to under"} ₹${c.value}` : c.type === "flat" ? `₹${c.value} off` : `${c.value}% off`}</strong>
+                {c.repeatEvery > 0 && <p>+₹{c.repeatValue} per extra ₹{c.repeatEvery}</p>}
                 {c.description && <p>{c.description}</p>}
                 <dl><div><dt>Minimum order</dt><dd>₹{c.minOrder ?? 0}</dd></div>{c.maxDiscount > 0 && <div><dt>Discount cap</dt><dd>₹{c.maxDiscount}</dd></div>}</dl>
                 {c.firstOrderOnly && <small>First order only</small>}

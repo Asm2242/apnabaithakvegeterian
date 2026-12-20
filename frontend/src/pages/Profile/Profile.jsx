@@ -1,3 +1,5 @@
+import { WalletProfile } from "../../components/CouponPanel";
+import { benefit } from "../../lib/couponProgress";
 import axios from "axios";
 import { lazy, Suspense, useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -128,6 +130,7 @@ export default function Profile() {
         <Link to="/inbox">Inbox →</Link>
       </nav>
       <div className="profile-grid">
+        {token && <WalletProfile/>}
         {token ? <AddressBook key={token} /> : (
           <section className="profile-panel">
             <h2>Saved addresses</h2>
@@ -141,7 +144,7 @@ export default function Profile() {
           {coupons.map((c) => (
             <div key={c._id} className="profile-offer">
               <b>{c.code}</b>
-              <p>{c.description || `${c.type === "flat" ? `₹${c.value}` : `${c.value}%`} off on ₹${c.minOrder}+`}</p>
+              <p>{c.description || `${benefit(c)} on ₹${c.minOrder}+`}</p>
             </div>
           ))}
           <Link to="/cart">Open cart →</Link>

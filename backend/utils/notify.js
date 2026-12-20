@@ -28,7 +28,7 @@ const sendWhatsApp = async (to, text) => {
 const notifyOwnerNewOrder = (order) => {
     const items = (order.items || []).map((i) => `${i.name} x${i.qty}`).join(", ");
     sendWhatsApp(ownerPhone(),
-        `🔔 New order ${order._id} • Rs.${order.amount} • ${order.paymentMethod === "cod" ? "COD" : "Online"} • ${order.customerName} ${order.phone} • ${items}`);
+        `🔔 New order ${order._id} • Rs.${order.amount} • ${order.paymentMethod === "cod" ? "COD" : order.paymentMethod === "wallet" ? "Prepaid" : "Online"} • ${order.customerName} ${order.phone} • ${items}`);
 };
 
 const notifyCustomer = (phone, text) => sendWhatsApp(phone, text);

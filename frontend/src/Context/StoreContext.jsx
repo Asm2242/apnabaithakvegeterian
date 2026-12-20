@@ -38,11 +38,13 @@ const StoreContextProvider = (props) => {
       return [];
     }
   });
-  const [giftChoice, setGiftChoice] = useState(null);
+  const [useBalance, setUseBalance] = useState(false);
   const [cartPin, setCartPin] = useState(null);
   useEffect(() => {
     if (cartReady && !Object.values(cartItems).some(qty => qty > 0)) {
-      setGiftChoice(null);
+      setUseBalance(false);
+      setCoupon(null);
+      localStorage.removeItem("ab_coupon_v3");
       setCartPin(null);
     }
   }, [cartReady, cartItems]);
@@ -51,7 +53,8 @@ const StoreContextProvider = (props) => {
   const [coupon, setCoupon] = useState(() => {
     try {
       localStorage.removeItem("ab_coupon");
-      return JSON.parse(localStorage.getItem("ab_coupon_v2") || "null");
+      localStorage.removeItem("ab_coupon_v2");
+      return JSON.parse(localStorage.getItem("ab_coupon_v3") || "null");
     } catch {
       return null;
     }
@@ -90,7 +93,7 @@ const StoreContextProvider = (props) => {
       toast.info("Reconnect to update your cart.", { toastId: "offline-cart" });
       return false;
     }
-    if (coupon) applyCoupon(null);
+    if (coupon && coupon.type !== "gift") applyCoupon(null);
     const key = cartKey(itemId, size);
     setCartItems((prev) => ({ ...prev, [key]: (prev[key] || 0) + 1 }));
     if (token) {
@@ -119,7 +122,7 @@ const StoreContextProvider = (props) => {
       toast.info("Reconnect to update your cart.", { toastId: "offline-cart" });
       return false;
     }
-    if (coupon) applyCoupon(null);
+    if (coupon && coupon.type !== "gift") applyCoupon(null);
     const key = cartKey(itemId, size);
     setCartItems((prev) => {
       const next = { ...prev };
@@ -319,6 +322,7 @@ const StoreContextProvider = (props) => {
 
   // keep guest cart from leaking into a logged-in session (and vice versa)
   const updateToken = (tok) => {
+    setUseBalance(false);
     setToken(tok);
     if (tok) localStorage.removeItem("ab_guest_cart");
     else { setCartItems({}); clearPhone(); applyCoupon(null); }
@@ -334,8 +338,8 @@ const StoreContextProvider = (props) => {
 
   const applyCoupon = (c) => {
     setCoupon(c);
-    if (c) localStorage.setItem("ab_coupon_v2", JSON.stringify(c));
-    else localStorage.removeItem("ab_coupon_v2");
+    if (c) localStorage.setItem("ab_coupon_v3", JSON.stringify(c));
+    else localStorage.removeItem("ab_coupon_v3");
   };
 
   useEffect(() => {
@@ -383,7 +387,7 @@ const StoreContextProvider = (props) => {
     wishlist,
     toggleWish,
     coupon,
-    giftChoice, setGiftChoice, cartPin, setCartPin,
+    useBalance, setUseBalance, cartPin, setCartPin,
     applyCoupon,
     loadCartData,
     setCartItems,

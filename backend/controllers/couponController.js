@@ -1,5 +1,12 @@
+import { validRange } from "../utils/freeItems.js";
 import couponModel from "../models/couponModel.js";
 import orderModel from "../models/orderModel.js";
+
+const hasOrder = userId => orderModel.exists({
+    userId: String(userId),
+    status: { $ne: "CANCELLED" },
+    paymentStatus: { $in: ["PAID", "COD"] }
+});
 
 // shared: compute discount for a coupon on a subtotal for a user
 const couponDiscount = async (code, subtotal, userId) => {
@@ -9,21 +16,16 @@ const couponDiscount = async (code, subtotal, userId) => {
     if (coupon.expiresAt && coupon.expiresAt.getTime() < Date.now()) {
         return { discount: 0, coupon: null, error: "Coupon expired" };
     }
+    if (!Number.isFinite(subtotal) || subtotal <= 0) return { discount: 0, error: "Cart is empty" };
     if (subtotal < coupon.minOrder) {
         return { discount: 0, coupon: null, error: `Needs minimum order Rs.${coupon.minOrder}` };
     }
     if (coupon.firstOrderOnly && userId) {
         // only completed orders count — PENDING/FAILED/CANCELLED must not
         // burn a customer's first-order discount
-        const prev = await orderModel.countDocuments({
-            userId: String(userId),
-            status: { $ne: "CANCELLED" },
-            paymentStatus: { $in: ["PAID", "COD"] }
-        });
-        if (prev > 0) {
-            return { discount: 0, coupon: null, error: "First order only" };
-        }
+        if (await hasOrder(userId)) return { discount: 0, coupon: null, error: "First order only" };
     }
+    if (coupon.type === "gift") return { discount: 0, coupon };
     let discount = coupon.type === "percent"
         ? Math.round((subtotal * coupon.value) / 100)
         : coupon.value;
@@ -35,7 +37,9 @@ const couponDiscount = async (code, subtotal, userId) => {
 // GET /api/coupon/list — active coupons for customers
 const listCoupons = async (req, res) => {
     try {
-        const coupons = await couponModel.find({ active: true }).select("-__v");
+        const query = { active: true, $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] };
+        if (req.method === "POST" && await hasOrder(req.body.userId)) query.firstOrderOnly = { $ne: true };
+        const coupons = await couponModel.find(query).select("-__v");
         res.json({ success: true, data: coupons });
     } catch (error) {
         console.log(error);
@@ -47,9 +51,14 @@ const listCoupons = async (req, res) => {
 const validateCoupon = async (req, res) => {
     try {
         const subtotal = Number(req.body.subtotal) || 0;
-        const { discount, error } = await couponDiscount(req.body.code, subtotal, req.body.userId);
+        const { discount, coupon, error } = await couponDiscount(req.body.code, subtotal, req.body.userId);
         if (error) return res.json({ success: false, message: error });
-        res.json({ success: true, discount });
+        if (!coupon) return res.json({ success: false, message: "Enter a coupon code" });
+        res.json({ success: true, discount, offer: {
+            type: coupon.type, value: coupon.value, minOrder: coupon.minOrder,
+            minItemPrice: coupon.minItemPrice ?? 0, code: coupon.code,
+            inclusive: coupon.inclusive, repeatEvery: coupon.repeatEvery, repeatValue: coupon.repeatValue
+        } });
     } catch (error) {
         console.log(error);
         res.json({ success: false, message: "Error" });
@@ -71,13 +80,31 @@ const adminList = async (req, res) => {
 const adminSave = async (req, res) => {
     try {
         const { id, code, description, type, value, minOrder, maxDiscount, firstOrderOnly, active, expiresAt } = req.body;
+        const minItemPrice = type === "gift" ? Number(req.body.minItemPrice ?? 0) : 0;
+        const inclusive = type === "gift" && req.body.inclusive === true;
+        const repeatEvery = type === "gift" ? Number(req.body.repeatEvery ?? 0) : 0;
+        const repeatValue = type === "gift" ? Number(req.body.repeatValue ?? 0) : 0;
+        const validMoney = n => Number.isSafeInteger(Math.round(n * 100)) && n >= 0 && Math.abs(n * 100 - Math.round(n * 100)) < 1e-7;
+        if (typeof code !== "string" || !code.trim() || !["gift","flat","percent"].includes(type) ||
+            !validMoney(Number(value)) || Number(value) <= 0 || !validMoney(Number(minOrder ?? 0)) ||
+            (type === "percent" && Number(value) > 100) ||
+            (type !== "gift" && maxDiscount && !validMoney(Number(maxDiscount)))) {
+            return res.json({ success: false, message: "Check the coupon code, value and order minimum." });
+        }
+        if (type === "gift" && (!validMoney(minItemPrice) || !validRange(minItemPrice, Number(value), inclusive))) {
+            return res.json({ success: false, message: "Item price must start below the upper limit." });
+        }
+        if (!validMoney(repeatEvery) || !validMoney(repeatValue) || !!repeatEvery !== !!repeatValue) {
+            return res.json({ success: false, message: "Enter both repeat amounts or leave both at zero." });
+        }
         const doc = {
+            minItemPrice, inclusive, repeatEvery, repeatValue,
             ...(code ? { code: String(code).toUpperCase().trim() } : {}),
             ...(description !== undefined ? { description } : {}),
             ...(type ? { type } : {}),
             ...(value !== undefined ? { value: Number(value) } : {}),
             ...(minOrder !== undefined ? { minOrder: Number(minOrder) } : {}),
-            maxDiscount: maxDiscount ? Number(maxDiscount) : null,
+            maxDiscount: type !== "gift" && maxDiscount ? Number(maxDiscount) : null,
             ...(firstOrderOnly !== undefined ? { firstOrderOnly: !!firstOrderOnly } : {}),
             ...(active !== undefined ? { active: !!active } : {}),
             ...(expiresAt ? { expiresAt: new Date(expiresAt) } : {}),

@@ -1,6 +1,4 @@
-import { useContext, useRef } from "react";
 import PropTypes from "prop-types";
-import { StoreContext } from "../Context/StoreContext";
 import Icon from "./Icon";
 import "./DeliveryRewards.css";
 
@@ -12,10 +10,8 @@ function Meter({ subtotal, target, label }) {
 }
 Meter.propTypes = { subtotal: PropTypes.number, target: PropTypes.number, label: PropTypes.string };
 
-export default function DeliveryRewards({ quote, disabled }) {
-  const { area, subtotal, target, limit, gift, options, retry } = quote;
-  const { setGiftChoice, imgUrl } = useContext(StoreContext);
-  const dialog = useRef(null);
+export default function DeliveryRewards({ quote }) {
+  const { area, subtotal, target, retry } = quote;
   if (area === "pickup") return null;
   if (area === "checking") return <small role="status">Checking delivery…</small>;
   if (area === "error") return <div className="delivery-rewards" role="alert">Couldn’t check delivery.
@@ -31,34 +27,12 @@ export default function DeliveryRewards({ quote, disabled }) {
   </section>;
 
   const free = subtotal >= target;
-  const next = !free ? target : subtotal < 500 ? 500 : 1000;
-  const goal = !free ? "free delivery" : next === 500 ? "a free item under ₹70" : "a free item under ₹120";
   return <section className="delivery-rewards" aria-label="Cart rewards">
     <div className="reward-heading"><Icon name={free ? "check" : "pin"} size={17} />
       {free ? "Free delivery unlocked" : "Free delivery"}
     </div>
     {area !== "legacy" && <small>{area === "eldeco" ? "Inside Eldeco City" : "Outside Eldeco City · within 5 km"} · ₹{target}+</small>}
-    {limit > 0 && <div className="reward-choice">
-      <b>Choose one free item under ₹{limit}</b>
-      {gift && <p>{gift.name} · {gift.size} <s>₹{gift.price}</s> <b>₹0</b></p>}
-      {options.length ? <div>
-        <button type="button" disabled={disabled} onClick={() => dialog.current.showModal()}>{gift ? "Change gift" : "Choose gift"}</button>
-        {gift && <button type="button" disabled={disabled} onClick={() => setGiftChoice(null)}>Remove</button>}
-      </div> : <small>No eligible items in stock right now.</small>}
-      <dialog ref={dialog} className="gift-dialog" aria-label="Choose your free item">
-        <header><b>One free item under ₹{limit}</b><button type="button" aria-label="Close gifts" onClick={() => dialog.current.close()}>×</button></header>
-        {options.map(item => <button type="button" key={item.foodId + item.size} onClick={() => {
-          setGiftChoice({ foodId: item.foodId, size: item.size });
-          dialog.current.close();
-        }}>
-          {item.image && <img loading="lazy" src={imgUrl(item.image)} alt="" />}
-          <span>{item.name}<small>{item.size} · <s>₹{item.price}</s></small></span><b>Free</b>
-        </button>)}
-      </dialog>
-    </div>}
-    {(!free || area !== "legacy") && <div aria-live="polite">
-      <Meter subtotal={subtotal} target={next} label={subtotal >= next ? "All rewards unlocked" : `Add ₹${next-subtotal} for ${goal}`} />
-    </div>}
+    {!free && <Meter subtotal={subtotal} target={target} label={`Add ₹${target-subtotal} for free delivery`} />}
   </section>;
 }
-DeliveryRewards.propTypes = { quote: PropTypes.object.isRequired, disabled: PropTypes.bool };
+DeliveryRewards.propTypes = { quote: PropTypes.object.isRequired };
