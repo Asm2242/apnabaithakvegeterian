@@ -135,3 +135,29 @@ body:has(.side-menu[open]) {overflow:hidden}
 .nav-theme span {display:grid;place-items:center;min-height:44px;border-radius:10px;font-weight:550;font-size:14px}
 .nav-theme input:checked+span {background:var(--action);color:white}
 .nav-theme input:focus-visible+span {outline:2px solid var(--accent);outline-offset:2px}
+.navbar-right .nav-wallet {
+  color:#176040; background:#e8f7ec; border:1px solid #c5e8d0; border-radius:14px;
+  display:flex; gap:6px; padding:0 10px; font-variant-numeric:tabular-nums;
+}
+.nav-wallet b {font-size:14px;line-height:1.1}
+html[data-theme=dark] .navbar-right .nav-wallet {background:#163d30;border-color:#2e5946;color:#aff1c3}
+@media(max-width:1200px){.navbar-right{gap:12px}.navbar-right .nav-orders{display:none}}
+@media(max-width:920px){.navbar-right .nav-menu{display:none}}
+@media(max-width:680px){
+  .navbar-right{gap:4px}
+  .navbar-right .nav-wallet{flex-direction:column;gap:1px;padding:3px 6px;min-height:40px;min-width:39px;border-radius:12px}
+  .nav-wallet b{font-size:12px}
+  .nav-wallet svg{width:18px;height:18px}
+}
+@media(max-width:430px){
+  .navbar{width:95%;column-gap:3px}
+  .navbar .text-logo{font-size:17px}
+  .navbar .text-logo>span{font-size:10px}
+  .navbar .brand-logo{width:30px}
+  .navbar-brand-group,.brand{gap:2px}
+  .navbar-right{gap:2px}
+}
+@media(max-width:375px){
+  .navbar .text-logo{display:none}
+  .navbar .brand-logo{width:42px}
+}
