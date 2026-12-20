@@ -79,7 +79,9 @@
 .text-logo svg {color:var(--accent)}
 .side-menu-trigger {display:grid;place-content:center;position:relative;gap:5px;border:0;background:none;color:var(--text);height:44px;width:36px;margin-left:-7px}
 .side-menu-trigger span {width:21px;height:2px;border-radius:3px;background:currentColor}
-.side-menu-trigger small {position:absolute;right:-5px;top:0;background:var(--action);color:white;padding:1px 5px;border-radius:10px}
+.navbar-right .nav-bell {position:relative;width:42px;border-radius:50%;background:var(--cream-2);color:var(--accent)}
+.navbar-right .nav-bell:is(:hover,.active) {background:var(--cream-3)}
+.nav-bell small {position:absolute;right:-4px;top:-2px;min-width:20px;padding:0 4px;border:2px solid var(--paper);border-radius:20px;background:#be3015;color:#fff;font:700 11px/16px Outfit,sans-serif;text-align:center}
 .navbar-right {gap:clamp(14px,1.9vw,32px);white-space:nowrap}
 .navbar-right>a,.navbar-right>button {justify-content:center;gap:7px;min-height:44px;font-size:15px;font-weight:550;color:var(--text);border:none;background:none}
 .navbar-right>a:is(:hover,.active),.navbar-right>button:hover {color:var(--accent)}
@@ -103,7 +105,7 @@ body:has(.side-menu[open]) {overflow:hidden}
   .brand-logo{width:42px;height:46px}.text-logo{font-size:21px}.text-logo>span{font-size:11px}
   html{scroll-padding-top:130px}
 }
-@media(max-width:540px){
+@media(max-width:620px){
   .navbar-right .nav-menu,.navbar-right span{display:none}
   .navbar-right .cart-link{padding:0 11px;min-height:40px;gap:4px}
   .navbar-right>button,.navbar-right>a{min-width:34px}
@@ -111,3 +113,17 @@ body:has(.side-menu[open]) {overflow:hidden}
 }
 @media(max-width:365px){.brand-logo{width:30px}.text-logo{font-size:18px}.text-logo>span{font-size:10px}.navbar-brand-group{gap:1px}}
 @media(max-height:520px){.nav-shell{position:relative}}
+
+@media(max-width:620px){
+  .navbar-right .nav-bell {width:40px;min-height:40px}
+  .navbar-right .cart-link {position:relative}
+  .cart-link b {position:absolute;top:-4px;right:-4px;border:1px solid var(--action);padding:1px 4px;font-size:11px}
+}
+@media(max-width:380px){
+  .navbar-right{gap:3px}
+  .navbar-right .cart-link{padding:0 9px}
+  .navbar .text-logo{font-size:18px}
+  .navbar .text-logo>span{font-size:10px}
+  .navbar .brand-logo{width:30px}
+}
+@media(max-width:345px){.navbar .text-logo>span{display:none}.navbar{column-gap:2px}.navbar .text-logo{font-size:17px}}

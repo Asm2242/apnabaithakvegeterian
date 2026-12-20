@@ -62,11 +62,10 @@ const Navbar = ({ setShowLogin }) => {
   return (
     <div className="nav-shell"><nav className="navbar" aria-label="Main menu">
       <div className="navbar-brand-group">
-        <button type="button" className="hamburger side-menu-trigger" aria-label={unreadCount > 0 ? `Open navigation, ${unreadCount} unread messages` : "Open navigation"}
+        <button type="button" className="hamburger side-menu-trigger" aria-label="Open navigation"
           aria-haspopup="dialog" aria-controls="main-navigation-drawer"
           onClick={() => { drawer.current.showModal(); }}>
           <span /><span /><span />
-          {unreadCount > 0 && <small className="icon-badge cart-badge" aria-hidden="true">{Math.min(unreadCount, 99)}</small>}
         </button>
         <Link to="/" className="brand">
           <img className="brand-logo" src={assets.baithakLogo} alt="" />
@@ -85,8 +84,13 @@ const Navbar = ({ setShowLogin }) => {
          : <button type="button" aria-label="Sign in" onClick={() => setShowLogin(true)}><Icon name="user"/><span>Sign in</span></button>}
         <Link to="/cart" className="cart-link" aria-label={cartCount ? `Cart, ${cartCount} items` : "Cart"}>
           <Icon name="bag"/><span>Cart</span>
-          {cartCount > 0 && <b>{cartCount}</b>}
+          {cartCount > 0 && <b>{cartCount > 99 ? "99+" : cartCount}</b>}
         </Link>
+        <NavLink to="/inbox" className="nav-bell" title="Notifications"
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}>
+          <Icon name="bell" size={22}/>
+          {unreadCount > 0 && <small aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</small>}
+        </NavLink>
       </div>
       <dialog id="main-navigation-drawer" ref={drawer} className="side-menu" aria-labelledby="side-menu-title"
         onClick={(event) => { if (event.target === event.currentTarget) drawer.current.close(); }}>
