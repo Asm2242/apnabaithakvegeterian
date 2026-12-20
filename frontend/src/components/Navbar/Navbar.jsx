@@ -1,3 +1,4 @@
+import { useWallet } from "../../lib/useRewards";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { isCustomerApp, shareRestaurant } from "../../lib/customerApp";
@@ -24,6 +25,8 @@ const Navbar = ({ setShowLogin }) => {
   const [unread, setUnread] = useState(null);
   const { food_list, cartItems, token, url, setToken, themePreference, chooseTheme } = useContext(StoreContext);
   const navigate = useNavigate();
+  const {balance} = useWallet();
+  const available = Number.isFinite(balance) ? "₹" + balance.toLocaleString("en-IN") : "…";
   const location = useLocation();
   const drawer = useRef(null);
   useEffect(() => { drawer.current?.close(); }, [location.key]);
@@ -79,6 +82,9 @@ const Navbar = ({ setShowLogin }) => {
         <NavLink to="/menu" className="nav-menu">Menu</NavLink>
         <NavLink to="/myorders" className="nav-orders"><Icon name="orders"/>My orders</NavLink>
         <NavLink to="/wishlist" aria-label="Favourites" className="nav-wish"><Icon name="heart" size={22}/></NavLink>
+        {token ? <Link to="/profile#wallet" className="nav-wallet" aria-label={"Wallet balance " + available}>
+          <Icon name="wallet"/><b>{available}</b>
+        </Link> : <button type="button" className="nav-wallet" aria-label="Sign in to see wallet balance" onClick={() => setShowLogin(true)}><Icon name="wallet"/></button>}
         {token ? <Link to="/profile" aria-label="My profile"><Icon name="user"/><span>Profile</span></Link>
          : <button type="button" aria-label="Sign in" onClick={() => setShowLogin(true)}><Icon name="user"/><span>Sign in</span></button>}
         <Link to="/cart" className="cart-link" aria-label={cartCount ? `Cart, ${cartCount} items` : "Cart"}>

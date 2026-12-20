@@ -1,10 +1,13 @@
 import axios from "axios";
-import {useContext, useEffect, useState} from "react";
+import {createContext, useContext, useEffect, useState} from "react";
 import {StoreContext} from "../Context/StoreContext";
 import {useCoupons} from "./useCoupons";
 import {budget, milestones} from "./couponProgress";
 
-export function useWallet() {
+export const WalletContext = createContext(null);
+export function useWallet() { return useContext(WalletContext); }
+
+export function useWalletState(pathname) {
   const {token, url} = useContext(StoreContext);
   const [record, setRecord] = useState(null);
   const [refresh, setRefresh] = useState(0);
@@ -23,9 +26,10 @@ export function useWallet() {
       }
     };
     load();
+    const timer = setInterval(() => { if (!document.hidden) load(); }, 45000);
     window.addEventListener("focus", load);
-    return () => { controller.abort(); window.removeEventListener("focus",load); };
-  }, [token, url, refresh]);
+    return () => { clearInterval(timer); controller.abort(); window.removeEventListener("focus",load); };
+  }, [token, url, refresh, pathname]);
   return {signedIn:!!token, ...(record?.token === token ? record : {loading:true}), retry:() => setRefresh(n=>n+1)};
 }
 

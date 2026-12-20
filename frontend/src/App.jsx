@@ -1,3 +1,5 @@
+import { WalletContext, useWalletState } from "./lib/useRewards";
+import AndroidUpdate from "./components/AndroidUpdate";
 import { lazy, Suspense, useContext } from "react";
 import Home from "./pages/Home/Home";
 import Footer from "./components/Footer/Footer";
@@ -33,10 +35,12 @@ const Track = lazy(() => import("./pages/Track/Track"));
 const App = () => {
   const { showLogin, setShowLogin, theme, menuState, orderingOffline, refreshMenu } = useContext(StoreContext);
   const { pathname } = useLocation();
+  const wallet = useWalletState(pathname);
 
   return (
-    <>
+    <WalletContext.Provider value={wallet}>
       <ToastContainer theme={theme} />
+      <AndroidUpdate />
       {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <></>}
       <Navbar setShowLogin={setShowLogin} />
       <main className="app" id="main-content">
@@ -73,7 +77,7 @@ const App = () => {
       <MobileCartBar />
       {["/contact", "/feedback"].includes(pathname) && <Feedback />}
       <Footer />
-    </>
+    </WalletContext.Provider>
   );
 };
 

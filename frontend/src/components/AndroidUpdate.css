@@ -1,0 +1,26 @@
+dialog.ab-update {
+  margin:auto; padding:0; width:min(380px,92vw); max-height:90vh; max-height:90dvh;
+  border:0; border-radius:24px; text-align:center; color:var(--text);
+  background:var(--paper); box-shadow:0 24px 70px #240a0466; overscroll-behavior:contain;
+}
+.ab-update::backdrop { background:#1b0905a6; backdrop-filter:blur(5px); }
+.ab-update-banner {
+  display:grid; place-items:center; padding:18px;
+  background:radial-gradient(circle,#ffe29a 0 23%,#ffffff35 23.5% 33%,transparent 34%),
+    linear-gradient(115deg,#dc480d,#ffab32 55%,#e15b12);
+}
+.ab-update-banner img { object-fit:contain; filter:drop-shadow(0 5px 6px #53180045); }
+.ab-update-content { padding:22px clamp(16px,6vw,28px) 10px; }
+.ab-update-content strong { color:var(--accent); font-size:.88rem; }
+.ab-update-content h2 { font-size:clamp(1.45rem,6.5vw,1.75rem); line-height:1.2; margin:8px auto 10px; letter-spacing:-.03em; }
+.ab-update-content p,.ab-update-content small { display:block; line-height:1.45; color:var(--text-soft); overflow-wrap:anywhere; }
+.ab-update-content a,.ab-update-content button {
+  display:flex; align-items:center; justify-content:center; gap:9px; border:none;
+  width:100%; min-height:48px; font-size:1rem; font-weight:700; text-decoration:none; border-radius:14px;
+}
+.ab-update .ab-update-content a { color:white; background:#bc390b; margin:20px auto 12px; }
+.ab-update-content button { background:transparent; color:var(--text); margin-top:5px; }
+@media(prefers-reduced-motion:no-preference) {
+  .ab-update[open] { animation:ab-update-in .24s ease-out; }
+  @keyframes ab-update-in { from { opacity:0; transform:translateY(16px) scale(.97); } }
+}

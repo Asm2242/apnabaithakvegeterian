@@ -1,8 +1,9 @@
+import AndroidUpdate from "../../components/AndroidUpdate";
 import { WalletProfile } from "../../components/CouponPanel";
 import { benefit } from "../../lib/couponProgress";
 import axios from "axios";
 import { lazy, Suspense, useContext, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
 import { useCoupons } from "../../lib/useCoupons";
@@ -120,6 +121,10 @@ function AddressBook() {
 export default function Profile() {
   const { token, wishlist, setShowLogin, phone, phoneVerified } = useContext(StoreContext);
   const coupons = useCoupons();
+  const location = useLocation();
+  useEffect(() => {
+    if (location.hash === "#wallet") document.getElementById("wallet")?.scrollIntoView({block:"center"});
+  }, [location]);
   return (
     <div className="profile">
       <h1>My profile</h1>
@@ -130,6 +135,7 @@ export default function Profile() {
         <Link to="/inbox">Inbox →</Link>
       </nav>
       <div className="profile-grid">
+        <AndroidUpdate manual />
         {token && <WalletProfile/>}
         {token ? <AddressBook key={token} /> : (
           <section className="profile-panel">
