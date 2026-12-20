@@ -1,4 +1,3 @@
-import { installGiftOffers } from "./seed/giftOffers.js";
 import { installChilledMenu } from "./seed/chilledMenu.js";
 import customerMessageRouter from "./routes/customerMessageRoute.js";
 import express from "express";
@@ -64,7 +63,6 @@ app.use(
 await connectDB();
 await installChilledMenu().catch(error => console.error("Chilled menu install failed", error.message));
 
-await installGiftOffers().catch(error => console.error('Gift setup failed', error.message));
 
 // api endpoints
 app.use("/api/user", userRouter);
