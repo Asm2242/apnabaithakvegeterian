@@ -1,4 +1,16 @@
 {
+  "buildCommand": "npm run build && cp -R downloads dist/downloads",
+  "headers": [
+    {
+      "source": "/downloads/Apna-Baithak.apk",
+      "headers": [
+        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
+        { "key": "Content-Disposition", "value": "attachment; filename=Apna-Baithak.apk" },
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ],
   "redirects": [
     { "source": "/studio/index.html", "destination": "https://makewebiteapnabaithak.vercel.app/studio/index.html", "permanent": false }
   ],

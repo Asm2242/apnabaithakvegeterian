@@ -13,3 +13,7 @@
   .footer {font-size:14px}.footer-content{gap:30px 12px}.footer-credit{gap:12px}
   .footer-content h2 {font-size:18px}
 }
+.footer .android-download { display:inline-flex; gap:8px; align-items:center; border-radius:12px; padding:10px 12px; margin-top:3px; background:#ffdeb1; color:#421909; font-weight:700; line-height:1.25; font-size:14px; }
+.footer .android-download:hover { background:#fff1dc; color:#421909; }
+.footer .android-download small { display:block; margin-top:3px; font-size:11px; font-weight:500; }
+.footer .android-download svg { flex:none; }
