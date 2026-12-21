@@ -62,6 +62,7 @@ const getConfig = async (req, res) => {
       success: true,
       data: {
         onlinePayment: Boolean(settings.onlinePayment),
+        programmes:settings.programmes?.filter(p=>p.visible),
         ...orderingState(settings.acceptingOrders),
         // key_id is public by design — frontend reads it from here so
         // test/live mismatch between deploy envs can never happen again

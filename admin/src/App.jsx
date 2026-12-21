@@ -87,6 +87,20 @@ function Settings({ token }) {
   return (
     <div className="card">
       <h3>⚙️ Shop Settings</h3>
+      {settings.programmes && <details><summary>Memberships, tiffin & rewards</summary>
+        <p>Enquiries only. No automatic charges or payouts.</p>
+        <form key={JSON.stringify(settings.programmes)} onSubmit={e=>{
+          e.preventDefault();
+          const form=new FormData(e.currentTarget);
+          flip("programmes",settings.programmes.map(({name},i)=>({name,description:form.get("terms"+i),visible:form.has("visible"+i)})));
+        }}>
+          {settings.programmes.map((p,i)=><div className="setting-row" key={i}>
+            <label><input type="checkbox" name={"visible"+i} defaultChecked={p.visible}/> {p.name}</label>
+            <input aria-label={p.name+" details"} maxLength={160} placeholder="Price and terms" name={"terms"+i} defaultValue={p.description}/>
+          </div>)}
+          <button disabled={busy}>Save enquiry options</button>
+        </form>
+      </details>}
       <div className="setting-row">
         <div className="info">
           <b>Accepting orders <span className={`pill ${acceptingOrders ? "live" : "off"}`}>{acceptingOrders ? "Scheduled" : "Paused"}</span></b>

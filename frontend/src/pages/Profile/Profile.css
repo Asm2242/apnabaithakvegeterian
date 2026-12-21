@@ -32,3 +32,4 @@
 .profile-panel .loc-picker { isolation: isolate; }
 .profile-panel .leaflet-control-zoom a { text-decoration: none; }
 @media (max-width: 740px) { .profile-grid { grid-template-columns: minmax(0, 1fr); } }
+.profile-panel form{display:grid;gap:12px}.profile-panel form :is(input,select,fieldset){min-width:0;width:100%;padding:10px;border:1px solid #98856869;border-radius:12px;background:var(--paper);color:inherit}.profile-panel fieldset label{display:block;margin-block:8px}
