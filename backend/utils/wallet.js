@@ -31,7 +31,7 @@ export function ledger(orders, now = Date.now()) {
       }
     }
   }
-  return {balance: available / 100, pending: pending / 100, history: history.slice(0,30)};
+  return {balance: available / 100, pending: pending / 100, history};
 }
 
 export function includeTopUps(account, deposits) {
@@ -41,7 +41,7 @@ export function includeTopUps(account, deposits) {
   return {
     ...account,
     balance: (paise(account.balance) + credits.reduce((sum, d) => sum + d.amountPaise, 0)) / 100,
-    history: [...history, ...account.history].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,30),
+    history: [...history, ...account.history].sort((a,b) => new Date(b.date) - new Date(a.date)),
     unconfirmed: deposits.filter(d => !d.paidAt).slice(0,10)
       .map(d => ({orderId:d._id, amount:d.amountPaise/100, date:d.createdAt})),
   };

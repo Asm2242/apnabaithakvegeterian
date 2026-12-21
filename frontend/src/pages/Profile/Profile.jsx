@@ -1,3 +1,4 @@
+import Enquiry from "./Enquiry";
 import AndroidUpdate from "../../components/AndroidUpdate";
 import { WalletProfile } from "../../components/CouponPanel";
 import { benefit } from "../../lib/couponProgress";
@@ -137,6 +138,7 @@ export default function Profile() {
       <div className="profile-grid">
         <AndroidUpdate manual />
         {token && <WalletProfile/>}
+        {token && <Enquiry key={token}/>}
         {token ? <AddressBook key={token} /> : (
           <section className="profile-panel">
             <h2>Saved addresses</h2>

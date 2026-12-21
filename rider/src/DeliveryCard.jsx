@@ -161,7 +161,10 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
             {mapPin && <button className="rider-button rider-button-secondary" type="button" aria-expanded={showMap} onClick={() => setShowMap((visible) => !visible)}><Icon name="map" />{showMap ? "Hide map" : "Preview map"}</button>}
           </div>
           {showMap && mapPin && <RoutePreview pickup={!onRoad} destination={mapPin} livePos={livePos} />}
-          {onRoad && !drop && <p className="delivery-note">No pin was shared. Use the address or call the customer.</p>}
+          {order.scheduledFor && <p><strong>Requested · {new Date(order.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></p>}
+            {order.contactless && <p><strong>Contactless · Leave at door</strong></p>}
+            {order.deliveryNote && <p>Drop-off · {order.deliveryNote}</p>}
+            {onRoad && !drop && <p className="delivery-note">No pin was shared. Use the address or call the customer.</p>}
           {(order.items?.length > 0 || order.notes) && (
             <details className="delivery-items">
               <summary>Order items and notes</summary>

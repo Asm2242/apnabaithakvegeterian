@@ -1,3 +1,4 @@
+import Operations from "./Operations";
 import { lazy, Suspense } from "react";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +15,7 @@ import "./Workspace.css";
 
 const sections = [
   ["overview", "Overview", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  ["operations","Day book","M4 3h16v18H4z M8 7h8 M8 12h8 M8 17h4"],
   ["orders", "Orders", "M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6 M9 12h6"],
   ["requests", "Requests", "M4 5h16v13H4z M4 5l8 7 8-7"],
   ["foods", "Menu", "M2 17h20 M4 17a8 8 0 0 1 16 0 M12 9V5 M10 5h4 M5 20h14"],
@@ -87,6 +89,26 @@ function Settings({ token }) {
   return (
     <div className="card">
       <h3>⚙️ Shop Settings</h3>
+      <label className="setting-row">Automatically assign ready deliveries to on-duty riders with recent GPS
+        <input disabled={busy} type="checkbox" checked={!!settings.autoDispatch} onChange={e=>flip("autoDispatch",e.target.checked)}/>
+      </label>
+      <label className="setting-row">Pause new wallet top-ups (existing balances remain available)
+        <input disabled={busy} type="checkbox" checked={!!settings.pauseTopUps} onChange={e=>flip("pauseTopUps",e.target.checked)}/>
+      </label>
+      {settings.programmes && <details><summary>Memberships, tiffin & rewards</summary>
+        <p>Enquiries only. No automatic charges or payouts.</p>
+        <form key={JSON.stringify(settings.programmes)} onSubmit={e=>{
+          e.preventDefault();
+          const form=new FormData(e.currentTarget);
+          flip("programmes",settings.programmes.map(({name},i)=>({name,description:form.get("terms"+i),visible:form.has("visible"+i)})));
+        }}>
+          {settings.programmes.map((p,i)=><div className="setting-row" key={i}>
+            <label><input type="checkbox" name={"visible"+i} defaultChecked={p.visible}/> {p.name}</label>
+            <input aria-label={p.name+" details"} maxLength={160} placeholder="Price and terms" name={"terms"+i} defaultValue={p.description}/>
+          </div>)}
+          <button disabled={busy}>Save enquiry options</button>
+        </form>
+      </details>}
       <div className="setting-row">
         <div className="info">
           <b>Accepting orders <span className={`pill ${acceptingOrders ? "live" : "off"}`}>{acceptingOrders ? "Scheduled" : "Paused"}</span></b>
@@ -280,6 +302,8 @@ const DeliveryZone = lazy(() => import("./DeliveryZone"));
 const EMPTY_COUPON = { code: "", description: "", type: "flat", value: "", minItemPrice: 0, inclusive: true, repeatEvery: 0, repeatValue: 0, minOrder: 0, maxDiscount: "", firstOrderOnly: false };
 
 function Coupons({ token }) {
+  const [report,setReport]=useState(null);
+  useEffect(()=>{api(token).get("/api/admin/rewards").then(({data})=>setReport(data)).catch(()=>setReport(null));},[token]);
   const [list, setList] = useState([]);
   const [form, setForm] = useState(EMPTY_COUPON);
   const [editing, setEditing] = useState(null);
@@ -352,6 +376,8 @@ function Coupons({ token }) {
         <div className="coupon-counts"><span><b>{active}</b> enabled</span><span><b>{list.length - active}</b> disabled</span></div>
       </div>
       <Suspense fallback={<p>Loading delivery settings…</p>}><DeliveryZone client={api(token)} /></Suspense>
+      {report && <div className="card"><h3>Settled deliveries · All time</h3>
+        <p>Discounts ₹{report.discount.toFixed(2)} · Gift credit issued ₹{report.issued.toFixed(2)} · Wallet redeemed ₹{report.used.toFixed(2)}</p></div>}
       <div className="coupon-layout">
         <form ref={editor} onSubmit={save} className="card coupon-editor">
           <h3>{editing ? "Edit coupon" : "Create coupon"}</h3>
@@ -437,7 +463,9 @@ function Requests({ token }) {
       {pending.map((r) => (
         <div key={r._id} className="card">
           <b>{r.type.replace(/_/g, " ").toUpperCase()}</b> • order ₹{r.order?.[0]?.amount} • {r.order?.[0]?.customerName} {r.order?.[0]?.phone}
+          {r.stars && <p>Restaurant {r.stars}/5 {r.riderStars ? " · Rider "+r.riderStars+"/5":""}</p>}
           <p>{r.details || "(no details)"}</p>
+          {r.photo && <img loading="lazy" alt="Customer issue" style={{width:"min(100%,360px)"}} src={r.photo}/>}
           <input
             placeholder="Reply note (optional)"
             value={note[r._id] || ""}
@@ -920,6 +948,7 @@ function App() {
       </header>
       <main>
         {tab === "overview" && <Overview token={token} onTab={setTab} />}
+        {tab === "operations" && <Operations client={api(token)} />}
         {tab === "orders" && <DispatchDesk token={token} api={api} RiderSignal={RiderSignal} />}
         {tab === "requests" && <Requests token={token} />}
         {tab === "foods" && <Foods token={token} apiBase={API} />}

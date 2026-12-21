@@ -82,6 +82,8 @@ app.get("/", (req, res) => {
   res.send("API Working");
 });
 
+const {dispatchReady}=await import("./controllers/botController.js");
+setInterval(dispatchReady,60000).unref();
 app.listen(port, () =>
   console.log(`Server started on http://localhost:${port}`)
 );

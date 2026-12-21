@@ -14,15 +14,17 @@ export function useCustomerOrders() {
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
-    axios.post(url + "/api/order/userorders", {}, {
+    const refresh=()=>axios.post(url + "/api/order/userorders", {}, {
       headers: { token }, signal: controller.signal, timeout: 10000,
     }).then(({ data }) => {
       if (!data.success || !Array.isArray(data.data)) throw new Error("Could not load orders");
       if (!controller.signal.aborted) setResult({ token, attempt, orders: data.data });
     }).catch(() => {
-      if (!controller.signal.aborted) setResult({ token, attempt, error: true });
+      if (!controller.signal.aborted) setResult(old=>old?.token===token && old.attempt===attempt && old.orders ? old : {token,attempt,error:true});
     });
-    return () => controller.abort();
+    refresh();
+    const timer=setInterval(()=>{if(!document.hidden) refresh();},60000);
+    return () => {clearInterval(timer);controller.abort();};
   }, [token, url, attempt]);
 
   const current = token && result?.token === token && result.attempt === attempt ? result : null;

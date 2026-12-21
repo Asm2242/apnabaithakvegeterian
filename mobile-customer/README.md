@@ -30,3 +30,11 @@ The Play Console listing needs the signed bundle, store graphics, privacy policy
 ## Website download
 
 The site serves the signed universal APK at `/downloads/Apna-Baithak.apk`. Vercel copies `frontend/downloads` after the web build so future Capacitor builds cannot embed an older installer. For an update, increment the Android version code, build a release bundle and use bundletool in universal mode with the same private website signing key. Verify with apksigner and replace only the public APK. Keep signing material out of Git. GitHub Actions debug packages use a different signature.
+
+## Website APK updates
+
+Before a new APK build, increase `versionCode` in `frontend/src/lib/androidRelease.json` and set the version name and short release notes. GitHub Actions uses this shared version for Gradle and the update check. For local builds run `node android-version.mjs` from this directory after creating the Android project.
+
+Verify the release signature matches the previous website APK and replace `frontend/downloads/Apna-Baithak.apk`. Run `node publish-android.mjs` with Android build tools on PATH or set AAPT to the aapt executable. Commit the generated `frontend/downloads/update.json` together with the verified installer. Check the deployed download and metadata together. Ordinary web deployments should leave both unchanged.
+
+The website-distributed Android app checks the release file once on startup and on request from My profile. Update now opens the signed APK download. Android requires user confirmation. For a Google Play release, use Play's own update mechanism in place of the website download flow.

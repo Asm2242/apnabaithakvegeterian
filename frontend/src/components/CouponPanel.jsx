@@ -11,6 +11,9 @@ import "./DeliveryRewards.css";
 
 export function WalletProfile() {
   const wallet = useWallet();
+  const [limit,setLimit]=useState(15);
+  const [filter,setFilter]=useState("all");
+  const entries=(wallet.history||[]).filter(row=>filter==="all" || (filter==="out" ? row.amount<0 : row.amount>0));
   return <section className="profile-panel" id="wallet">
     <h2>Baithak Wallet</h2>
     {wallet.loading ? "Checking balance…" : wallet.error ? <button onClick={wallet.retry}>Retry wallet</button> : <>
@@ -20,11 +23,16 @@ export function WalletProfile() {
       </div>
       <WalletTopUp/>
       <p>Choose free items with a gift coupon. Any amount left goes here after delivery.</p>
-      {wallet.history?.length > 0 && <details><summary>Recent activity</summary>
-        {wallet.history.map(({label, order, date, amount}, i) => <div className="wallet-entry" key={i}>
+      {wallet.history?.length > 0 && <details><summary>Wallet activity ({wallet.history.length})</summary>
+        <select aria-label="Filter wallet activity" value={filter} onChange={e=>{setFilter(e.target.value);setLimit(15);}}>
+          <option value="all">All activity</option><option value="in">Credits and pending</option><option value="out">Spent and holds</option>
+        </select>
+        {!entries.length && <p>No matching activity.</p>}
+        {entries.slice(0,limit).map(({label, order, date, amount}, i) => <div className="wallet-entry" key={i}>
           <span>{label}<small>#{order} · {new Date(date).toLocaleDateString("en-IN")}</small></span>
           <b>{amount < 0 ? "−" : "+"}{money(Math.abs(amount))}</b>
         </div>)}
+      {limit<entries.length && <button type="button" onClick={()=>setLimit(limit+15)}>Show more</button>}
       </details>}
     </>}
   </section>;

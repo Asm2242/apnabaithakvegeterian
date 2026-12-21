@@ -7,15 +7,23 @@ import { notifyCustomer } from "../utils/notify.js";
 const createRequest = async (req, res) => {
     try {
         const { orderId, type, details } = req.body;
-        if (!["cancel", "remove_item", "change_item", "other"].includes(type)) {
+        const after=["missing_item","wrong_item","rating"].includes(type);
+        if (!after && !["cancel", "remove_item", "change_item", "other"].includes(type)) {
             return res.json({ success: false, message: "Invalid request type" });
         }
         const order = await orderModel.findOne({ _id: orderId, userId: req.body.userId });
         if (!order) return res.json({ success: false, message: "Order not found" });
-        if (["DELIVERED", "CANCELLED"].includes(order.status)) {
+        if ((order.status==="DELIVERED")!==after || order.status==="CANCELLED") {
             return res.json({ success: false, message: "Order already closed" });
         }
+        const {photo,stars,riderStars}=req.body;
+        const valid=n=>Number.isInteger(n)&&n>=1&&n<=5;
+        if (type==="rating" && (!valid(stars) || (riderStars && !valid(riderStars)))) return res.json({success:false,message:"Choose a rating."});
+        if (photo && (typeof photo!=="string" || photo.length>75000 || !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/=]+$/.test(photo)))
+          return res.json({success:false,message:"Please choose a smaller JPEG."});
         await new orderRequestModel({
+            ...(after && photo && {photo}),
+            ...(type==="rating" && {stars,riderStars:order.riderId?riderStars:undefined}),
             orderId,
             userId: req.body.userId,
             type,
@@ -23,7 +31,7 @@ const createRequest = async (req, res) => {
         }).save();
         res.json({ success: true, message: "Request sent! Restaurant will respond soon." });
     } catch (error) {
-        console.log(error);
+        console.error(error.name);
         res.json({ success: false, message: "Error" });
     }
 }

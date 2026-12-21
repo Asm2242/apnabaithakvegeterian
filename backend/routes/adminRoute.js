@@ -1,9 +1,21 @@
+import operations from "./operations.js";
 import express from 'express';
 import { listCustomers, setCustomerActive, stats, getSettings, updateSettings } from '../controllers/adminController.js';
 import { chat } from '../controllers/botController.js';
 import { adminAuth } from '../middleware/auth.js';
 
+import Order from "../models/orderModel.js";
 const adminRouter = express.Router();
+adminRouter.use("/operations",operations);
+adminRouter.get("/rewards",adminAuth,async(req,res)=>{
+  try {
+    const [totals]=await Order.aggregate([
+      {$match:{status:"DELIVERED",$or:[{paymentStatus:"PAID"},{paymentStatus:"COD",cashCollected:true}]}},
+      {$group:{_id:null,discount:{$sum:"$discount"},issued:{$sum:"$walletCredit"},used:{$sum:"$walletUsed"}}}
+    ]);
+    res.json(totals||{discount:0,issued:0,used:0});
+  } catch { res.status(503).json({message:"Report unavailable"}); }
+});
 
 // customer management
 adminRouter.get("/customers", adminAuth, listCustomers);

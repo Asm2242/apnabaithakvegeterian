@@ -1,4 +1,5 @@
 import { portionPrice } from "../../lib/portions";
+import FoodItem from "../../components/FoodItem/FoodItem";
 import CouponPanel from "../../components/CouponPanel";
 import {useRewards} from "../../lib/useRewards";
 import { useDelivery, savedDeliveryPin } from "../../lib/deliveryPricing";
@@ -16,10 +17,20 @@ const Cart = () => {
     parseKey, priceFor, token, coupon, applyCoupon, cartPin, setCartPin, cartReady, menuState, refreshMenu } =
     useContext(StoreContext);
   const navigate = useNavigate();
+  const [pairs,setPairs]=useState({});
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    axios.get(url+"/api/order/home",{signal:ctrl.signal,timeout:6000}).then(({data})=>setPairs(data.data?.pairs||{})).catch(()=>{});
+    return ()=>ctrl.abort();
+  },[url]);
   const [busy, setBusy] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
   const lines = Object.entries(cartItems || {}).filter(([, qty]) => qty > 0);
+  const inCart=new Set(lines.map(([key])=>parseKey(key).id));
+  const matches=new Set([...inCart].flatMap(id=>pairs[id]||[]));
+  const picks=food_list.filter(f=>!inCart.has(f._id)&&f.available!==false&&(matches.has(f._id)||["Drinks & Dairy","Dessert","Raita"].includes(f.category)))
+    .sort((a,b)=>Number(matches.has(b._id))-Number(matches.has(a._id))||a.price-b.price).slice(0,3);
   const subtotal = getTotalCartAmount();
   const discount = coupon?.discount || 0;
   const [addressPin, setAddressPin] = useState(null);
@@ -108,10 +119,12 @@ const Cart = () => {
             );
           })}
           {missing && <p role="alert">Remove unavailable dishes to continue.</p>}
+          {picks.length>0 && <div className="basket-picks"><h2>Complete your meal</h2><div>{picks.map(f=><FoodItem key={f._id} food={f} id={f._id} image={f.image} price={f.price} name={f.name} desc={f.description}/>)}</div></div>}
         </section>
         <aside className="cart-total">
           <h2>Order summary</h2>
-          <CouponPanel rewards={rewards} disabled={busy || missing}/>
+          {(discount>0 || (!rewards.invalid && rewards.gifts.length>0) || (ready && delivery===0 && quote.target>0)) && <div className="benefit-recap">You save ₹{Number((discount + (rewards.invalid ? 0 : rewards.gifts.reduce((sum,g)=>sum+g.price*g.qty,0)) + (ready && !delivery && quote.target>0?39:0)).toFixed(2))} on this order{rewards.credit>0 && !rewards.invalid ? " · ₹"+rewards.credit+" pending wallet credit":""}</div>}
+              <CouponPanel rewards={rewards} disabled={busy || missing}/>
           <DeliveryRewards quote={quote} disabled={busy || missing} />
           {area !== "legacy" && <>
             <button type="button" aria-expanded={editingPin} onClick={() => setEditingPin(!editingPin)}>

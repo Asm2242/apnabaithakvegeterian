@@ -75,6 +75,13 @@ const getSettings = async (req, res) => {
 const updateSettings = async (req, res) => {
     try {
         const { key } = req.body;
+        if (key==="programmes" && Array.isArray(req.body.value) && req.body.value.length<=12) {
+            const programmes=req.body.value.filter(p=>typeof p?.name==="string" && p.name.trim()).map(p=>({
+              name:p.name.trim().slice(0,60),description:String(p.description||"").slice(0,160),visible:p.visible===true
+            }));
+            await setSetting(key,programmes);
+            return res.json({success:true,data:await getAllSettings()});
+        }
         if (key === "deliveryZone") {
             const error = validateZone(req.body.value);
             if (error) return res.json({ success: false, message: error });
@@ -83,7 +90,7 @@ const updateSettings = async (req, res) => {
             await setSetting(key, { gate: coords(gate), boundary: boundary.map(coords) });
             return res.json({ success: true, data: await getAllSettings() });
         }
-        if (!["onlinePayment", "acceptingOrders"].includes(key) || typeof req.body.value !== "boolean") {
+        if (!["onlinePayment", "acceptingOrders","autoDispatch","pauseTopUps"].includes(key) || typeof req.body.value !== "boolean") {
             return res.json({ success: false, message: "Invalid setting or value" });
         }
         await setSetting(key, req.body.value);

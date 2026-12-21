@@ -56,6 +56,9 @@ const OrderSuccess = () => {
               <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="25" /><path d="M14 27l8 8 16-16" /></svg>
             </div>
             <h1>{order.status === "DELIVERED" ? (order.mode === "takeaway" ? "Order collected" : "Order delivered") : "Order placed"}</h1>
+            {order.scheduledFor && <p><strong>Requested · {new Date(order.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></p>}
+            {order.contactless && <p><strong>Contactless · Leave at door</strong></p>}
+            {order.deliveryNote && <p>Drop-off · {order.deliveryNote}</p>}
             <p>Find this order anytime in My Orders.</p>
             <dl className="confirmation-details">
               <div><dt>Order number</dt><dd>#{id.slice(-6).toUpperCase()}</dd></div>

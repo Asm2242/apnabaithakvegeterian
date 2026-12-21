@@ -1,6 +1,7 @@
 import settingModel from "../models/settingModel.js";
 
 export const SETTING_DEFAULTS = {
+    programmes:["GOLD monthly membership","Weekly tiffin","Monthly tiffin","Family meals","Party & bulk orders","Referral","Cashback","Loyalty points","Birthday rewards"].map(name=>({name,description:"",visible:true})),
     onlinePayment: true,
     acceptingOrders: true
 };

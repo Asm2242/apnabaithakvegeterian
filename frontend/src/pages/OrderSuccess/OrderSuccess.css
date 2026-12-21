@@ -73,3 +73,9 @@
   .tick-circle path { stroke-dasharray: 40; animation: receipt-check .55s ease-out; }
   @keyframes receipt-check { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
 }
+@media(prefers-reduced-motion:no-preference){
+.tick-circle svg{animation:arrival .5s ease-out}
+.tick-circle path{stroke-dasharray:44;animation:confirm .55s .25s both}
+@keyframes arrival{from{opacity:0;transform:scale(.6)}70%{transform:scale(1.08)}}
+@keyframes confirm{from{stroke-dashoffset:44}to{stroke-dashoffset:0}}
+}

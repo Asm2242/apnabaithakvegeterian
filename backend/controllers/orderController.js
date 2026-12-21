@@ -1,3 +1,6 @@
+import {sendCustomerPush} from "../utils/customerPush.js";
+import {dropCode,checkDrop} from "../utils/dropCode.js";
+import { fulfilment } from "../utils/fulfilment.js";
 import { orderingState } from "../utils/shopHours.js";
 import { needsCash, validateHandoff } from "../utils/checkoutSafety.js";
 import { orderStatusUpdate } from "../utils/orderProgress.js";
@@ -59,6 +62,7 @@ const getConfig = async (req, res) => {
       success: true,
       data: {
         onlinePayment: Boolean(settings.onlinePayment),
+        programmes:settings.programmes?.filter(p=>p.visible),
         ...orderingState(settings.acceptingOrders),
         // key_id is public by design — frontend reads it from here so
         // test/live mismatch between deploy envs can never happen again
@@ -167,8 +171,13 @@ const placeOrder = async (req, res) => {
     }
 
     const prepaid = amount === 0;
+    let handoff;
+    try { handoff=fulfilment({...req.body,expectedTotal:amount}); }
+    catch (err) { return res.json({success:false,message:err.message}); }
     const online = paymentMethod === "online" && !prepaid;
     const order = new orderModel({
+      ...handoff,
+      secureDrop:mode==="delivery" && !handoff.contactless && req.body.secureDrop===true,
       userId, customerName: contactName, phone: contactPhone, items: lines,
       amount, subtotal, discount, walletCredit, walletUsed,
       couponCode: coupon?.code || "", deliveryCharge,
@@ -342,6 +351,7 @@ const updateStatus = async (req, res) => {
 
     const patch = changingStatus ? orderStatusUpdate(status) : {};
     if (changingStatus && status === "DELIVERED") {
+      if (!await checkDrop(order,req.body.dropCode)) return res.json({success:false,message:"Check delivery code and retry in 10 seconds."});
       const error = validateHandoff(order, req.body.confirmPickupCash);
       if (error) return res.json({success:false, message:error});
       if (needsCash(order)) patch.cashCollected = true;
@@ -366,6 +376,7 @@ const updateStatus = async (req, res) => {
         ...((status !== "CANCELLED" || assigning) && { paymentStatus: order.paymentStatus })
       }, { $set: patch });
       if (!result.matchedCount) return conflict();
+      if (assigning) sendCustomerPush({customerId:order.userId},{title:"Rider assigned",body:"Follow your delivery in Apna Baithak.",url:"/track/"+order._id,tag:"rider-"+order._id}).catch(()=>{});
     }
     if (changingStatus) {
       const u = await userModel.findById(order.userId).select("phone");
@@ -406,7 +417,7 @@ const trackOrder = async (req, res) => {
         };
       }
     }
-    res.json({ success: true, data: { order, rider } });
+    res.json({ success: true, data: { order, rider, dropCode:dropCode(order) } });
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: "Error" });

@@ -82,7 +82,7 @@ function Offers() {
 }
 
 export default function Home() {
-  const { url, food_list, reviewSummary, menuState, refreshMenu } = useContext(StoreContext);
+  const { cartReady,getTotalCartAmount,url, food_list, reviewSummary, menuState, refreshMenu } = useContext(StoreContext);
   const [insights,setInsights] = useState(null);
   const [now,setNow] = useState(Date.now);
   const [featured, setFeatured] = useState([]);
@@ -121,6 +121,10 @@ export default function Home() {
     {activeOrder && <aside className="home-order-tracking" aria-label="Active order">
       <div><strong>Order in progress</strong><p>#{activeOrder._id.slice(-6).toUpperCase()} · {activeOrder.status.replaceAll("_", " ").toLowerCase()}</p></div>
       <Link to={`/track/${activeOrder._id}`}>Track your order <Icon name="arrow"/></Link>
+    </aside>}
+    {!activeOrder && cartReady && menuState==="ready" && getTotalCartAmount()>0 && <aside className="home-order-tracking">
+      <div><strong>Continue your order</strong><p>₹{getTotalCartAmount()} in your basket before fees and offers</p></div>
+      <Link to="/cart">Review cart <Icon name="arrow"/></Link>
     </aside>}
     <Header/>
     <Categories/>

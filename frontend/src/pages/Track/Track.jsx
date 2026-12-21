@@ -41,6 +41,26 @@ const Track = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [lastChecked, setLastChecked] = useState(null);
   const [botOpen, setBotOpen] = useState(false);
+  const [photo,setPhoto]=useState("");
+  const [stars,setStars]=useState(0);
+  const [riderStars,setRiderStars]=useState(0);
+  async function attach(file) {
+    setPhoto("");
+    if(!file) return;
+    try {
+      if(file.size>12000000) throw Error();
+      const bitmap=await createImageBitmap(file);
+      const canvas=document.createElement("canvas");
+      const scale=Math.min(1,480/Math.max(bitmap.width,bitmap.height));
+      canvas.width=bitmap.width*scale;
+      canvas.height=bitmap.height*scale;
+      canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);
+      bitmap.close();
+      const jpeg=canvas.toDataURL("image/jpeg",.58);
+      if(jpeg.length>75000) throw Error();
+      setPhoto(jpeg);
+    } catch {toast.error("Please choose a smaller photo.");}
+  }
   const [reqType, setReqType] = useState("cancel");
   const [reqText, setReqText] = useState("");
   const [myReqs, setMyReqs] = useState([]);
@@ -85,6 +105,7 @@ const Track = () => {
     setNewPin(null);
     setMyReqs([]);
     setBotOpen(false);
+    setPhoto("");setStars(0);setRiderStars(0);setReqType("cancel");
     setReqText("");
     setLastChecked(null);
     setErr("");
@@ -127,12 +148,12 @@ const Track = () => {
     try {
       const res = await axios.post(
         url + "/api/order/request",
-        { orderId: id, type: reqType, details: reqText },
+        { orderId: id, type: reqType, details: reqText,photo,stars,riderStars:riderStars||undefined },
         { headers: { token } }
       );
       if (res.data.success) {
         toast.success("Request sent! Restaurant will respond soon.");
-        setReqText("");
+        setReqText("");setPhoto("");setBotOpen(false);
         loadReqs();
       } else toast.error(res.data.message);
     } catch {
@@ -199,6 +220,11 @@ const Track = () => {
       {err && <p className="tracking-connection" role="status">Connection interrupted. Showing the last order update.</p>}
       <div className="tracking-layout">
         <div className="tracking-main">
+          <div aria-live="polite">
+            {rider && !closed && <p>Assigned to {rider.name}</p>}
+            {data.dropCode && <p className="help-box">Delivery code <strong>{data.dropCode}</strong> · Share only when receiving the food.</p>}
+            {!closed && order.scheduledFor && Date.now()>Date.parse(order.scheduledFor) && <p role="alert">Your requested time has passed. <a href="tel:+919454999442">Call the kitchen</a></p>}
+          </div>
           <div className="status-hero" role="status">
             <div className="tracking-status-meta">
               <span>{takeaway ? "Pickup order" : "Delivery order"}</span>
@@ -287,6 +313,9 @@ const Track = () => {
             </section>
           )}
           <div className="track-items">
+            {order.scheduledFor && <p><strong>Requested · {new Date(order.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></p>}
+            {order.contactless && <p><strong>Contactless · Leave at door</strong></p>}
+            {order.deliveryNote && <p>Drop-off · {order.deliveryNote}</p>}
             <h3>Order summary</h3>
             {order.status === "DELIVERED" && !paymentIssue && <>
               <div className="receipt-header"><h2>Apna Baithak Restaurant</h2>
@@ -295,6 +324,15 @@ const Track = () => {
                 {order.date && <p>{new Date(order.date).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</p>}
               </div>
               <button type="button" className="receipt-print" onClick={()=>window.print()}>Print receipt</button>
+              <button className="receipt-print" type="button" onClick={event=>{
+                const receipt=event.currentTarget.closest(".track-items").cloneNode(true);
+                receipt.querySelectorAll("button,a").forEach(node=>node.remove());
+                const lines=[...receipt.querySelectorAll("h2,p,li")].map(row=>[...row.childNodes].map(n=>n.textContent.trim()).join("  "));
+                const link=document.createElement("a");
+                link.download="Baithak-"+id+".txt";
+                link.href="data:text/plain;charset=utf-8,"+encodeURIComponent(lines.join("\n"));
+                link.click();
+              }}>Download bill</button>
             </>}
             <Registration/>
             <ul className="tracking-line-items">
@@ -323,22 +361,23 @@ const Track = () => {
               >
                 WhatsApp
               </a>
+              {order.status==="DELIVERED" && <button onClick={()=>{setReqType("missing_item");setBotOpen(!botOpen);}}>Report an issue or rate</button>}
               {!closed && (
                 <button onClick={() => setBotOpen((v) => !v)}>
                   {botOpen ? "Close requests" : "Request a change"}
                 </button>
               )}
             </div>
-            {botOpen && !closed && (
+            {botOpen && (!closed || order.status==="DELIVERED") && (
               <div className="aibot">
                 <p>Changes need confirmation from the restaurant.</p>
                 <div className="aibot-types">
-                  {[
+                  {(closed ? [["missing_item","Missing item"],["wrong_item","Wrong item"],["rating","Private rating"]] : [
                     ["cancel", "Cancel order"],
                     ["remove_item", "Remove item"],
                     ["change_item", "Change item"],
                     ["other", "Other"],
-                  ].map(([v, label]) => (
+                  ]).map(([v, label]) => (
                     <button
                       key={v}
                       className={reqType === v ? "active" : ""}
@@ -348,11 +387,13 @@ const Track = () => {
                     </button>
                   ))}
                 </div>
+                {closed && reqType==="rating" && [["Restaurant",stars,setStars],...(order.riderId?[["Rider",riderStars,setRiderStars]]:[])].map(([label,value,set])=><label key={label}>{label} <select value={value} onChange={e=>set(+e.target.value)}><option value={0}>Rate</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n}/5</option>)}</select></label>)}
+                {closed && <label>Optional photo · Avoid personal details<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>attach(e.target.files[0])}/>{photo && "Photo ready"}</label>}
                 <textarea
                   aria-label="Request details"
                   value={reqText}
                   onChange={(e) => setReqText(e.target.value)}
-                  placeholder="e.g. 'Remove paneer momos' or 'I need to change my address'…"
+                  placeholder="Tell us what happened or what you need"
                   rows={2}
                 />
                 <button onClick={sendRequest} disabled={sending} className="send-btn">

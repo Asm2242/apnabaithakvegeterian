@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 
 const orderSchema = new mongoose.Schema({
+    riderIssue:String,
+    secureDrop:Boolean, dropBlockedUntil:Date,
     userId: { type: String, required: true },
     customerName: { type: String, default: "" },
     phone: { type: String, default: "" },
@@ -17,6 +19,7 @@ const orderSchema = new mongoose.Schema({
     lng: { type: Number, default: null },
     landmark: { type: String, default: "" },
     notes: { type: String, default: "" },
+    scheduledFor:Date, deliveryNote:String, contactless:Boolean,
     mode: { type: String, enum: ["delivery", "takeaway"], default: "delivery" },
     // PLACED -> CONFIRMED -> PREPARING -> READY -> OUT_FOR_DELIVERY -> DELIVERED
     // CANCELLED anytime
@@ -40,6 +43,8 @@ const orderSchema = new mongoose.Schema({
     otpVerified: { type: Boolean, default: false }
 })
 
+orderSchema.index({riderId: 1, date: -1});
+orderSchema.index({status: 1, paymentStatus: 1, date: -1});
 orderSchema.index({userId: 1, date: -1});
 const orderModel = mongoose.models.order || mongoose.model("order", orderSchema);
 export default orderModel;
