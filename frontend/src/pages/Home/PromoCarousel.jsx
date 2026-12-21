@@ -57,8 +57,8 @@ export default function PromoCarousel({ foods, imageUrl }) {
           <h2>{slide.name}</h2>
           <span className="menu-promo-cta">{slide.cta} <span aria-hidden="true">→</span></span>
         </div>
-        <div className={`menu-promo-art${slide.images.length === 2 ? " menu-promo-art-pair" : ""}`}>
-          {slide.images.map(image => <img key={image} src={imageUrl(image).replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)v/, "$1c_fill,w_460,h_460,q_auto,f_auto/v")} alt="" width="360" height="360" loading={i ? "lazy" : "eager"} decoding="async" /> )}
+        <div className="menu-promo-art">
+          {slide.images.slice(0,1).map(image => <img key={image} src={imageUrl(image).replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)v/, "$1c_fill,w_880,h_640,q_auto,f_auto/v")} alt="" width="360" height="360" loading={i ? "lazy" : "eager"} decoding="async" /> )}
         </div>
       </Link>)}
     </div>

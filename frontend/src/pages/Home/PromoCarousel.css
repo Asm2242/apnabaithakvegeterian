@@ -8,18 +8,27 @@
 .menu-promo-kicker{display:block;color:var(--promo-accent);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:clamp(.61rem,1.4vw,.78rem)}
 .menu-promo-copy h2{margin:6px 0 12px;font-size:clamp(1.25rem,4.6vw,2.8rem);line-height:1.06;overflow-wrap:anywhere;color:#fff}
 .menu-promo-cta{display:inline-flex;align-items:center;gap:6px;background:var(--promo-accent);color:#2d2113;border-radius:999px;padding:6px 10px;font-size:clamp(.69rem,1.8vw,.88rem);font-weight:700}
-.menu-promo-art{position:relative;justify-self:center;width:min(87%,245px);aspect-ratio:1;display:grid;place-items:center}
-.menu-promo-card img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 12px 26px #0005;background:#332923}
 .menu-promo-controls{display:flex;justify-content:center;align-items:center;gap:2px;padding:2px 0}
 .menu-promo-controls button{display:grid;place-items:center;margin:0;min-width:28px;min-height:34px;border:0;background:none;color:inherit;border-radius:7px;cursor:pointer;font-size:1.18rem}
 .menu-promo-controls button:focus-visible,.menu-promo-card:focus-visible{outline:2px solid #c87430;outline-offset:-3px}
 .menu-promo-dot span{display:block;width:8px;height:8px;border-radius:99px;background:currentColor;opacity:.42}
 .menu-promo-dot[aria-current="true"] span{width:18px;background:#c87430;opacity:1}
 .menu-promo-controls .menu-promo-play{font-size:.9rem}
-.menu-promo-art-pair img{position:absolute;width:77%;border:2px solid #fff5}
-.menu-promo-art-pair img:first-child{left:0;top:4%;z-index:1}
-.menu-promo-art-pair img:last-child{right:0;bottom:3%}
 .menu-promo-saffron{--promo-bg:#743e15;--promo-accent:#ffe7a6}
 .menu-promo-berry{--promo-bg:#673046;--promo-accent:#ffe0d1}
 .menu-promo-jade{--promo-bg:#17454c;--promo-accent:#dbf1c0}
-@media(max-width:450px){.menu-promo-art{width:90%;}.menu-promo-copy{padding-right:0}}
+.menu-promo-rail{border-radius:22px;box-shadow:0 8px 20px #32190014}
+.menu-promo-card{position:relative;isolation:isolate;display:flex;border-radius:0;background:var(--promo-bg);min-height:clamp(166px,26vw,280px)}
+.menu-promo-art{position:absolute;inset:0 0 0 37%;z-index:-1;overflow:hidden}
+.menu-promo-art img{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
+.menu-promo-art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--promo-bg),transparent 54%),linear-gradient(0deg,#180a002b,transparent 45%)}
+.menu-promo-copy{width:56%;padding:clamp(17px,4vw,52px) 0 clamp(17px,4vw,52px) clamp(17px,4vw,52px)}
+.menu-promo-kicker{letter-spacing:.065em;line-height:1.45;text-wrap:balance}
+.menu-promo-copy h2{font-size:clamp(30px,6vw,66px);font-weight:800;letter-spacing:-.045em;line-height:1.12;margin:4px 0 16px}
+.menu-promo-cta{background:#fff9ec;padding:9px clamp(12px,2vw,22px);gap:10px;line-height:1.3}
+.menu-promo-controls{gap:0;padding:3px 0;color:var(--text)}
+.menu-promo-controls button{padding:0;min-width:26px;min-height:36px}
+.menu-promo-dot span{width:6px;height:6px;opacity:.3}
+.menu-promo-dot[aria-current=true] span{width:21px;background:#da762f}
+@media(max-width:520px){.menu-promo-rail{border-radius:17px}.menu-promo-copy{width:54%}.menu-promo-kicker{max-width:16ch;font-size:10px}.menu-promo-controls button:first-child,.menu-promo-controls button[aria-label="Next banner"]{display:none}}
+@media(prefers-reduced-motion:no-preference){.menu-promo-dot span{transition:width .25s,opacity .25s}.menu-promo-art img{transition:transform .5s}.menu-promo-card:hover img{transform:scale(1.035)}}
