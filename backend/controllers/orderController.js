@@ -1,3 +1,4 @@
+import { needsCash, validateHandoff } from "../utils/checkoutSafety.js";
 import { orderStatusUpdate } from "../utils/orderProgress.js";
 import Razorpay from "razorpay";
 import crypto from "crypto";
@@ -335,6 +336,11 @@ const updateStatus = async (req, res) => {
     }
 
     const patch = changingStatus ? orderStatusUpdate(status) : {};
+    if (changingStatus && status === "DELIVERED") {
+      const error = validateHandoff(order, req.body.confirmPickupCash);
+      if (error) return res.json({success:false, message:error});
+      if (needsCash(order)) patch.cashCollected = true;
+    }
     if (assigning) {
       if (order.mode === "takeaway" || ["DELIVERED", "CANCELLED"].includes(prevStatus) || status === "CANCELLED") {
         return res.json({ success: false, message: "Riders can only be assigned to active deliveries." });
@@ -350,6 +356,7 @@ const updateStatus = async (req, res) => {
       const result = await orderModel.updateOne({
         _id: order._id,
         status: prevStatus,
+        ...(status === "DELIVERED" && order.paymentStatus === "COD" && order.mode !== "takeaway" && {cashCollected:true}),
         riderId: previousRider || { $in: ["", null] },
         ...((status !== "CANCELLED" || assigning) && { paymentStatus: order.paymentStatus })
       }, { $set: patch });

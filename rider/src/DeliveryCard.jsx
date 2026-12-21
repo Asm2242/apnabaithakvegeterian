@@ -181,7 +181,7 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
           {canCollect && <button className="rider-button rider-button-secondary" type="button" onClick={() => onCash(order)} disabled={busy}>Cash received</button>}
           {canUseQr && <button className="rider-button rider-button-secondary" type="button" onClick={() => onQr(order)} disabled={busy}>Payment QR</button>}
           {order.status === "READY" && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "OUT_FOR_DELIVERY")} disabled={busy}>Confirm pickup</button>}
-          {onRoad && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "DELIVERED")} disabled={busy}>Mark delivered</button>}
+          {onRoad && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "DELIVERED")} disabled={busy || cashDue}>{cashDue ? "Payment required" : "Mark delivered"}</button>}
         </div>
       )}
     </article>

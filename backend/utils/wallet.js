@@ -1,3 +1,4 @@
+import { isSettled } from "./checkoutSafety.js";
 import Order from "../models/orderModel.js";
 import User from "../models/userModel.js";
 
@@ -20,7 +21,7 @@ export function ledger(orders, now = Date.now()) {
       entry(held ? "Payment hold" : "Used on order", -walletUsed);
     }
     if (!held && walletCredit) {
-      if (status === "DELIVERED") {
+      if (status === "DELIVERED" && isSettled(order)) {
         available += paise(walletCredit);
         entry("Gift credit", walletCredit);
       } else {
@@ -36,7 +37,7 @@ export async function getWallet(userId, session = null, excludeId = null) {
   const orders = await Order.find({
     userId, ...(excludeId && {_id: {$ne: excludeId}}),
     $or: [{walletCredit: {$gt: 0}}, {walletUsed: {$gt: 0}}],
-  }).select("walletUsed walletCredit date status paymentStatus").sort({date:-1}).session(session).lean();
+  }).select("walletUsed walletCredit date status paymentStatus cashCollected").sort({date:-1}).session(session).lean();
   return ledger(orders);
 }
 

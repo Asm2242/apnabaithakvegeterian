@@ -1,3 +1,4 @@
+import { validateHandoff } from "../utils/checkoutSafety.js";
 import { orderStatusUpdate } from "../utils/orderProgress.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
@@ -79,15 +80,17 @@ const updateDeliveryStatus = async (req, res) => {
         if (["DELIVERED", "CANCELLED"].includes(order.status)) {
             return res.json({ success: false, message: "Order already closed" });
         }
-        if (status === "DELIVERED" && order.status !== "OUT_FOR_DELIVERY") {
-            return res.json({ success: false, message: "Order is not out for delivery yet" });
+        if (status === "DELIVERED") {
+            const error = validateHandoff(order);
+            if (error) return res.json({ success: false, message: error });
         }
         if (status === "OUT_FOR_DELIVERY" && !["READY", "OUT_FOR_DELIVERY"].includes(order.status)) {
             return res.json({ success: false, message: "Order is not ready for pickup" });
         }
         if (order.status === status) return res.json({ success: true, message: "Status updated" });
         const result = await orderModel.updateOne(
-            { _id: order._id, riderId: req.body.userId, status: order.status, paymentStatus: order.paymentStatus },
+            { _id: order._id, riderId: req.body.userId, status: order.status, paymentStatus: order.paymentStatus,
+              ...(status === "DELIVERED" && order.paymentStatus === "COD" && { cashCollected: true }) },
             { $set: orderStatusUpdate(status) }
         );
         if (!result.modifiedCount) {
@@ -110,6 +113,9 @@ const payLink = async (req, res) => {
         if (!order) return res.json({ success: false, message: "Order not assigned to you" });
         if (order.paymentStatus === "PAID") {
             return res.json({ success: true, paid: true, message: "Already paid" });
+        }
+        if (order.status !== "OUT_FOR_DELIVERY" || order.paymentStatus !== "COD" || order.cashCollected) {
+            return res.json({success:false, message:"This order does not need a payment link."});
         }
         if (order.razorpayLinkUrl) {
             return res.json({ success: true, short_url: order.razorpayLinkUrl });
@@ -163,13 +169,11 @@ const payCheck = async (req, res) => {
 };
 const collectCash = async (req, res) => {
     try {
-        const order = await orderModel.findOne({ _id: req.body.orderId, riderId: req.body.userId });
-        if (!order) return res.json({ success: false, message: "Order not assigned to you" });
-        if (order.paymentMethod !== "cod") {
-            return res.json({ success: false, message: "Only for COD orders" });
-        }
-        order.cashCollected = true;
-        await order.save();
+        const result = await orderModel.updateOne({
+            _id:req.body.orderId, riderId:req.body.userId, paymentMethod:"cod",
+            paymentStatus:"COD", status:{$in:["OUT_FOR_DELIVERY","DELIVERED"]}, cashCollected:{$ne:true},
+        }, {$set:{cashCollected:true}});
+        if (!result.modifiedCount) return res.json({success:false, message:"Check the order and payment status before collecting cash."});
         res.json({ success: true, message: "Cash collected ✓" });
     } catch (error) {
         console.log(error);

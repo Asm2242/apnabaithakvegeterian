@@ -60,7 +60,7 @@ const OrderSuccess = () => {
             <dl className="confirmation-details">
               <div><dt>Order number</dt><dd>#{id.slice(-6).toUpperCase()}</dd></div>
               <div><dt>Order type</dt><dd>{order.mode === "takeaway" ? "Pickup" : "Delivery"}</dd></div>
-              <div><dt>{order.cashCollected ? "Cash collected" : order.paymentStatus === "PAID" ? "Paid online" : order.mode === "takeaway" ? "Pay at pickup" : "Pay on delivery"}</dt><dd>₹{order.amount}</dd></div>
+              <div><dt>{order.cashCollected ? "Cash collected" : order.paymentStatus === "PAID" ? (order.paymentMethod === "wallet" ? "Nothing due" : "Paid online") : order.mode === "takeaway" ? "Pay at pickup" : "Pay on delivery"}</dt><dd>₹{order.amount}</dd></div>
             </dl>
             <Link to={`/track/${id}`} className="track-link">{order.status === "DELIVERED" ? "View receipt" : "Track order"}</Link>
           </>

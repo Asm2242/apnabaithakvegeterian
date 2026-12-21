@@ -1,0 +1,39 @@
+name: Checkout safety
+on:
+  push:
+    paths:
+      - "backend/**"
+      - "frontend/src/**"
+      - "rider/src/**"
+      - "admin/src/**"
+      - ".github/workflows/checkout-checks.yml"
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check server syntax and run isolated tests
+        working-directory: backend
+        run: |
+          npm ci --no-audit --no-fund
+          find controllers models middleware utils routes -name '*.js' -print0 | xargs -0 -n 1 node --check
+          node --check server.js
+          node --test test/*.test.js
+      - name: Build and lint customer site
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm run build
+      - name: Build admin and rider
+        run: |
+          for app in admin rider; do
+            npm ci --prefix "$app" --no-audit --no-fund
+            npm run build --prefix "$app"
+          done
