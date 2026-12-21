@@ -129,6 +129,7 @@ const FoodDetail = () => {
         </div>
 
         <div className="fd-info">
+          {imgUrl(food.image).startsWith("/dishes/") && <small>AI-generated illustration. Actual presentation may vary.</small>}
           <div className="fd-badges">
             <span className="veg-dot" title="Pure vegetarian" />
             <span className="fd-badge pure">100% PURE VEG</span>

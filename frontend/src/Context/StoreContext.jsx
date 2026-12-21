@@ -1,3 +1,4 @@
+import { dishPhotos } from "../lib/dishPhotos";
 import { portionPrice } from "../lib/portions";
 import axios from "axios";
 import { createContext, useCallback, useEffect, useLayoutEffect, useState } from "react";
@@ -180,6 +181,7 @@ const StoreContextProvider = (props) => {
   // dish photo: Cloudinary full URL as-is, else backend /images/ file
   const imgUrl = (image) => {
     if (!image) return "";
+    if (Object.hasOwn(dishPhotos, image)) return dishPhotos[image];
     if (/^https?:\/\//.test(image)) return image;
     return url + "/images/" + image;
   };

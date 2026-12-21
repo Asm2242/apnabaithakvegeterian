@@ -78,7 +78,7 @@ export const assets = {
 };
 
 export const menu_list = [
-  { menu_name: "Thali", menu_image: "/categories/thali.webp" },
+  { menu_name: "Thali", menu_image: "/dishes/special-thali.webp" },
   { menu_name: "Breakfast", menu_image: "/categories/breakfast.webp" },
   { menu_name: "Drinks & Dairy", menu_image: "/fridge/sprite.jpg" },
   { menu_name: "Dal & Sabzi", menu_image: "/categories/dal.webp" },
@@ -88,10 +88,10 @@ export const menu_list = [
   { menu_name: "Chinese", menu_image: "/categories/chinese.webp" },
   { menu_name: "Burger", menu_image: "/categories/burger.webp" },
   { menu_name: "Dessert", menu_image: "/categories/dessert.webp" },
-  { menu_name: "Chai & Coffee", menu_image: "/categories/chai.webp" },
-  { menu_name: "Maggi", menu_image: "/categories/maggi.webp" },
-  { menu_name: "Sandwich", menu_image: "/categories/sandwich.webp" },
-  { menu_name: "Combo", menu_image: "/categories/combo.webp" },
+  { menu_name: "Chai & Coffee", menu_image: "/dishes/chai.webp" },
+  { menu_name: "Maggi", menu_image: "/dishes/butter-veggies-maggi.webp" },
+  { menu_name: "Sandwich", menu_image: "/dishes/cheese-sandwich.webp" },
+  { menu_name: "Combo", menu_image: "/dishes/combo-150.webp" },
   { menu_name: "Raita", menu_image: "/categories/raita.webp" },
 ];
 

@@ -32,7 +32,10 @@ export default function Header() {
         </div>
       </div>
       <Link to="/menu?category=Thali" className="hero-platter" aria-label="Explore our thalis">
-        <img src={thali} alt="Vegetarian thali with paneer, dal, rice and naan" fetchPriority="high" width="1100" height="733" />
+        <img src={thali} alt="Special Thali with paneer, dal, jeera rice, paratha, roti and rasgulla" fetchPriority="high" width="820" height="820" />
+        <svg className="platter-steam" aria-hidden="true" viewBox="0 0 100 90">
+          <path d="M22 85C45 48 1 50 26 15"/><path d="M49 82C77 55 26 46 58 4"/><path d="M75 85C98 59 55 52 79 25"/>
+        </svg>
         <Seal/>
       </Link>
       <svg className="hero-accents" viewBox="0 0 500 400" aria-hidden="true">
