@@ -101,3 +101,9 @@ button:focus-visible, a:focus-visible, .staff-login input:focus-visible, .switch
 .ops .card{min-width:0;overflow-wrap:anywhere;margin:0}
 .ops .card p{padding-block:6px}
 .ops a{color:#00624b;text-decoration:underline}
+.ops header input,.ops header button,.ops form button,.ops .card a{display:inline-flex;align-items:center;min-height:42px;border-radius:12px;border:1px solid #b3906e70;padding:8px 14px;font:inherit;color:inherit;background:transparent}
+.ops header button,.ops form button,.ops .card a{background:#124d40;color:white;cursor:pointer;text-decoration:none;font-weight:650}
+.ops header h2{margin-right:auto}
+.ops .card:first-of-type{border-top:4px solid #237961}
+.ops .card h3{margin-bottom:10px}
+.ops .card:first-of-type p:first-of-type{font-variant-numeric:tabular-nums;font-weight:600;color:inherit}

@@ -89,6 +89,12 @@ function Settings({ token }) {
   return (
     <div className="card">
       <h3>⚙️ Shop Settings</h3>
+      <label className="setting-row">Automatically assign ready deliveries to on-duty riders with recent GPS
+        <input disabled={busy} type="checkbox" checked={!!settings.autoDispatch} onChange={e=>flip("autoDispatch",e.target.checked)}/>
+      </label>
+      <label className="setting-row">Pause new wallet top-ups (existing balances remain available)
+        <input disabled={busy} type="checkbox" checked={!!settings.pauseTopUps} onChange={e=>flip("pauseTopUps",e.target.checked)}/>
+      </label>
       {settings.programmes && <details><summary>Memberships, tiffin & rewards</summary>
         <p>Enquiries only. No automatic charges or payouts.</p>
         <form key={JSON.stringify(settings.programmes)} onSubmit={e=>{

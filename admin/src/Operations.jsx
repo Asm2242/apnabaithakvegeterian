@@ -35,7 +35,7 @@ export default function Operations({client}){
       <div className="card"><h3>Settlement summary</h3>
         <p style={{whiteSpace:"pre-line",lineHeight:1.8}}>{summary}</p>
         <small>Based on recorded completion times. Expenses are entered manually. Wallet use is shown separately.</small>
-        <p><a href={"https://wa.me/?text="+encodeURIComponent(summary)} target="_blank" rel="noreferrer">Review WhatsApp draft ↗</a></p>
+        <p><a href={"https://wa.me/?text="+encodeURIComponent(summary)} target="_blank" rel="noreferrer">Review WhatsApp draft</a></p>
         {rows.map(row=><p key={row._id||"shop"}>{row._id?"Rider #"+row._id.slice(-6):"Shop"} · {row.orders} orders · {fmt(row.cash)} cash</p>)}
       </div>
       {day===ist() && <form className="card" onSubmit={record}><h3>Record expense or stock</h3>

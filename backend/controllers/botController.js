@@ -1,4 +1,5 @@
-import { queueMenuPush } from "../utils/customerPush.js";
+import {getSetting} from "../utils/settings.js";
+import { queueMenuPush,sendCustomerPush } from "../utils/customerPush.js";
 import { orderStatusUpdate } from "../utils/orderProgress.js";
 import orderModel from "../models/orderModel.js";
 import foodModel from "../models/foodModel.js";
@@ -23,7 +24,7 @@ const botStats = async () => {
 
 // Bulk actions only advance kitchen stages of paid or COD orders.
 const advanceOrders = async () => {
-    const orders = await orderModel.find({ ...payable, status: { $in: KITCHEN_FLOW.slice(0, -1) } });
+    const orders = await orderModel.find({ ...payable, $or:[{scheduledFor:null},{scheduledFor:{$lte:new Date(Date.now()+30*60000)}}], status: { $in: KITCHEN_FLOW.slice(0, -1) } });
     let moved = 0;
     for (const order of orders) {
         const next = KITCHEN_FLOW[KITCHEN_FLOW.indexOf(order.status) + 1];
@@ -37,14 +38,15 @@ const advanceOrders = async () => {
 };
 
 // Assign ready deliveries to the least-busy on-duty rider.
-const assignRiders = async () => {
+const assignRiders = async (automatic=false) => {
     const riders = await userModel.find({ role: "rider", active: true }).select("_id name");
     if (riders.length === 0) return "❌ Koi rider account nahi hai. Pehle Riders tab me rider banao.";
     const profiles = await riderModel.find({ userId: { $in: riders.map((r) => r._id) } });
-    const onDuty = profiles.filter((p) => p.onDuty).map((p) => String(p.userId));
+    const onDuty = profiles.filter((p) => p.onDuty && (!automatic || Date.now()-new Date(p.locationUpdatedAt).getTime()<180000)).map((p) => String(p.userId));
     if (onDuty.length === 0) return "No riders are on duty. Orders are still waiting for assignment.";
     const unassignedReady = {
         ...payable,
+        ...(automatic && {$and:[{$or:[{scheduledFor:null},{scheduledFor:{$lte:new Date(Date.now()+15*60000)}}]}]}),
         status: "READY",
         mode: { $ne: "takeaway" },
         $or: [{ riderId: "" }, { riderId: null }]
@@ -66,10 +68,21 @@ const assignRiders = async () => {
         if (result.modifiedCount) {
             load[riderId] = (load[riderId] || 0) + 1;
             assigned++;
+            sendCustomerPush({customerId:order.userId},{title:"Rider assigned",body:"Follow your delivery in Apna Baithak.",url:"/track/"+order._id,tag:"rider-"+order._id}).catch(()=>{});
         }
     }
     return `🛵 ${assigned} ready order(s) assigned to on-duty riders. Riders mark pickup when leaving.`;
 };
+
+let running=false;
+export async function dispatchReady(){
+    if(running)return;
+    running=true;
+    try{
+        if(await getSetting("autoDispatch")===true) await assignRiders(true);
+    }catch(error){console.error("Dispatch refresh failed",error.name);}
+    finally{running=false;}
+}
 
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 

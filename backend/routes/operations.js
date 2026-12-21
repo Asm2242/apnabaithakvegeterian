@@ -11,7 +11,7 @@ const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
 const units=["₹","kg","L","pcs"];
 router.post("/",adminAuth,async(req,res)=>{
   const {id,label,unit,value}=req.body;
-  if(!/^[0-9a-f-]{36}$/i.test(id) || typeof label!=="string" || !label.trim() || label.length>70 ||
+  if(typeof id!=="string" || !/^[0-9a-f-]{36}$/i.test(id) || typeof label!=="string" || !label.trim() || label.length>70 ||
     !units.includes(unit) || !Number.isFinite(value) || (!value || Math.abs(value)>1e7) || (unit==="pcs"&&!Number.isInteger(value)))
     return res.status(400).json({message:"Check entry details"});
   try{

@@ -1,7 +1,7 @@
 import Razorpay from "razorpay";
 import { randomUUID } from "node:crypto";
 import TopUp from "../models/walletTopUp.js";
-import { isOnlinePaymentOn } from "../utils/settings.js";
+import { getSetting,isOnlinePaymentOn } from "../utils/settings.js";
 
 const gateway = () => new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_SECRET,
@@ -15,7 +15,7 @@ export async function startTopUp(req, res) {
   const amount = topUpAmount(req.body.amount);
   if (!amount) return res.status(400).json({success:false, message:"Enter ₹1 to ₹5,000 in whole rupees."});
   try {
-    if (!req.user.phoneVerified || !await isOnlinePaymentOn() ||
+    if (!req.user.phoneVerified || await getSetting("pauseTopUps") || !await isOnlinePaymentOn() ||
         !process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_SECRET)
       return res.status(403).json({success:false, message:"Online top-ups are currently unavailable."});
     const order = await gateway().orders.create({ currency:"INR", amount, receipt:"wal_" + randomUUID() });

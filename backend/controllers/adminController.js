@@ -90,7 +90,7 @@ const updateSettings = async (req, res) => {
             await setSetting(key, { gate: coords(gate), boundary: boundary.map(coords) });
             return res.json({ success: true, data: await getAllSettings() });
         }
-        if (!["onlinePayment", "acceptingOrders"].includes(key) || typeof req.body.value !== "boolean") {
+        if (!["onlinePayment", "acceptingOrders","autoDispatch","pauseTopUps"].includes(key) || typeof req.body.value !== "boolean") {
             return res.json({ success: false, message: "Invalid setting or value" });
         }
         await setSetting(key, req.body.value);
