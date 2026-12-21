@@ -288,7 +288,7 @@ function App() {
   };
 
   const setStatus = (order, status) => {
-    if (status === "DELIVERED" && hasCashDue(order) && !window.confirm("Cash is still due. Mark this order delivered?")) return;
+    if (status === "DELIVERED" && hasCashDue(order)) return toast.info("Confirm cash or QR payment first.");
     updateOrder(order, "status", { status }, status === "DELIVERED" ? "Order delivered" : "Pickup confirmed");
   };
 

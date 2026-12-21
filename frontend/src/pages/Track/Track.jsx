@@ -298,7 +298,7 @@ const Track = () => {
               {order.discount > 0 && <li><span>Discount {order.couponCode}</span><b>−₹{order.discount}</b></li>}
             </ul>
             <p className="tracking-amount"><span>Order total</span><strong>₹{order.amount}</strong></p>
-            <p className="tracking-payment">{paymentIssue ? order.paymentStatus : order.cashCollected ? "Cash collected" : order.paymentStatus === "PAID" ? "Paid online" :
+            <p className="tracking-payment">{paymentIssue ? order.paymentStatus : order.cashCollected ? "Cash collected" : order.paymentStatus === "PAID" ? (order.paymentMethod === "wallet" ? "Nothing due" : "Paid online") :
               cancelled ? "Cancelled" : takeaway ? "Cash at pickup" : "Cash on delivery"}</p>
           </div>
 

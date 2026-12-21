@@ -38,7 +38,7 @@ test("gift quantities, sizes and credit are priced from available food only", ()
 });
 
 test("credits mature on delivery, debits release on cancellation, failure or expired payment hold", () => {
-  const order = {status:"DELIVERED",paymentStatus:"COD",walletCredit:15};
+  const order = {status:"DELIVERED",paymentStatus:"COD",cashCollected:true,walletCredit:15};
   const balance = changes => ledger([order,{date:0,walletUsed:12,status:"PLACED",paymentStatus:"PAID",...changes}], 1800001);
   assert.equal(balance({}).balance,3);
   assert.equal(balance({walletCredit:9}).pending,9);
