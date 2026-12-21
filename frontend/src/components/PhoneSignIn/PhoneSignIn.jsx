@@ -3,6 +3,7 @@ import axios from "axios";
 import PropTypes from "prop-types";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
+import Icon from "../Icon";
 import "./PhoneSignIn.css";
 
 export default function PhoneSignIn({ onSuccess }) {
@@ -10,7 +11,9 @@ export default function PhoneSignIn({ onSuccess }) {
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState("");
+  const busy = Boolean(action);
+  const [retryAt, setRetryAt] = useState(0);
   const [resendIn, setResendIn] = useState(0);
   const [profileToken, setProfileToken] = useState("");
   const [name, setName] = useState("");
@@ -18,10 +21,24 @@ export default function PhoneSignIn({ onSuccess }) {
   const nameInput = useRef(null);
 
   useEffect(() => {
-    if (resendIn < 1) return;
-    const timer = setTimeout(() => setResendIn((value) => value - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [resendIn]);
+    if (!retryAt || profileToken) return;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+      setResendIn(left);
+      if (!left) setRetryAt(0);
+    };
+    const timer = setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [retryAt, profileToken]);
+
+  const countdown = seconds => {
+    setResendIn(seconds);
+    setRetryAt(seconds ? Date.now() + seconds * 1000 : 0);
+  };
   useEffect(() => { if (codeSent) codeInput.current?.focus(); }, [codeSent]);
 
   useEffect(() => { if (profileToken) nameInput.current?.focus(); }, [profileToken]);
@@ -42,7 +59,7 @@ export default function PhoneSignIn({ onSuccess }) {
       toast.error("Enter your name.");
       return;
     }
-    setBusy(true);
+    setAction("save");
     try {
       const { data } = await axios.post(`${url}/api/otp/profile-name`, { name: profileName },
         { headers: { token: profileToken }, timeout: 15000 });
@@ -54,7 +71,7 @@ export default function PhoneSignIn({ onSuccess }) {
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not save your name. Try again.");
     } finally {
-      setBusy(false);
+      setAction("");
     }
   };
 
@@ -64,25 +81,30 @@ export default function PhoneSignIn({ onSuccess }) {
       toast.error("Enter a valid 10-digit Indian mobile number");
       return;
     }
-    setBusy(true);
+    setAction("call");
     try {
       const { data } = await axios.post(`${url}/api/otp/start`, { phone }, { timeout: 30000 });
       if (!data.success || data.devOtp) {
-        setCodeSent(false);
-        setCode("");
-        toast.error(/wait|too many/i.test(data.message)
-          ? "Please wait before requesting another OTP."
-          : "SMS unavailable. Please try again later.");
+        if (data.resendAfter > 0) {
+          countdown(data.resendAfter);
+          setCodeSent(true);
+          toast.info("A call was already requested. Enter the latest code or wait to call again.");
+        } else {
+          toast.error(/wait|too many/i.test(data.message)
+            ? "Please wait before requesting another call."
+            : "Couldn’t request an OTP call. Please try again later.");
+        }
         return;
       }
       setCode("");
       setCodeSent(true);
-      setResendIn(30);
-      toast.success("OTP sent to your mobile");
-    } catch {
-      toast.error("SMS request failed. Please try again later.");
+      countdown(data.resendAfter ?? 30);
+    } catch (error) {
+      toast.error(error.response?.status === 429
+        ? "Too many requests. Please try again later."
+        : "Couldn’t confirm the call request. Check your phone before trying again.");
     } finally {
-      setBusy(false);
+      setAction("");
     }
   };
 
@@ -94,7 +116,7 @@ export default function PhoneSignIn({ onSuccess }) {
       toast.error("Enter the six-digit OTP");
       return;
     }
-    setBusy(true);
+    setAction("verify");
     try {
       const { data } = await axios.post(`${url}/api/otp/login`, { phone, otp: code }, { timeout: 15000 });
       if (!data.success || !data.token) {
@@ -109,14 +131,14 @@ export default function PhoneSignIn({ onSuccess }) {
     } catch (error) {
       toast.error(error.response?.data?.message || "Could not sign in. Please try again.");
     } finally {
-      setBusy(false);
+      setAction("");
     }
   };
 
   if (profileToken) {
     return (
       <form className="phone-sign-in" onSubmit={saveName} aria-label="Complete your customer profile">
-        <h2>Welcome!</h2>
+        <h2 className="voice-verified"><Icon name="check" size={26}/> Phone verified</h2>
         <p className="phone-hint">Enter your name to complete your profile.</p>
         <label>
           Your name
@@ -132,10 +154,16 @@ export default function PhoneSignIn({ onSuccess }) {
 
   return (
     <form className="phone-sign-in" onSubmit={submit} noValidate>
-      <h2>{codeSent ? "Enter your code" : "Sign in to order"}</h2>
-      <p className="phone-hint" role="status">{codeSent
-        ? "Your 6-digit code is valid for 5 minutes. Check for a text or an automated call."
-        : "Use your mobile number to save addresses and track your orders."}</p>
+      <h2>{codeSent ? "Enter your OTP" : "Sign in to order"}</h2>
+      <div className="voice-hint" role="status">
+        <span className={codeSent && !busy ? "voice-icon ringing" : "voice-icon"}><Icon name="phone" size={21}/></span>
+        <div>
+          <strong>{codeSent ? "Answer the automated call" : "Get your OTP by call"}</strong>
+          <p>{codeSent
+            ? "Enter the 6-digit code you hear. It’s valid for 5 minutes."
+            : "We’ll call your mobile number and read out a 6-digit code."}</p>
+        </div>
+      </div>
       {codeSent ? (
         <label>
           OTP for +91 {phone}
@@ -151,18 +179,19 @@ export default function PhoneSignIn({ onSuccess }) {
             onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").replace(/^91(?=\d{10}$)|^0(?=\d{10}$)/, ""))} />
         </label>
       )}
-      <button className="otp-gate-btn" type="submit" disabled={busy || (!codeSent && resendIn > 0)}>
-        {busy ? (codeSent ? "Verifying…" : "Sending…") : codeSent ? "Verify & sign in" : "Send OTP"}
+      <button className="otp-gate-btn voice-submit" type="submit" disabled={busy || (!codeSent && resendIn > 0)} aria-live="polite">
+        {busy && <span className="voice-spinner" aria-hidden="true" />}
+        {action === "verify" ? "Verifying OTP…" : action === "call" ? "Requesting call…" : codeSent ? "Verify & sign in" : "Call me with OTP"}
       </button>
       {codeSent && (
         <div className="phone-sign-in-actions">
           <button className="otp-gate-link" type="button" disabled={busy || resendIn > 0} onClick={send}>
-            {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend OTP"}
+            {resendIn > 0 ? `Call again in ${resendIn}s` : "Call again"}
           </button>
           <button className="otp-gate-link" type="button" disabled={busy} onClick={() => {
             setCode("");
             setCodeSent(false);
-            setResendIn(0);
+            countdown(0);
           }}>Change number</button>
         </div>
       )}
