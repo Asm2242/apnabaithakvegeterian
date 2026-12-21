@@ -25,6 +25,8 @@ const QUEUES = [
   { key: "dispatch", label: "Ready", description: "Delivery and pickup", matches: (order) => canFulfil(order) && order.status === "READY" },
   { key: "unassigned", label: "Needs rider", description: "Delivery without a rider", matches: (order) => canFulfil(order) && order.mode !== "takeaway" && !order.riderId && !isClosed(order) },
   { key: "delivery", label: "On the road", description: "Rider deliveries in progress", matches: (order) => order.status === "OUT_FOR_DELIVERY" },
+  { key:"scheduled",label:"Scheduled",description:"Requested times · IST",matches:o=>o.scheduledFor && !isClosed(o) && canFulfil(o) },
+  { key:"issues",label:"Review",description:"Rider flags & paid cancellations",matches:o=>(o.riderIssue && !isClosed(o)) || (o.status==="CANCELLED" && o.paymentStatus==="PAID") },
   { key: "payment", label: "Payment pending", description: "Awaiting confirmation", matches: (order) => !isClosed(order) && order.paymentStatus === "PENDING" },
 ];
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
@@ -148,6 +150,8 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
           </div>
         ))}
       </div>
+      {order.riderIssue && <strong role="status">Rider report · {order.riderIssue}</strong>}
+      {order.status==="CANCELLED" && order.paymentStatus==="PAID" && <strong>Check payment and refund status</strong>}
       {order.scheduledFor && <p><strong>Requested · {new Date(order.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></p>}
             {order.contactless && <p><strong>Contactless · Leave at door</strong></p>}
             {order.deliveryNote && <p>Drop-off · {order.deliveryNote}</p>}
@@ -290,6 +294,7 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
     }
   };
 
+  const [expenses,setExpenses]=useState("");
   const currentQueue = QUEUES.find(({ key }) => queue === key);
   const needle = query.trim().replace(/^#/, "").toLowerCase();
   const shown = orders.filter((order) =>
@@ -298,8 +303,17 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
     (paymentFilter === "all" || paymentFilter === order.paymentStatus) &&
     (mode === "all" || mode === (order.mode === "takeaway" ? "takeaway" : "delivery")) &&
     [order._id, order.customerName, order.phone, addressText(order), ...((order.items || []).map((item) => item.name))].some((value) => String(value || "").toLowerCase().includes(needle))
-  ).sort((a, b) => sort === "oldest" ? orderTime(a) - orderTime(b) : orderTime(b) - orderTime(a));
+  ).sort((a, b) => queue==="scheduled"?Date.parse(a.scheduledFor)-Date.parse(b.scheduledFor):sort === "oldest" ? orderTime(a) - orderTime(b) : orderTime(b) - orderTime(a));
 
+  const settled=shown.filter(o=>o.status==="DELIVERED" && (o.paymentStatus==="PAID" || (o.paymentStatus==="COD" && o.cashCollected)));
+  const net=settled.reduce((n,o)=>n+Number(o.amount||0),0);
+  const returning=new Map();
+  for(const o of settled) if(o.userId) returning.set(o.userId,1+(returning.get(o.userId)||0));
+  const prep=new Map();
+  for(const o of shown.filter(QUEUES.find(q=>q.key==="kitchen").matches)) for(const item of o.items||[]){
+    const key=[item.name,item.size].filter(Boolean).join(" · ");
+    prep.set(key,(prep.get(key)||0)+Number(item.qty||item.quantity||1));
+  }
   const riderLoad = orders.reduce((load, order) => {
     if (order.riderId && !isClosed(order) && canFulfil(order)) load[order.riderId] = (load[order.riderId] || 0) + 1;
     return load;
@@ -337,6 +351,15 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
         </div>
       </div>
 
+      <details className="card">
+        <summary>Shift report & kitchen totals · Current filters</summary>
+        <p>{settled.length} settled orders · {money.format(net)} collected · {[...returning.values()].filter(n=>n>1).length} repeat customers in selection</p>
+        <label>Expenses for this selection ₹ <input type="number" min="0" value={expenses} onChange={e=>setExpenses(e.target.value)}/></label>
+        {expenses && +expenses>=0 && <p>Collections minus entered expenses · {money.format(net-Number(expenses))} (estimate only)</p>}
+        <h3>Open kitchen tickets</h3>
+        {[...prep].map(([name,count])=><p key={name}>{count} × {name}</p>)}
+        {!prep.size && <p>No open kitchen items in selection.</p>}
+      </details>
       <div className="desk-queues" aria-label="Order queues">
         {QUEUES.map(({ key, label, description, matches }) => (
           <button type="button" key={key} className="desk-queue" aria-pressed={queue === key} onClick={() => selectQueue(key)}>
