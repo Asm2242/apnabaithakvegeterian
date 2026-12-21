@@ -70,8 +70,8 @@ function addressText(order) {
 }
 
 function displayPayment(order) {
-  if (order.paymentStatus === "COD") return order.cashCollected ? "Cash collected" : "Cash on delivery";
-  if (order.paymentStatus === "PAID") return "Paid online";
+  if (order.paymentStatus === "COD") return order.cashCollected ? "Cash collected" : order.mode === "takeaway" ? "Cash at pickup" : "Cash on delivery";
+  if (order.paymentStatus === "PAID") return order.paymentMethod === "wallet" ? "Nothing due" : "Paid online";
   if (order.paymentStatus === "PENDING") return "Payment pending";
   if (order.paymentStatus === "FAILED") return "Payment failed";
   if (order.paymentStatus === "REFUNDED") return "Refunded";
@@ -120,7 +120,10 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
 
   const changeStatus = (status) => {
     if (status === "CANCELLED" && !window.confirm("Cancel this order? This does not issue a refund.")) return;
-    onUpdate(order, status);
+    const cashDue = status === "DELIVERED" && order.paymentStatus === "COD" && !order.cashCollected;
+    if (cashDue && order.mode !== "takeaway") return toast.info("The rider must confirm payment first.");
+    if (cashDue && !window.confirm("Confirm that you received " + money.format(order.amount) + " in cash at pickup?")) return;
+    onUpdate(order, status, undefined, cashDue);
   };
 
   return (
@@ -149,7 +152,7 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
         <details className="desk-contact">
           <summary>{delivery ? "Delivery details" : "Pickup contact"}</summary>
           {delivery && address && <p>{address}</p>}
-          {Number.isFinite(order.address?.gateMetres) && <p>{order.address.deliveryArea === "eldeco" ? "Inside Eldeco City" : "Outside Eldeco City"} · {order.address.gateMetres} m from main gate</p>}
+          {Number.isFinite(order.address?.gateMetres) && <p>{order.address.deliveryArea === "eldeco" ? "Inside Eldeco City" : "Outside Eldeco City"} · {order.address.gateMetres} m {order.address.distanceBasis === "road" ? "by road " : ""}from main gate</p>}
           {delivery && order.landmark && <p>Landmark: {order.landmark}</p>}
           <div className="desk-contact-links">
             {order.phone && <a href={`tel:${order.phone}`}>Call {order.phone}</a>}
@@ -256,7 +259,7 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
     };
   }, [load]);
 
-  const update = async (order, status, riderId) => {
+  const update = async (order, status, riderId, confirmPickupCash = false) => {
     if (saving.current || (status === order.status && (!riderId || riderId === order.riderId))) return;
     saving.current = true;
     setSavingOrder(order._id);
@@ -266,11 +269,12 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
         orderId: order._id,
         status,
         riderId,
+        confirmPickupCash,
         expectedStatus: order.status,
         expectedRiderId: order.riderId || "",
       }, { timeout: 10000 });
       if (!response.data.success) throw new Error(response.data.message || "Could not update order.");
-      setOrders((previous) => previous.map((entry) => entry._id === order._id ? { ...entry, status, ...(riderId ? { riderId } : {}) } : entry));
+      setOrders((previous) => previous.map((entry) => entry._id === order._id ? { ...entry, status, ...(confirmPickupCash && {cashCollected:true}), ...(riderId ? { riderId } : {}) } : entry));
       toast.success(riderId ? "Rider assignment saved" : "Order status updated");
     } catch (error) {
       toast.error(axios.isAxiosError(error) ? error.response?.data?.message || "Could not update order." : error.message);

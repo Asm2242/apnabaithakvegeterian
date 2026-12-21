@@ -1,3 +1,5 @@
+import { roadMetres } from "./roadRoute.js";
+
 // Coordinates are { lat, lng } throughout, including the admin map.
 export const validPin = p => Number.isFinite(p?.lat) && Number.isFinite(p?.lng)
   && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180;
@@ -50,14 +52,22 @@ function inside(points, pin) {
   return hit;
 }
 
-export function deliveryZone(zone, pin) {
-  // Preserve existing pricing until the restaurant publishes its own map.
+// Apply tiers to the unrounded driving distance. Only the display rounds up.
+export async function deliveryZone(zone, pin, route = roadMetres) {
   if (!zone) return { area: "legacy", target: 399 };
   if (!validPin(pin)) return { area: "missing" };
-  const distance = distanceMetres(zone.gate,pin);
-  if (distance > 5000 + 1e-7) return { area: "outside" };
-  const city = inside(zone.boundary,pin);
-  return { area: city ? "eldeco" : "nearby", target: city ? 100 : 199, metres: Math.round(distance) };
+  if (!validPin(zone.gate) || !Array.isArray(zone.boundary) || zone.boundary.length < 3)
+    throw new Error("Invalid delivery map");
+  // Skip remote requests for faraway pins. Allow for road snapping at each end.
+  if (distanceMetres(zone.gate, pin) > 5400) return { area: "outside" };
+  const distance = await route(zone.gate, pin);
+  if (distance === null) return { area: "unreachable" };
+  if (!Number.isFinite(distance) || distance < 0) throw new Error("Invalid driving distance");
+  const road = { metres: Math.ceil(distance), distanceBasis: "road" };
+  if (distance > 5000) return { area: "outside", ...road };
+  const city = inside(zone.boundary, pin);
+  const target = city ? 100 : distance <= 1000 ? 200 : distance <= 2000 ? 300 : distance <= 3000 ? 400 : 500;
+  return { area: city ? "eldeco" : "nearby", target, ...road };
 }
 
 export function menuPrice(food, size) {

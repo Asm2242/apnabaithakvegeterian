@@ -16,14 +16,47 @@ test("validates a closed shape and rejects invalid, crossing, distant or degener
   assert.ok(validateZone({boundary}));
 });
 
-test("pin selects a zone, including boundary and exactly 5 km, with no fallback on bad pins", () => {
-  assert.equal(deliveryZone(undefined, gate).target,399);
-  assert.equal(deliveryZone(zone, {lat:null,lng:0}).area,"missing");
-  for (const pin of [gate,point(.005),point(.005,.005)]) assert.equal(deliveryZone(zone,pin).target,100);
-  const north = metres => point(metres/6371000*180/Math.PI);
-  assert.equal(deliveryZone(zone,north(5000)).target,199);
-  assert.equal(deliveryZone(zone,north(5000.01)).area,"outside");
-  assert.equal(deliveryZone(zone,point(0,-.01)).target,199);
+test("uses Eldeco boundary, not proximity, and brackets exact road distances", async () => {
+  const quote = (pin, metres) => deliveryZone(zone, pin, async () => metres);
+  assert.equal((await deliveryZone(undefined, gate)).target,399);
+  assert.equal((await quote({lat:null,lng:0}, 0)).area,"missing");
+  for (const pin of [gate,point(.005),point(.005,.005)]) assert.equal((await quote(pin,2100)).target,100);
+  const nearby = point(0,-.001);
+  for (const [distance,target] of [[0,200],[1000,200],[1000.1,300],[2000,300],[2000.1,400],
+    [3000,400],[3000.1,500],[4000,500],[4000.1,500],[5000,500]]) {
+    assert.deepEqual(await quote(nearby,distance),
+      {area:"nearby",metres:Math.ceil(distance),distanceBasis:"road",target});
+  }
+  assert.equal((await quote(nearby,5000.01)).area,"outside");
+  assert.equal((await quote(point(.005,.005),5200)).area,"outside");
+  assert.equal((await deliveryZone(zone,point(.2),assert.fail)).area,"outside");
+});
+
+test("no delivery quote on route failure or invalid distance", async () => {
+  assert.deepEqual(await deliveryZone(zone,gate,async () => null), {area:"unreachable"});
+  for (const bad of [-1,undefined,NaN,Infinity]) await assert.rejects(deliveryZone(zone,gate,async () => bad));
+  await assert.rejects(deliveryZone(zone,gate,async () => {throw new Error("timeout")}),/timeout/);
+});
+
+test("driving route starts at gate, coalesces lookups, retries failures and rejects remote road snaps", async t => {
+  const old = process.env.DELIVERY_OSRM_URL;
+  process.env.DELIVERY_OSRM_URL = "https://router.example.test";
+  t.after(() => { if (old) process.env.DELIVERY_OSRM_URL = old; else delete process.env.DELIVERY_OSRM_URL; });
+  const pin = point(0,-.001);
+  let reply = {code:"Ok",routes:[{distance:5010}],waypoints:[{distance:0},{distance:5}]};
+  const stub = t.mock.method(globalThis, "fetch", async () => Response.json(reply));
+  const results = await Promise.all([deliveryZone(zone,pin),deliveryZone(zone,pin)]);
+  assert.equal(stub.mock.callCount(),1);
+  assert.match(stub.mock.calls[0].arguments[0],/driving\/80.910000,26.940000;80.909000,26.940000/);
+  assert.ok(results.every(x => x.area === "outside"));
+  reply.waypoints[1].distance = 160;
+  assert.equal((await deliveryZone(zone,point(-.002))).area,"unreachable");
+  reply = {code:"NoRoute"};
+  assert.equal((await deliveryZone(zone,point(-.003))).area,"unreachable");
+  reply = {code:"Error"};
+  await assert.rejects(deliveryZone(zone,point(-.004)));
+  reply = {code:"Ok",routes:[{distance:920}],waypoints:[{distance:0},{distance:2}]};
+  assert.equal((await deliveryZone(zone,point(-.004))).target,200);
 });
 
 test("one gift by paid subtotal only, strict price ceilings and valid menu variants", () => {

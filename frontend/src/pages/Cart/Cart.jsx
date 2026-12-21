@@ -121,11 +121,11 @@ const Cart = () => {
             <div className="cart-total-details"><p>Subtotal</p><p>₹{subtotal}</p></div>
             {discount > 0 && <div className="cart-total-details"><p>{coupon.code}</p><p>− ₹{discount}</p></div>}
             {rewards.used > 0 && <div className="cart-total-details"><p>Wallet</p><p>− ₹{rewards.used}</p></div>}
-            <div className="cart-total-details"><p>Delivery fee</p><p>{!ready ? (area === "outside" ? "Unavailable" : "Check pin") : delivery ? `₹${delivery}` : "Free"}</p></div>
+            <div className="cart-total-details"><p>Delivery fee</p><p>{!ready ? (["outside","unreachable"].includes(area) ? "Unavailable" : "Check pin") : delivery ? `₹${delivery}` : "Free"}</p></div>
             <div className="cart-total-details"><b>{ready ? "To pay" : "Food total"}</b><b>₹{rewards.grand}</b></div>
           </div>
           <button className="cart-continue" onClick={() => navigate("/order")} disabled={busy || missing || subtotal === 0}>
-            {area === "outside" ? "Change pin or pick up →" : "Continue to checkout →"}
+            {["outside","unreachable"].includes(area) ? "Change pin or pick up →" : "Continue to checkout →"}
           </button>
           <small>Confirm delivery or choose takeaway at checkout.</small>
         </aside>

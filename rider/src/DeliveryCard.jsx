@@ -142,7 +142,7 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
         <div className="delivery-stops">
           {!onRoad && <div><span>Pickup</span><p>{restaurantAddress}</p></div>}
           <div><span>Drop-off{order.customerName && !onRoad ? ` · ${order.customerName}` : ""}</span><p>{address || "Address unavailable"}</p>
-          {Number.isFinite(order.address?.gateMetres) && <p>{order.address.deliveryArea === "eldeco" ? "Inside Eldeco City" : "Outside Eldeco City"} · {order.address.gateMetres} m from main gate</p>}
+          {Number.isFinite(order.address?.gateMetres) && <p>{order.address.deliveryArea === "eldeco" ? "Inside Eldeco City" : "Outside Eldeco City"} · {order.address.gateMetres} m {order.address.distanceBasis === "road" ? "by road " : ""}from main gate</p>}
             {order.landmark && <small>Landmark: {order.landmark}</small>}
           </div>
         </div>
@@ -181,7 +181,7 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
           {canCollect && <button className="rider-button rider-button-secondary" type="button" onClick={() => onCash(order)} disabled={busy}>Cash received</button>}
           {canUseQr && <button className="rider-button rider-button-secondary" type="button" onClick={() => onQr(order)} disabled={busy}>Payment QR</button>}
           {order.status === "READY" && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "OUT_FOR_DELIVERY")} disabled={busy}>Confirm pickup</button>}
-          {onRoad && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "DELIVERED")} disabled={busy}>Mark delivered</button>}
+          {onRoad && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "DELIVERED")} disabled={busy || cashDue}>{cashDue ? "Payment required" : "Mark delivered"}</button>}
         </div>
       )}
     </article>
