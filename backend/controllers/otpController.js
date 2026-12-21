@@ -135,8 +135,10 @@ const startOtp = async (req, res) => {
         if (recent.length >= MAX_REQUESTS_PER_10MIN) {
             return res.json({ success: false, message: "Too many OTP requests. Try again later" });
         }
-        if (recent[0] && Date.now() - new Date(recent[0].createdAt).getTime() < RESEND_COOLDOWN_MS) {
-            return res.json({ success: false, message: "Please wait before resending OTP" });
+        const remaining = recent[0] ? new Date(recent[0].createdAt).getTime() + RESEND_COOLDOWN_MS - Date.now() : 0;
+        if (remaining > 0) {
+            return res.json({ success: false, message: "Please wait before resending OTP",
+                resendAfter: Math.ceil(remaining / 1000) });
         }
         const otp = newOtp();
         await otpModel.deleteMany({ phone });
@@ -150,16 +152,14 @@ const startOtp = async (req, res) => {
         res.json({
             success: true,
             message: smsResult === "demo" ? "SMS unavailable — demo OTP shown" : "OTP sent",
-            resendAfter: 30,
+            resendAfter: RESEND_COOLDOWN_MS / 1000,
             ...(showOtp ? { devOtp: otp } : {})
         });
     } catch (error) {
         console.log("[otp] send fail:", error.message);
         res.json({
             success: false,
-            message: /^(MSG91|2Factor|Textlocal|Fast2SMS):/.test(error.message)
-                ? `SMS nahi gaya: ${error.message.replace(/^[A-Za-z0-9]+: /, "")}`
-                : "Could not send OTP"
+            message: "Could not request OTP. Please try again later."
         });
     }
 }

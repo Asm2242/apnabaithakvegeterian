@@ -26,3 +26,30 @@
 .phone-sign-in-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
 .phone-sign-in-actions .otp-gate-link { padding: 0; margin: 0; color: var(--text); background: transparent; font-size: .93rem; width: auto; }
 .phone-sign-in button:disabled { opacity: .65; cursor: default; }
+
+.phone-sign-in .voice-hint {
+    display: flex; gap: 12px; align-items: center;
+    background: var(--pale); border: 1px solid var(--line);
+    border-radius: 16px; padding: 13px; font-size: .94rem;
+}
+.phone-sign-in .voice-hint p { margin: 4px 0 0; color: var(--text-soft); font-size: .88rem; line-height: 1.45; }
+.voice-icon {
+    flex: none; display: grid; place-items: center; border-radius: 50%;
+    width: 40px; height: 40px; background: #ffdfc7; color: #972f07;
+}
+.voice-submit, .voice-verified { display: flex; align-items: center; justify-content: center; gap: 9px; }
+.voice-verified svg { color: #238957; }
+.voice-spinner { width: 18px; height: 18px; border: 2px solid #ffffff66; border-top-color: currentColor; border-radius: 50%; }
+.phone-sign-in-actions button { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+    .voice-icon.ringing svg { animation: voiceRing 1.6s ease-in-out 3; }
+    .voice-spinner { animation: voiceSpin .75s linear infinite; }
+    .voice-verified svg { animation: voiceCheck .38s ease-out; }
+}
+@keyframes voiceRing {
+    0%, 28%, 100% { transform: rotate(0); }
+    6%, 18% { transform: rotate(15deg); }
+    12%, 24% { transform: rotate(-15deg); }
+}
+@keyframes voiceSpin { to { transform: rotate(360deg); } }
+@keyframes voiceCheck { from { opacity: 0; transform: scale(.5); } }
