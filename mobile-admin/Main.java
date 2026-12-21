@@ -6,10 +6,34 @@ import android.webkit.*;
 import java.io.*;
 public class Main extends Activity {
  WebView web;
+ public class Alerts {
+  @JavascriptInterface public boolean enabled(){return Watch.current!=null;}
+  @JavascriptInterface public String incoming(){return Watch.incoming;}
+  @JavascriptInterface public void mute(){runOnUiThread(new Runnable(){public void run(){if(Watch.current!=null)Watch.current.mute();}});}
+  @JavascriptInterface public void stop(){stopService(new android.content.Intent(Main.this,Watch.class));}
+  @JavascriptInterface public void enable(final String t){
+   runOnUiThread(new Runnable(){public void run(){
+    if(!hasWindowFocus())return;
+    if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+     requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7);return;
+    }
+    if(!getSystemService(NotificationManager.class).areNotificationsEnabled()){
+     startActivity(new android.content.Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE",getPackageName()));return;
+    }
+    getSystemService(NotificationManager.class).cancel(33);
+    startForegroundService(new android.content.Intent(Main.this,Watch.class).putExtra("session",t));
+   }});
+  }
+ }
+ public void onNewIntent(android.content.Intent i){super.onNewIntent(i);if("orders".equals(i.getAction())){
+  if(Watch.current!=null)Watch.current.mute();
+  web.evaluateJavascript("if(window.switchTab && document.querySelector('#body')){switchTab(0);refresh()}",null);
+ }}
  public void onCreate(Bundle b){
   super.onCreate(b);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
   web=new WebView(this);
+  web.addJavascriptInterface(new Alerts(),"Alerts");
   web.addJavascriptInterface(new Vault(getSharedPreferences("access",0)),"Vault");
   setContentView(web);
   web.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener(){public WindowInsets onApplyWindowInsets(View v,WindowInsets i){

@@ -29,7 +29,7 @@ async function request(path,body){
   const j=await r.json();
   if(g!==generation)throw Error();
   if(!r.ok||j.success===false){
-   if(token && /expired|invalid token|signature|denied|disabled|not authorized|jwt/i.test(j.message||'')){Vault.reset();lockApp('Please sign in again.');}
+   if(token && /expired|invalid token|signature|denied|disabled|not authorized|jwt/i.test(j.message||'')){if(window.Alerts)Alerts.stop();Vault.reset();lockApp('Please sign in again.');}
    throw Error(r.status===409?'Order changed. Refresh and try again.':path==='user/login'?'Check your email and password.':'Could not complete this action. Refresh and check the order.');
   }
   return j
@@ -39,7 +39,7 @@ async function request(path,body){
 function access(mode){
  screen=mode;const login=mode==='login',setup=mode==='setup';
  root.innerHTML='<section id="access">'+logo+'<h3>Apna Baithak · Admin</h3><h1>'+(login?'Sign in':setup?'Create your PIN':'Welcome back')+'</h1><p>'+(login?'Use your existing admin account.':setup?'Choose four digits for this phone.':'Enter your 4-digit PIN to open the shop dashboard.')+'</p><div id="notice"></div><form class="box">'+(login?'<label>Admin email<input required id="mail" type="email" autocomplete="username"></label><label>Password<input required id="pass" type="password" autocomplete="current-password"></label>':'<label>Enter PIN<input class="pin" type="password" inputmode="numeric" autocomplete="off" id="pin" maxlength="4" required></label>'+(setup?'<label>Confirm PIN<input class="pin" type="password" inputmode="numeric" autocomplete="off" id="again" maxlength="4" required></label>':''))+'<button class="wide">'+(login?'Sign in':setup?'Save PIN':'Unlock')+'</button></form>'+(!login?'<button class="alt wide" id="reset">'+(setup?'Back to sign in':'Forgot PIN? Sign in again')+'</button>':'')+'</section>';
- if(!login)$('#reset').onclick=()=>ask('Return to sign in?','You will need your admin email and password.',()=>{Vault.reset();lockApp()});
+ if(!login)$('#reset').onclick=()=>ask('Return to sign in?','You will need your admin email and password.',()=>{if(window.Alerts)Alerts.stop();Vault.reset();lockApp()});
  $('form').onsubmit=async e=>{
   e.preventDefault();const g=generation;
   if(login){
@@ -57,15 +57,19 @@ function access(mode){
    if(!Vault.save(pin,token))return notice('Could not save PIN securely. Please try again.');
   }else{
    token=Vault.unlock(pin);
-   if(!token){$('#pin').value='';return Vault.ready()?notice('Incorrect PIN. Five failed attempts require sign-in.'):lockApp('Please sign in to set a new PIN.')}
+   if(!token){if(!Vault.ready()&&window.Alerts)Alerts.stop();$('#pin').value='';return Vault.ready()?notice('Incorrect PIN. Five failed attempts require sign-in.'):lockApp('Please sign in to set a new PIN.')}
   }
   start()
  }
 }
 const stages={PLACED:'New order',CONFIRMED:'Accepted',PREPARING:'Cooking',READY:'Ready',OUT_FOR_DELIVERY:'On the way',DELIVERED:'Completed',CANCELLED:'Cancelled'};
 function start(){
- screen='home';
- root.innerHTML='<header><div class="row" style="margin:0">'+logo+'<b>Baithak Admin</b></div><button class="alt" id="lock">Lock</button></header><div id="notice"></div><div class="row"><span id="sync">Loading…</span><button class="alt" id="refresh">Refresh</button></div><div id="body"></div><nav>'+['Orders','Payments','Shop'].map((t,i)=>'<button onclick="switchTab('+i+')">'+t+'</button>').join('')+'</nav>';
+ screen='home';if(window.Alerts)Alerts.mute();
+ root.innerHTML='<header><div class="row" style="margin:0">'+logo+'<b>Baithak Admin</b></div><button class="alt" id="lock">Lock</button></header><div id="notice"></div><div class="row"><span id="sync">Loading…</span><button class="alt" id="refresh">Refresh</button></div><button class="wide alt" style="margin-bottom:14px" id="duty">Enable order alerts</button><div id="body"></div><nav>'+['Orders','Payments','Shop'].map((t,i)=>'<button onclick="switchTab('+i+')">'+t+'</button>').join('')+'</nav>';
+ if(window.Alerts){
+  $('#duty').onclick=()=>{if(Alerts.enabled())ask('Stop order alerts?','You will stop receiving background order notifications.',()=>Alerts.stop());else Alerts.enable(token)};
+  duty();
+ }
  $('#lock').onclick=()=>lockApp();$('#refresh').onclick=()=>refresh();refresh()
 }
 function switchTab(i){tab=i;filter='All';last='';render();scrollTo(0,0)}
@@ -138,7 +142,19 @@ function render(){
  html+='<div class="row"><h2>'+(tab?'Payments':'Orders')+' ('+show.length+')</h2><select style="width:auto;margin:0" onchange="filter=this.value;render()">'+list.map(t=>'<option '+(t===filter?'selected':'')+'>'+t+'</option>').join('')+'</select></div><small>Latest 200 orders · Auto-refresh every 20 seconds</small><br>'+(show.map(([o,i])=>ticket(o,i)).join('')||'<article>No matching orders</article>')
  }
  $('#body').innerHTML=html;
- if(tab===2)$('#logout').onclick=()=>ask('Sign out?','Your PIN will be removed from this phone.',()=>{Vault.reset();lockApp()})
+ if(tab===2)$('#logout').onclick=()=>ask('Sign out?','Your PIN will be removed from this phone.',()=>{if(window.Alerts)Alerts.stop();Vault.reset();lockApp()})
 }
+function duty(){
+ if(!window.Alerts||screen!=='home')return;
+ $('#duty').textContent=Alerts.enabled()?'● Alerts on · Stop':'Enable background alerts';
+ const line=Alerts.incoming();
+ if(!line){if($('#ring'))closeSheet();return}
+ if(!modal.hidden)return;
+ modal.innerHTML='<section class="hero" id="ring" style="margin:18vh auto;text-align:center;padding:36px 20px;max-width:420px"><small>APNA BAITHAK</small><h1 style="font-size:36px;margin:18px 0">New order</h1><h2>'+esc(line)+'</h2><button class="wide gold" style="font-size:22px" id="openOrder">Open order</button><button class="alt wide" id="quiet">Silence</button></section>';
+ modal.hidden=false;
+ $('#quiet').onclick=()=>{Alerts.mute();closeSheet()};
+ $('#openOrder').onclick=()=>{Alerts.mute();closeSheet();switchTab(0);refresh()}
+}
+setInterval(duty,900);
 lockApp();setInterval(()=>{if(!document.hidden&&modal.hidden&&document.activeElement.tagName!=='SELECT')refresh()},20000);
 </script></html>
