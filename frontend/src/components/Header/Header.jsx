@@ -12,7 +12,7 @@ function Seal() {
     }).join(" ")+"Z"}/>
     <g fill="none" stroke="currentColor"><circle cx="60" cy="60" r="51"/><circle cx="60" cy="60" r="33"/></g>
     <text fill="currentColor" fontSize="11" fontWeight="700" letterSpacing="1.75">
-      <textPath href="#seal-type" textLength="268"> PURE VEG • LUCKNOW • PURE VEG • LUCKNOW •</textPath>
+      <textPath href="#seal-type" textLength="268"> PURE VEG • ELDECO CITY • LUCKNOW •</textPath>
     </text>
     <g fill="currentColor"><path d="M59 76Q32 72 39 44Q51 48 56 60L55 67Q53 59 44 54Q48 63 59 76M61 76Q51 49 83 39Q89 66 65 74Q65 64 76 50Q63 58 61 76"/>
       <path d="M58 67l4 2v14h-4z"/></g>
@@ -25,7 +25,7 @@ export default function Header() {
       <div className="hero-copy">
         <div className="hero-kicker"><span/>Eldeco City · Lucknow<span/></div>
         <h1 lang="hi">गरमागरम खाना,<br/><span>घर जैसा स्वाद!</span></h1>
-        <p>Fresh thalis, buttery parathas and street-style favourites from our pure veg kitchen.</p>
+        <p>Fresh thalis, parathas and street food from our pure veg kitchen in Eldeco City.</p>
         <div className="hero-btns">
           <Link to="/menu">Explore menu <Icon name="arrow" size={19}/></Link>
           <a href="tel:+919454999442"><Icon name="phone" size={17}/> Call to order</a>
