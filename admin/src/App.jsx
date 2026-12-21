@@ -1,3 +1,4 @@
+import Kitchen from "./Kitchen";
 import Operations from "./Operations";
 import { lazy, Suspense } from "react";
 import axios from "axios";
@@ -17,6 +18,7 @@ const sections = [
   ["overview", "Overview", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
   ["operations","Day book","M4 3h16v18H4z M8 7h8 M8 12h8 M8 17h4"],
   ["orders", "Orders", "M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6 M9 12h6"],
+  ["kitchen","Kitchen","M3 18h18M5 16a7 7 0 0 1 14 0M12 9V6"],
   ["requests", "Requests", "M4 5h16v13H4z M4 5l8 7 8-7"],
   ["foods", "Menu", "M2 17h20 M4 17a8 8 0 0 1 16 0 M12 9V5 M10 5h4 M5 20h14"],
   ["riders", "Riders", "M7 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M23 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M4 17l4-8h8l-5 8H4 M20 17L15 4h-3 M5 6h4"],
@@ -164,10 +166,10 @@ function Login({ onLogin }) {
     setErr("");
     try {
       const res = await axios.post(API + "/api/user/login", { email: email.trim(), password }, { timeout: 30000 });
-      if (res.data.success && res.data.role === "admin") {
-        onLogin(res.data.token, res.data.name);
+      if (res.data.success && ["admin","kitchen"].includes(res.data.role)) {
+        onLogin(res.data.token, res.data.role);
       } else if (res.data.success) {
-        setErr("This account is not an admin");
+        setErr("Use an admin or kitchen account");
       } else setErr(res.data.message);
     } catch {
       setErr("Could not sign in. Check your connection and try again.");
@@ -188,7 +190,7 @@ function Login({ onLogin }) {
         <span>RESTAURANT ADMIN</span>
         <h2>Welcome back</h2>
         <p>Sign in to manage orders, menus and deliveries.</p>
-        <label htmlFor="admin-email">Admin email</label>
+        <label htmlFor="admin-email">Staff email</label>
         <input id="admin-email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email address" type="email" autoComplete="username" required />
         <label htmlFor="admin-password">Password</label>
         <div className="staff-password">
@@ -915,7 +917,8 @@ function App() {
     document.querySelector(".admin-header [aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [tab, token]);
 
-  const login = (tok) => {
+  const login = (tok,role) => {
+    localStorage.setItem("ab_staff_role",role);
     setToken(tok);
     localStorage.setItem("ab_admin_token", tok);
   };
@@ -924,6 +927,7 @@ function App() {
     localStorage.removeItem("ab_admin_token");
   };
   if (!token) return <Login onLogin={login} />;
+  if(localStorage.getItem("ab_staff_role")==="kitchen")return <Kitchen client={api(token)} logout={logout}/>;
   return (
     <div className="admin">
       <ToastContainer theme={theme} position="top-right" />
@@ -950,6 +954,7 @@ function App() {
         {tab === "overview" && <Overview token={token} onTab={setTab} />}
         {tab === "operations" && <Operations client={api(token)} />}
         {tab === "orders" && <DispatchDesk token={token} api={api} RiderSignal={RiderSignal} />}
+        {tab === "kitchen" && <Kitchen client={api(token)} />}
         {tab === "requests" && <Requests token={token} />}
         {tab === "foods" && <Foods token={token} apiBase={API} />}
         {tab === "riders" && <Riders token={token} />}

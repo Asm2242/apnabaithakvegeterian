@@ -11,7 +11,7 @@ const createToken = (id) => {
 const loginUser = async (req,res) => {
     const {email, password} = req.body;
     try{
-        const user = await userModel.findOne({ email, role: { $in: ["admin", "rider"] } })
+        const user = await userModel.findOne({ email, role: { $in: ["admin", "rider", "kitchen"] } })
 
         if (!user || !user.active) {
             return res.json({ success: false, message: "Invalid staff credentials" })
@@ -23,7 +23,7 @@ const loginUser = async (req,res) => {
             return res.json({success:false,message: "Invalid credentials"})
         }
 
-        const token = createToken(user._id)
+        const token = user.role==="kitchen"?jwt.sign({id:user._id,kitchen:true},process.env.JWT_SECRET,{expiresIn:"12h"}):createToken(user._id)
         res.json({success:true,token,role:user.role,name:user.name})
     } catch (error) {
         console.log(error);

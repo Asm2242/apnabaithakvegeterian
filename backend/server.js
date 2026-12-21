@@ -1,3 +1,4 @@
+import kitchenRouter from "./routes/kitchen.js";
 import {webhook} from "./controllers/settlements.js";
 import { installChilledMenu } from "./seed/chilledMenu.js";
 import customerMessageRouter from "./routes/customerMessageRoute.js";
@@ -75,6 +76,7 @@ app.use("/api/order", orderRouter);
 app.use("/api/otp", otpRouter);
 app.use("/api/rider", riderRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/kitchen",kitchenRouter);
 app.use("/api/coupon", couponRouter);
 app.use("/api/feedback", feedbackRouter);
 app.use("/api/review", reviewRouter);

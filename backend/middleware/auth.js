@@ -9,6 +9,7 @@ const authMiddleware = async (req, res, next) => {
     }
     try {
         const token_decode = jwt.verify(token, process.env.JWT_SECRET);
+        if(token_decode.kitchen)return res.status(403).json({success:false,message:"Kitchen access only"});
         req.body.userId = token_decode.id;
         next();
     } catch (error) {
