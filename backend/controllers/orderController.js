@@ -1,3 +1,4 @@
+import {matchesPayment} from "../utils/paymentEvents.js";
 import Message from "../models/customerMessageModel.js";
 import OrderRequest from "../models/orderRequestModel.js";
 import {sendCustomerPush} from "../utils/customerPush.js";
@@ -262,6 +263,10 @@ const verifyOrder = async (req, res) => {
       return res.json({ success: false, message: "Payment verification failed" });
     }
 
+    const captured = await razorpay.payments.fetch(razorpay_payment_id);
+    if (!matchesPayment(order,captured) || captured.status !== "captured" || captured.amount_refunded !== 0) {
+      return res.json({success:false,message:"Payment capture not confirmed. Check My orders before paying again."});
+    }
     const paid = await withWallet(order, session => orderModel.findOneAndUpdate({
       _id: order._id, status: {$ne:"CANCELLED"}, paymentStatus: {$in:["PENDING","FAILED"]}
     }, {$set: {payment:true, paymentStatus:"PAID", razorpayPaymentId:razorpay_payment_id}}, {new:true, session}), true);

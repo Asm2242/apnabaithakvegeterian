@@ -1,3 +1,4 @@
+import {refund} from "../controllers/settlements.js";
 import operations from "./operations.js";
 import express from 'express';
 import { listCustomers, setCustomerActive, stats, getSettings, updateSettings } from '../controllers/adminController.js';
@@ -6,6 +7,7 @@ import { adminAuth } from '../middleware/auth.js';
 
 import Order from "../models/orderModel.js";
 const adminRouter = express.Router();
+adminRouter.post("/refund",adminAuth,refund);
 adminRouter.use("/operations",operations);
 adminRouter.get("/rewards",adminAuth,async(req,res)=>{
   try {

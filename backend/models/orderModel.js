@@ -35,6 +35,7 @@ const orderSchema = new mongoose.Schema({
     cashCollected: { type: Boolean, default: false },
     razorpayOrderId: { type: String, default: "" },
     razorpayPaymentId: { type: String, default: "" },
+    refundState:String, refundId:String, refundApprovedBy:String,
     // doorstep Razorpay payment link (rider QR)
     razorpayLinkId: { type: String, default: "" },
     razorpayLinkUrl: { type: String, default: "" },

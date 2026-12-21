@@ -1,3 +1,4 @@
+import {webhook} from "./controllers/settlements.js";
 import { installChilledMenu } from "./seed/chilledMenu.js";
 import customerMessageRouter from "./routes/customerMessageRoute.js";
 import express from "express";
@@ -20,6 +21,7 @@ const app = express();
 const port = process.env.PORT || 4000;
 
 // middlewares
+app.post("/api/razorpay/webhook",express.raw({type:"application/json"}),webhook);
 app.use(express.json());
 
 // CORS: known origins only. Production domains are always allowed so a

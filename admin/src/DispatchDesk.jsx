@@ -86,7 +86,7 @@ function csvCell(value) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
-function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, now, onUpdate }) {
+function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, now, onUpdate, onRefund }) {
   const selectRider = useRef(null);
   const printTicket = (event) => {
     if (!window.CSS?.supports("selector(:has(*))")) {
@@ -151,7 +151,13 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
         ))}
       </div>
       {order.riderIssue && <strong role="status">Rider report · {order.riderIssue}</strong>}
-      {order.status==="CANCELLED" && order.paymentStatus==="PAID" && <strong>Check payment and refund status</strong>}
+      {order.status==="CANCELLED" && order.paymentStatus==="PAID" && <div className="refund-panel">
+        <strong>{order.paymentMethod==="wallet"?"Wallet released":order.refundState||"Refund review required"}</strong>
+        {order.paymentMethod==="online" && order.razorpayPaymentId && <>
+          <button disabled={busy} onClick={()=>onRefund(order,false)}>Check Razorpay status</button>
+          {!order.refundState && <button disabled={busy} onClick={()=>onRefund(order,true)}>Approve refund · {money.format(order.amount)}</button>}
+        </>}
+      </div>}
       {order.scheduledFor && <p><strong>Requested · {new Date(order.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></p>}
             {order.contactless && <p><strong>Contactless · Leave at door</strong></p>}
             {order.deliveryNote && <p>Drop-off · {order.deliveryNote}</p>}
@@ -294,6 +300,17 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
     }
   };
 
+  async function refund(order,approve){
+    if(saving.current)return;
+    if(approve&&!window.confirm("Return "+money.format(order.amount)+" to the original payment method for #"+order._id.slice(-6)+"? Confirm there is no pending refund in Razorpay."))return;
+    saving.current=true;
+    setSavingOrder(order._id);
+    try{
+      const {data}=await api(token).post("/api/admin/refund",{_id:order._id,approve},{timeout:25000});
+      toast.info(data.message);
+    }catch{toast.error("Check Razorpay before retrying.");}
+    finally{saving.current=false;setSavingOrder(null);load();}
+  }
   const [expenses,setExpenses]=useState("");
   const currentQueue = QUEUES.find(({ key }) => queue === key);
   const needle = query.trim().replace(/^#/, "").toLowerCase();
@@ -395,7 +412,7 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
       {(orderError || riderError) && <p className="desk-message" role="status">{orderError ? "Order refresh failed. Showing the last available results." : "Rider roster refresh failed. Check it again before assigning an order."}</p>}
       {!updatedAt && refreshing ? <p className="desk-message" role="status">Loading orders…</p> : shown.length ? (
         <div className="desk-order-grid">
-          {shown.map((order) => <OrderCard key={order._id} order={order} riders={riders} riderLoad={riderLoad} busy={Boolean(savingOrder) || orderError} riderError={riderError} now={updatedAt || Date.now()} onUpdate={update} RiderSignal={RiderSignal} />)}
+          {shown.map((order) => <OrderCard key={order._id} order={order} riders={riders} riderLoad={riderLoad} busy={Boolean(savingOrder) || orderError} riderError={riderError} now={updatedAt || Date.now()} onUpdate={update} onRefund={refund} RiderSignal={RiderSignal} />)}
         </div>
       ) : (
         <div className="desk-empty"><p>{orderError && !updatedAt ? "Orders could not be loaded." : "No orders match these filters."}</p><button type="button" onClick={orderError && !updatedAt ? load : reset}>{orderError && !updatedAt ? "Try again" : "Clear filters"}</button></div>

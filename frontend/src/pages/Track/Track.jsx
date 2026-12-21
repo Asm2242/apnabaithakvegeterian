@@ -220,6 +220,13 @@ const Track = () => {
       {err && <p className="tracking-connection" role="status">Connection interrupted. Showing the last order update.</p>}
       <div className="tracking-layout">
         <div className="tracking-main">
+          {cancelled && <section className="help-box" role="status">
+            <h3>Cancellation &amp; payment</h3>
+            {order.paymentStatus==="REFUNDED" ? <p>Razorpay processed your ₹{order.amount} refund. Your bank may take time to show it.</p> :
+              order.paymentStatus==="PAID" && order.amount>0 ? <p>₹{order.amount} · {order.refundState||"Awaiting restaurant review"}</p> :
+              order.cashCollected ? <p>Contact the restaurant about cash already collected.</p> : <p>No online payment confirmed.</p>}
+            {order.walletUsed>0 && <p>₹{order.walletUsed} released back to your wallet.</p>}
+          </section>}
           <div aria-live="polite">
             {rider && !closed && <p>Assigned to {rider.name}</p>}
             {data.dropCode && <p className="help-box">Delivery code <strong>{data.dropCode}</strong> · Share only when receiving the food.</p>}

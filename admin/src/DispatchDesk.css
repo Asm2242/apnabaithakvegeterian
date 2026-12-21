@@ -189,3 +189,6 @@ body[data-theme="dark"] .dispatch-desk {
   .print-ticket .ticket-heading { display:block; font-size:16px; font-weight:bold; }
 }
 @media screen {.kitchen-registration{display:none}}
+.refund-panel{display:grid;gap:10px;padding:14px;background:#c8871420;border-radius:14px}
+.refund-panel button{font:inherit;min-height:44px;color:white;background:#14664b;border:0;border-radius:10px;cursor:pointer}
+.refund-panel button:disabled{opacity:.55}
