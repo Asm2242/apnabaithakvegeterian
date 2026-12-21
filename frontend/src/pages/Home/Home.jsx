@@ -1,3 +1,4 @@
+import Registration from "../../components/Registration";
 import ServiceBar from "./ServiceBar";
 import { homePicks, dailyMeal } from "../../lib/homePicks";
 import { benefit } from "../../lib/couponProgress";
@@ -111,7 +112,7 @@ export default function Home() {
   const special = dailyMeal(available,now);
   const ranked = new Set(best.map(f=>f._id));
   const renderFood = item => <FoodItem key={item._id} image={item.image} name={item.name}
-    desc={item.description} price={item.price} id={item._id} food={{...item,bestSeller:ranked.has(item._id)}}/>;
+    desc={item.description} price={item.price} id={item._id} food={{...item,bestSeller:ranked.has(item._id),salesRank:ranked.has(item._id)}}/>;
   const topRated = available.filter(f => reviewSummary[f._id]?.count > 0)
     .sort((a, b) => reviewSummary[b._id].avg - reviewSummary[a._id].avg).slice(0, 4);
   const combos = available.filter(f => f.category === "Combo").slice(0, 4);
@@ -154,6 +155,7 @@ export default function Home() {
       <img src="/apna-baithak-storefront.webp?v=2" alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow." width="1672" height="941" loading="lazy"/>
       <div>
         <h2>Visit Apna Baithak</h2>
+        <Registration badge/>
         <p>Shop No. LGF 11, Arcade 1, Eldeco City, IIM Road, Lucknow</p>
         <p>Every day · 7:30 AM – 10 PM</p>
         {food_list.length > 0 && <p>{food_list.length} items · {new Set(food_list.map(item => item.category)).size} categories · Pure veg</p>}

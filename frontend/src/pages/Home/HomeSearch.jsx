@@ -5,8 +5,9 @@ import { useNavigate } from "react-router-dom";
 import { indexFoodSearch, scoreFoodSearch } from "../../lib/foodSearch";
 import { readSearchHistory, recordSearch, saveSearchHistory } from "../../lib/searchHistory";
 
-export default function HomeSearch({ foods }) {
-  const [query, setQuery] = useState("");
+export default function HomeSearch({ foods, value, onSearch, onType }) {
+  const [draft, setQuery] = useState("");
+  const query = value ?? draft;
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState(readSearchHistory);
   const form = useRef(null);
@@ -34,6 +35,7 @@ export default function HomeSearch({ foods }) {
   const search = (value) => {
     setRecent(recordSearch(value));
     setOpen(false);
+    if (onSearch) return onSearch(value);
     navigate(`/menu?${new URLSearchParams({ q: value })}`);
   };
 
@@ -60,7 +62,7 @@ export default function HomeSearch({ foods }) {
         aria-controls={open ? "home-search-card" : undefined}
         placeholder="Search for thali, पनीर, momos…" value={query}
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
-        onChange={(event) => { setQuery(event.target.value); setOpen(true); }} />
+        onChange={(event) => { if (onType) onType(event.target.value); else setQuery(event.target.value); setOpen(true); }} />
 
       {open && (
         <div id="home-search-card" className="home-search-card">
@@ -78,7 +80,7 @@ export default function HomeSearch({ foods }) {
             </section>
           )}
           <section aria-labelledby="suggested-food-searches">
-            <h3 id="suggested-food-searches">{term ? "Suggested dishes" : "Popular searches"}</h3>
+            <h3 id="suggested-food-searches">{term ? "Suggested dishes" : "Try these dishes"}</h3>
             {suggestions.length > 0
               ? <ul>{suggestions.map((name) => <li key={name}><button type="button" onClick={() => search(name)}>{name}</button></li>)}</ul>
               : <p>{term ? "No suggestions. Press Enter to search the menu." : "Type a dish name to search the menu."}</p>}
@@ -89,4 +91,4 @@ export default function HomeSearch({ foods }) {
   );
 }
 
-HomeSearch.propTypes = { foods: PropTypes.array.isRequired };
+HomeSearch.propTypes = { value:PropTypes.string,onSearch:PropTypes.func,onType:PropTypes.func,foods: PropTypes.array.isRequired };

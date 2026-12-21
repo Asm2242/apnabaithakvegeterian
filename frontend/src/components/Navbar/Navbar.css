@@ -215,3 +215,12 @@ html[data-theme=dark] .navbar-right .nav-wallet {background:#163d30;border-color
   .nav-shell:has(+ .customer-tabs) .navbar .text-logo>span {display:none}
   .nav-shell:has(+ .customer-tabs) .navbar-right {gap:3px}
 }
+@media(max-width:480px){
+  .nav-shell:not(:has(+ .customer-tabs)) .navbar-right>a[href="/profile"]{display:none}
+  .nav-shell:not(:has(+ .customer-tabs)) .navbar .text-logo {font-size:16px}
+  .nav-shell:not(:has(+ .customer-tabs)) .navbar-right {gap:3px}
+  .nav-shell:not(:has(+ .customer-tabs)) .navbar .brand-logo {width:32px}
+}
+@media(max-width:415px){
+  .nav-shell:not(:has(+ .customer-tabs)) .navbar .text-logo>span{display:none}
+}

@@ -15,6 +15,12 @@ const foodSchema = new mongoose.Schema({
     isVeg: { type: Boolean, default: true },
     bestSeller: { type: Boolean, default: false },
     available: { type: Boolean, default: true },
+    serving: String,
+    prepMinutes: Number,
+    ingredients: String,
+    allergens: String,
+    spice: String,
+    extras: { type: [{ _id:false, name:String, price:Number }], default:undefined },
     sortOrder: { type: Number, default: 0 }
 })
 

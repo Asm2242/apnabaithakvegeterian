@@ -11,6 +11,7 @@ import { couponDiscount } from "./couponController.js";
 import { notifyOwnerNewOrder, notifyCustomer } from "../utils/notify.js";
 import { paise, withWallet } from "../utils/wallet.js";
 import { priceGifts } from "../utils/freeItems.js";
+import { configuredPrice } from "../utils/dishOptions.js";
 import { deliveryZone, menuPrice } from "../utils/delivery.js";
 import { loadDeliveryZone, getAllSettings, getSetting, isOnlinePaymentOn } from "../utils/settings.js";
 
@@ -121,7 +122,7 @@ const placeOrder = async (req, res) => {
         return res.json({ success: false, message: `${line.name || "A dish"} is unavailable` });
       }
       const qty = Math.max(1, Math.min(50, Math.round(line.qty || 1)));
-      const price = menuPrice(food, line.size || "Regular");
+      const price = configuredPrice(food, line.size || "Regular", menuPrice);
       if (!Number.isFinite(qty) || !Number.isFinite(price) || price < 0) {
         return res.json({ success: false, message: "Check your item quantities and sizes." });
       }

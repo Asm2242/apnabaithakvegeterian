@@ -1,6 +1,8 @@
-import { useContext, useMemo, useEffect, useRef } from "react";
+import axios from "axios";
+import { useState, useContext, useMemo, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
+import HomeSearch from "../Home/HomeSearch";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { indexFoodSearch, scoreFoodSearch } from "../../lib/foodSearch";
 import { FRIDGE, fridgeGroup, groups } from "../../lib/fridge";
@@ -16,7 +18,18 @@ const SORTS = [
 ];
 
 const Menu = () => {
-  const { food_list, menu_list, reviewSummary, wishlist, menuState, refreshMenu } = useContext(StoreContext);
+  const { url, food_list, menu_list, reviewSummary, wishlist, menuState, refreshMenu } = useContext(StoreContext);
+  const [ranks,setRanks] = useState(new Map());
+  useEffect(()=>{
+    const controller = new AbortController();
+    axios.get(url + "/api/order/home",{signal:controller.signal,timeout:8000})
+      .then(({data}) => {
+        if (data.success && Array.isArray(data.data?.bestsellers)) {
+          setRanks(new Map(data.data.bestsellers.map((id,i)=>[id,i])));
+        }
+      }).catch(()=>{});
+    return ()=>controller.abort();
+  },[url]);
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
   const sort = SORTS.some((option) => option.key === params.get("sort")) ? params.get("sort") : "popular";
@@ -81,10 +94,10 @@ const Menu = () => {
         );
         break;
       default:
-        list = [...list].sort((a, b) => (searchScores.get(b) || 0) - (searchScores.get(a) || 0) || Number(a.available === false) - Number(b.available === false) || Number(Boolean(b.bestSeller)) - Number(Boolean(a.bestSeller)));
+        list = [...list].sort((a, b) => (searchScores.get(b) || 0) - (searchScores.get(a) || 0) || Number(a.available === false) - Number(b.available === false) || (ranks.get(a._id) ?? Infinity) - (ranks.get(b._id) ?? Infinity) || Number(Boolean(b.bestSeller)) - Number(Boolean(a.bestSeller)));
     }
     return list;
-  }, [food_list, active, shelf, query, sort, reviewSummary, favOnly, availableOnly, priceBand, wishlist, searchScores]);
+  }, [food_list, active, shelf, query, sort, reviewSummary, favOnly, availableOnly, priceBand, wishlist, searchScores, ranks]);
 
   return (
     <div className="menu-page">
@@ -93,10 +106,8 @@ const Menu = () => {
           <p>Apna Baithak · Pure vegetarian</p>
           <h1>Explore the menu</h1>
         </div>
-        <label className="menu-search">
-          <span>Search dishes</span>
-          <input type="search" value={query} onChange={(event) => updateFilter("q", event.target.value, true)} maxLength={120} placeholder="Try पनीर, momos or thali" />
-        </label>
+        <HomeSearch foods={food_list} value={query} onType={q=>updateFilter("q",q,true)}
+          onSearch={q=>setParams({q},{preventScrollReset:true})} />
       </header>
 
       <div className="menu-catalog">
@@ -134,9 +145,10 @@ const Menu = () => {
             </div>
           </div>
 
+          {active === FRIDGE && <p className="pack-guide">Choose a pack size · Prices shown are per pack at MRP</p>}
           {active === FRIDGE && <FridgeTabs active={shelf} select={group => updateFilter("shelf", group === "All" ? "" : group)} />}
           {menuState === "loading" ? (
-            <p className="menu-empty" role="status">Loading the menu…</p>
+            <div className="home-skeleton" role="status" aria-label="Loading dishes">{[1,2,3,4].map(n=><div key={n}/>)}</div>
           ) : menuState === "error" ? (
             <div className="menu-empty" role="status"><p>Could not load the menu.</p><button type="button" onClick={refreshMenu}>Try again</button></div>
           ) : shown.length === 0 ? (
@@ -147,7 +159,7 @@ const Menu = () => {
           ) : (
             <div className="menu-grid">
               {shown.map((item) => (
-                <FoodItem key={item._id} image={item.image} name={item.name} desc={item.description} price={item.price} id={item._id} food={item} />
+                <FoodItem key={item._id} image={item.image} name={item.name} desc={item.description} price={item.price} id={item._id} food={{...item,bestSeller:ranks.get(item._id)<8,salesRank:true}} />
               ))}
             </div>
           )}

@@ -1,3 +1,4 @@
+import { portionPrice } from "../lib/portions";
 import axios from "axios";
 import { createContext, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { toast } from "react-toastify";
@@ -64,18 +65,31 @@ const StoreContextProvider = (props) => {
     localStorage.getItem("ab_phone_verified") === "1"
   );
 
-  // Server-matching price: Half/Small -> halfPrice, Full -> fullPrice,
-  // Regular -> fullPrice for pizza else base price. INR.
-  const priceFor = (food, size) => {
-    if (!food) return 0;
-    if (size === "Half" || size === "Small") {
-      return food.halfPrice ?? Math.round(food.price / 2);
-    }
-    if (size === "Full" || (size === "Regular" && food.isPizza)) {
-      return food.fullPrice ?? food.price;
-    }
-    return food.price;
-  };
+  const priceFor = (food, size) => portionPrice(food, size) ?? 0;
+  const [stock, setStock] = useState(null);
+  const [watchBusy,setWatchBusy] = useState(false);
+  const stockIds = token && stock?.token === token ? stock.ids : [];
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    axios.get(url+"/api/food/stock-alerts",{headers:{token},signal:controller.signal,timeout:8000})
+      .then(({data})=>{
+        if (!controller.signal.aborted && Array.isArray(data.ids)) setStock(prev => prev?.token === token ? prev : {token,ids:data.ids});
+      }).catch(()=>{});
+    return ()=>controller.abort();
+  },[token,url]);
+  async function watchStock(dish,enabled) {
+    if (!token) { setShowLogin(true); return; }
+    if (watchBusy) return;
+    setWatchBusy(true);
+    try {
+      const {data} = await axios.post(url+"/api/food/stock-alerts",{dish,enabled},{headers:{token},timeout:8000});
+      if (!data.success || !Array.isArray(data.ids)) return toast.error(data.message || "Could not save alert.");
+      setStock({token,ids:data.ids});
+      toast.success(enabled ? "We’ll let you know in your inbox when it’s back." : "Stock alert removed.");
+    } catch { toast.error("Could not change your stock alert. Please try again."); }
+    finally { setWatchBusy(false); }
+  }
 
   const isPizza = (food) => !!food?.isPizza;
   const hasHalfFull = (food) =>
@@ -378,7 +392,7 @@ const StoreContextProvider = (props) => {
     isPizza,
     hasHalfFull,
     defaultSize,
-    sizesFor,
+    sizesFor, stockIds, watchStock, watchBusy,
     token,
     setToken: updateToken,
     showLogin,

@@ -1,6 +1,7 @@
 import express from 'express';
 import { addFood, listFood, getFoodById, removeFood, updateFood, bulkPhotos, bulkConfirm } from '../controllers/foodController.js';
-import { adminAuth } from '../middleware/auth.js';
+import { stockAlerts } from "../controllers/stockAlerts.js";
+import { roleMiddleware, adminAuth } from '../middleware/auth.js';
 import multer from 'multer';
 const foodRouter = express.Router();
 
@@ -33,6 +34,9 @@ const uploadZip = multer({
 })
 
 foodRouter.get("/list",listFood);
+foodRouter.route("/stock-alerts")
+    .get(roleMiddleware(["customer"]),stockAlerts)
+    .post(roleMiddleware(["customer"]),stockAlerts);
 foodRouter.get("/:id",getFoodById);
 foodRouter.post("/add",adminAuth,upload.single('image'),addFood);
 foodRouter.post("/update",adminAuth,upload.single('image'),updateFood);

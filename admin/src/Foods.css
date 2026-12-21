@@ -124,3 +124,7 @@
   .catalog-photo img, .catalog-photo-placeholder { width: min(100%, 260px); }
   .catalog-selection > span { margin-left: 0; }
 }
+.catalog-extras{display:grid;gap:9px;font-size:14px}
+.catalog-extras div{display:grid;grid-template-columns:minmax(0,1fr) 83px 40px;gap:6px}
+.catalog-extras button{border:1px solid var(--line);border-radius:10px;background:var(--bg-2);color:var(--text);min-height:40px}
+.catalog-extras input{min-width:0}

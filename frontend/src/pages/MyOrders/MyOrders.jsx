@@ -1,3 +1,5 @@
+import { portionPrice } from "../../lib/portions";
+import Registration from "../../components/Registration";
 import { useContext, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { Link, useNavigate } from "react-router-dom";
@@ -53,7 +55,7 @@ function paymentLabel(order) {
 }
 
 function MyOrders() {
-  const { token, food_list, menuState, refreshMenu, imgUrl, addToCart, priceFor, sizesFor, hasHalfFull, isPizza, setShowLogin } = useContext(StoreContext);
+  const { token, food_list, menuState, refreshMenu, imgUrl, addToCart, priceFor, setShowLogin } = useContext(StoreContext);
   const navigate = useNavigate();
   const { orders, loading, error, retry } = useCustomerOrders();
   const [query, setQuery] = useState("");
@@ -89,8 +91,7 @@ function MyOrders() {
       const foodId = String(item.foodId || item._id || "");
       const dish = menu.get(foodId);
       const size = item.size || "Regular";
-      const variants = dish && (isPizza(dish) || hasHalfFull(dish));
-      const validSize = dish && (variants ? sizesFor(dish).includes(size) : size === "Regular");
+      const validSize = portionPrice(dish,size) !== null;
       const available = validSize && dish.available !== false;
       const originalQuantity = quantityOf(item);
       return {
@@ -98,7 +99,7 @@ function MyOrders() {
         foodId,
         size,
         name: dish?.name || item.name || "Dish",
-        reason: available ? "" : dish && dish.available !== false ? "This size has changed" : "Currently unavailable",
+        reason: available ? "" : dish && dish.available !== false ? "This size or extra has changed" : "Currently unavailable",
         qty: available ? Math.min(originalQuantity, MAX_QUANTITY) : 0,
         price: available ? priceFor(dish, size) : 0,
       };
@@ -179,6 +180,7 @@ function MyOrders() {
               {item.price != null && <span>{MONEY.format(Number(item.price) * quantityOf(item))}</span>}
             </li>
           ))}</ul>
+          <Registration/>
         </details>}
         <div className="history-order-footer">
           <div className="history-order-total"><strong>{MONEY.format(order.amount)}</strong>{payment && <small>{payment}</small>}</div>
