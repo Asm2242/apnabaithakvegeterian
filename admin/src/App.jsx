@@ -280,6 +280,8 @@ const DeliveryZone = lazy(() => import("./DeliveryZone"));
 const EMPTY_COUPON = { code: "", description: "", type: "flat", value: "", minItemPrice: 0, inclusive: true, repeatEvery: 0, repeatValue: 0, minOrder: 0, maxDiscount: "", firstOrderOnly: false };
 
 function Coupons({ token }) {
+  const [report,setReport]=useState(null);
+  useEffect(()=>{api(token).get("/api/admin/rewards").then(({data})=>setReport(data)).catch(()=>setReport(null));},[token]);
   const [list, setList] = useState([]);
   const [form, setForm] = useState(EMPTY_COUPON);
   const [editing, setEditing] = useState(null);
@@ -352,6 +354,8 @@ function Coupons({ token }) {
         <div className="coupon-counts"><span><b>{active}</b> enabled</span><span><b>{list.length - active}</b> disabled</span></div>
       </div>
       <Suspense fallback={<p>Loading delivery settings…</p>}><DeliveryZone client={api(token)} /></Suspense>
+      {report && <div className="card"><h3>Settled deliveries · All time</h3>
+        <p>Discounts ₹{report.discount.toFixed(2)} · Gift credit issued ₹{report.issued.toFixed(2)} · Wallet redeemed ₹{report.used.toFixed(2)}</p></div>}
       <div className="coupon-layout">
         <form ref={editor} onSubmit={save} className="card coupon-editor">
           <h3>{editing ? "Edit coupon" : "Create coupon"}</h3>

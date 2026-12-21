@@ -1,10 +1,12 @@
 import PropTypes from "prop-types";
-import { benefit, milestones, money } from "../lib/couponProgress";
+import { benefit, budget, milestones, money } from "../lib/couponProgress";
 import Icon from "./Icon";
 import "./CouponProgress.css";
 
 export default function CouponProgress({ offers, subtotal, apply, busy, selected, compact = false }) {
   const { next, unlocked } = milestones(offers, subtotal);
+  const value=o=>o.type==="gift"?budget(o,subtotal):Math.min(subtotal,o.maxDiscount||Infinity,o.type==="percent"?Math.round(subtotal*o.value/100):o.value);
+  unlocked.sort((a,b)=>value(b)-value(a));
   const main = [next[0], unlocked[0]].filter(Boolean);
   if (!main.length) return null;
   const more = [...unlocked.slice(1), ...next.slice(1)];
@@ -15,10 +17,11 @@ export default function CouponProgress({ offers, subtotal, apply, busy, selected
     const reward = benefit(offer, subtotal);
     return <div key={offer.code + target} className="coupon-meter" data-ready={ready}>
       <div className="coupon-meter-title"><Icon name={ready ? "check" : "ticket"} size={17}/>
-        <strong>{left}</strong>
+        <strong>{left}{ready && unlocked.length>1 && unlocked[0]===offer && " · Highest listed value"}</strong>
         {!compact && target > 0 && <small>{money(Math.min(subtotal,target))} / ₹{target}</small>}
       </div>
       <div className="coupon-meter-benefit">{reward}{offer.firstOrderOnly && " · First order"}</div>
+      {offer.expiresAt && <small>Expires {new Date(offer.expiresAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</small>}
       <progress aria-label={offer.code + " coupon progress"} value={ready ? 1 : subtotal / target} max="1" />
       {!compact && <div className="coupon-meter-action">
         <b>{offer.code}</b>
