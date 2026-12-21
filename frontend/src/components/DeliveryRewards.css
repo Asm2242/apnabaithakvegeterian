@@ -14,3 +14,9 @@
 .gift-dialog header { position:sticky; top:0; background:var(--panel); padding:10px 0; z-index:1; }
 .gift-dialog header button { font-size:1.5rem; min-width:44px; }
 .gift-dialog img { width:50px; height:50px; border-radius:12px; object-fit:cover; }
+
+.road-rules { border-top:1px solid var(--edge); padding-top:8px; font-size:.85rem; }
+.road-rules summary { cursor:pointer; font-weight:650; }
+.road-rules dl { display:grid; gap:5px; margin:10px 0; }
+.road-rules dl div { display:flex; justify-content:space-between; gap:8px; }
+.road-rules dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; }

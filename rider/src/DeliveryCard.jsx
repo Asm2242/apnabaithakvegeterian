@@ -142,7 +142,7 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
         <div className="delivery-stops">
           {!onRoad && <div><span>Pickup</span><p>{restaurantAddress}</p></div>}
           <div><span>Drop-off{order.customerName && !onRoad ? ` · ${order.customerName}` : ""}</span><p>{address || "Address unavailable"}</p>
-          {Number.isFinite(order.address?.gateMetres) && <p>{order.address.deliveryArea === "eldeco" ? "Inside Eldeco City" : "Outside Eldeco City"} · {order.address.gateMetres} m from main gate</p>}
+          {Number.isFinite(order.address?.gateMetres) && <p>{order.address.deliveryArea === "eldeco" ? "Inside Eldeco City" : "Outside Eldeco City"} · {order.address.gateMetres} m {order.address.distanceBasis === "road" ? "by road " : ""}from main gate</p>}
             {order.landmark && <small>Landmark: {order.landmark}</small>}
           </div>
         </div>

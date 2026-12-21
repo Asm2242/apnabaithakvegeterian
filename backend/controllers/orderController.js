@@ -23,15 +23,28 @@ const DELIVERY_FEE = 39;
 
 const isIndianMobile = (phone) => /^[6-9]\d{9}$/.test(phone || "");
 
-const outOfRange = "Delivery is available only within 5 km of Eldeco City main gate. Change your pin or choose takeaway.";
+const outOfRange = "Delivery is available only within 5 km by road from Eldeco City main gate. Change your pin or choose takeaway.";
+
+async function getZone(pin, res) {
+  try {
+    return await deliveryZone(await loadDeliveryZone(), pin);
+  } catch {
+    res.status(503).json({ success: false, code: "ZONE_CHANGED",
+      message: "Cannot check the road route. Retry or choose takeaway." });
+    return null;
+  }
+}
+
+function zoneError(zone) {
+  if (zone.area === "outside") return outOfRange;
+  if (zone.area === "unreachable") return "No road route found. Move your pin closer to a road or choose takeaway.";
+  if (!Number.isFinite(zone.target)) return "Select a valid delivery pin.";
+}
 
 export async function checkDelivery(req, res) {
-  try {
-    res.set("Cache-Control", "no-store");
-    res.json({ success: true, data: deliveryZone(await loadDeliveryZone(), req.body) });
-  } catch {
-    res.status(503).json({ success: false, message: "Cannot check delivery right now." });
-  }
+  res.set("Cache-Control", "no-store");
+  const data = await getZone(req.body, res);
+  if (data) res.json({ success: true, data });
 }
 
 // GET /api/order/config — public shop config for checkout (no auth needed)
@@ -89,11 +102,10 @@ const placeOrder = async (req, res) => {
     }
 
     const zone = mode === "takeaway" ? { area: "pickup", target: 0 }
-      : deliveryZone(await loadDeliveryZone(), { lat, lng });
-    if (zone.area === "outside" || zone.area === "missing") {
-      return res.json({ success: false, code: "ZONE_CHANGED",
-        message: zone.area === "outside" ? outOfRange : "Select a valid delivery pin." });
-    }
+      : await getZone({ lat, lng }, res);
+    if (!zone) return;
+    const errorMessage = zoneError(zone);
+    if (errorMessage) return res.json({ success: false, code: "ZONE_CHANGED", message: errorMessage });
 
     // price every line from DB
     let subtotal = 0;
@@ -154,7 +166,7 @@ const placeOrder = async (req, res) => {
       userId, customerName: contactName, phone: contactPhone, items: lines,
       amount, subtotal, discount, walletCredit, walletUsed,
       couponCode: coupon?.code || "", deliveryCharge,
-      address: { ...addr, deliveryArea: zone.area, gateMetres: zone.metres },
+      address: { ...addr, deliveryArea: zone.area, gateMetres: zone.metres, distanceBasis: zone.distanceBasis },
       landmark: landmark || "", notes: notes || "", mode: mode || "delivery",
       status: "PLACED", paymentMethod: prepaid ? "wallet" : paymentMethod,
       paymentStatus: prepaid ? "PAID" : online ? "PENDING" : "COD",
@@ -396,9 +408,10 @@ const setMissingDeliveryPin = async (req, res) => {
     if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lng) || Math.abs(lng) > 180) {
       return res.status(400).json({ success: false, message: "Select a valid delivery pin." });
     }
-    if (deliveryZone(await loadDeliveryZone(), { lat, lng }).area === "outside") {
-      return res.status(400).json({ success: false, message: outOfRange });
-    }
+    const zone = await getZone({ lat, lng }, res);
+    if (!zone) return;
+    const message = zoneError(zone);
+    if (message) return res.status(400).json({ success: false, message });
     const order = await orderModel.findOneAndUpdate(
       {
         _id: req.params.id,
@@ -408,7 +421,8 @@ const setMissingDeliveryPin = async (req, res) => {
         paymentStatus: { $nin: ["FAILED", "REFUNDED"] },
         $or: [{ lat: null }, { lng: null }],
       },
-      { $set: { lat, lng } },
+      { $set: { lat, lng, "address.deliveryArea": zone.area,
+        "address.gateMetres": zone.metres, "address.distanceBasis": zone.distanceBasis } },
       { new: true }
     );
     if (!order) return res.status(409).json({ success: false, message: "This order cannot accept a new pin." });

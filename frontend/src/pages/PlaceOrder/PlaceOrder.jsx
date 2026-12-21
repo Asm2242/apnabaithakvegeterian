@@ -395,8 +395,8 @@ const PlaceOrder = () => {
             })}
           </ol>
 
-          {mode === "delivery" && (area === "outside" || area === "error") && <div className="pay-off-note" role="alert">
-            {area === "outside" ? "Delivery stops 5 km from Eldeco City main gate. Move the pin or choose takeaway." : "Unable to check your pin."}
+          {mode === "delivery" && ["outside", "unreachable", "error"].includes(area) && <div className="pay-off-note" role="alert">
+            {area === "outside" ? "Delivery stops 5 km by road from Eldeco City main gate. Move the pin or choose takeaway." : area === "unreachable" ? "No road route found. Move your pin closer to a road or choose takeaway." : "Cannot check the road route. Retry or choose takeaway."}
             {area === "error" && <button className="back-btn" onClick={quote.retry}>Try again</button>}
             {(step !== "pin" || !editingPin) && <button className="back-btn" onClick={() => { setStep("pin"); setEditingPin(true); }}>Change pin</button>}
           </div>}
@@ -558,7 +558,7 @@ const PlaceOrder = () => {
                 )}
                 <div className="cart-total-details">
                   <p>{mode === "takeaway" ? "Pickup" : "Delivery fee"}</p>
-                  <p>{!ready ? (area === "outside" ? "Unavailable" : "Check pin") : delivery === 0 ? "Free" : `₹${delivery}`}</p>
+                  <p>{!ready ? (["outside","unreachable"].includes(area) ? "Unavailable" : "Check pin") : delivery === 0 ? "Free" : `₹${delivery}`}</p>
                 </div>
                 <hr />
                 <div className="cart-total-details">

@@ -42,7 +42,6 @@ function Editor({ initial, publish }) {
     }
     m.on("click", add);
     if (gate) {
-      L.circle(gate, { radius: 5000, color: "#bd460d", fillOpacity: .045, interactive: false }).addTo(layers);
       if (boundary.length) L.polygon(boundary, { color: "#007550", fillOpacity: .22, interactive: false }).addTo(layers);
       [gate,...boundary].forEach((point,i) => {
         const icon = L.divIcon({ className: i ? "zone-dot" : "zone-gate", iconSize: i ? [16,16] : [26,26], html: i ? "" : "G" });
@@ -68,10 +67,10 @@ function Editor({ initial, publish }) {
     <div className="zone-tools">
       <button aria-pressed={tool === "gate"} onClick={() => setTool("gate")}>1 · Main gate</button>
       <button aria-pressed={tool === "outline"} disabled={!gate} onClick={() => setTool("outline")}>2 · Eldeco boundary ({boundary.length})</button>
-      <button disabled={!gate} onClick={() => map.current.fitBounds(L.latLng(gate).toBounds(10600))}>View 5 km</button>
+      <button disabled={!gate} onClick={() => map.current.fitBounds(L.latLng(gate).toBounds(10600))}>Zoom out</button>
       <button disabled={!gate} onClick={() => map.current.setView(gate,16)}>Zoom to gate</button>
     </div>
-    <p>{tool === "gate" ? "Tap the exact main gate. The orange circle marks the 5 km delivery limit." : "Tap around Eldeco City in order. The green outline closes automatically. Drag any marker to adjust it."}</p>
+    <p>{tool === "gate" ? "Tap the exact main gate. Driving routes start here. The 5 km limit follows roads." : "Tap around Eldeco City in order. The green outline closes automatically. Drag any marker to adjust it."}</p>
     <div ref={host} className="zone-map" aria-label="Eldeco City delivery map" />
     {gate && <small>Main gate · {gate.lat.toFixed(6)}, {gate.lng.toFixed(6)}</small>}
     {error && <p role="alert">{error}</p>}
@@ -107,7 +106,8 @@ export default function DeliveryZone({ client }) {
       <strong>{current === false ? "Map unavailable" : current === undefined ? "Loading…" : current ? "Active" : "Setup required"}</strong>
       <button disabled={current === undefined} onClick={() => current === false ? load() : setOpen(!open)}>{current === false ? "Retry" : open ? "Cancel editing" : current ? "Edit map" : "Set up map"}</button>
     </div>
-    <p>Free delivery from ₹100 inside Eldeco City or ₹199 nearby. No delivery beyond 5 km from the main gate.</p>
+    <p>Free delivery from ₹100 inside Eldeco City. Outside, the minimum is ₹200 up to 1 km, ₹300 up to 2 km, ₹400 up to 3 km and ₹500 up to 5 km.</p>
+    <p>₹39 below the minimum. No delivery beyond 5 km by road from the main gate.</p>
     <p>Manage free items below. Customers can choose multiple items within one gift budget.</p>
     {current === null && <small>Current delivery pricing stays in effect until you save the map.</small>}
     {open && <Editor initial={current} publish={publish} />}

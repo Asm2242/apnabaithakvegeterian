@@ -32,10 +32,10 @@ export function useDelivery(pin, subtotal, mode = "delivery") {
     return () => { clearTimeout(id); controller.abort(); };
   }, [url, key, lat, lng, mode]);
 
-  const { area, target } = mode === "takeaway" ? { area: "pickup", target: 0 }
+  const { area, target, metres, distanceBasis } = mode === "takeaway" ? { area: "pickup", target: 0 }
     : quote?.key === key ? quote : { area: "checking" };
   const ready = Number.isFinite(target);
   const delivery = ready ? (subtotal >= target ? 0 : 39) : null;
-  return { area, target, ready, delivery, subtotal,
+  return { area, target, metres, distanceBasis, ready, delivery, subtotal,
     retry: () => setRevision(n => n + 1) };
 }
