@@ -61,7 +61,7 @@ public class Watch extends Service {
   while(token==t){
    HttpURLConnection c=null;
    try{
-    c=(HttpURLConnection)new URL("https://apnabaithak.onrender.com/api/order/alerts").openConnection();
+    c=(HttpURLConnection)new URL("https://apnabaithak.onrender.com/api/order/alerts?desk=1").openConnection();
     c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setRequestProperty("token",t);
     c.setConnectTimeout(10000);c.setReadTimeout(10000);
     StringBuilder body=new StringBuilder();
@@ -72,7 +72,7 @@ public class Watch extends Service {
     main.post(new Runnable(){public void run(){
      if(token!=t)return;
      JSONArray rows=result.optJSONArray("data");
-     if(rows!=null && result.optBoolean("success"))display(rows);
+     if(rows!=null && result.optBoolean("success")){display(rows);support(result);}
      else if(result.optString("message").toLowerCase(Locale.ROOT).matches(".*(expired|invalid|denied|disabled|authorized|jwt).*")){
       mute();nm.notify(33,card("Sign in again","Order monitoring stopped",false));stopSelf();
      }else status("Unable to refresh • Retrying");
@@ -81,6 +81,26 @@ public class Watch extends Service {
    finally{if(c!=null)c.disconnect();}
    try{Thread.sleep(12000);}catch(InterruptedException e){return;}
   }
+ }
+ Set<String> supportIds=new HashSet<String>();
+ void support(JSONObject result){
+  Set<String> next=new HashSet<String>();int messages=0;
+  for(String key:new String[]{"messages","requests"}){
+   JSONArray list=result.optJSONArray(key);
+   if(list==null)continue;
+   if("messages".equals(key))messages=list.length();
+   for(int i=0;i<list.length();i++)next.add(key+list.optString(i));
+  }
+  if(next.isEmpty())nm.cancel(34);
+  else if(!next.equals(supportIds)){
+   NotificationChannel channel=new NotificationChannel("support","Customer requests and chat",4);
+   channel.enableVibration(true);nm.createNotificationChannel(channel);
+   PendingIntent open=PendingIntent.getActivity(this,34,new Intent(this,Main.class).setAction("support").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE);
+   nm.notify(34,new Notification.Builder(this,"support").setSmallIcon(android.R.drawable.ic_dialog_email)
+    .setContentTitle("Baithak • Customer support").setContentText(messages+" unread messages • "+(next.size()-messages)+" pending requests")
+    .setVisibility(Notification.VISIBILITY_PRIVATE).setOnlyAlertOnce(supportIds.containsAll(next)).setAutoCancel(true).setContentIntent(open).build());
+  }
+  supportIds=next;
  }
  void display(JSONArray rows){
   Set<String> next=new HashSet<String>();String fresh="",detail="";
@@ -100,5 +120,5 @@ public class Watch extends Service {
    nm.notify(32,card("New order • Apna Baithak",fresh,true));
   }
  }
- public void onDestroy(){token=null;current=null;mute();main.removeCallbacksAndMessages(null);stopForeground(true);super.onDestroy();}
+ public void onDestroy(){token=null;current=null;nm.cancel(34);mute();main.removeCallbacksAndMessages(null);stopForeground(true);super.onDestroy();}
 }

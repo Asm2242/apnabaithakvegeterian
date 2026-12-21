@@ -63,6 +63,11 @@ router.get("/admin/threads", adminAuth, handle(async (_req, res) => {
         } },
         { $sort: { latest: -1 } }, { $limit: 200 }
     ]);
+    if(_req.query?.desk==="1"){
+        const users=await User.find({_id:{$in:threads.map(t=>t._id)}}).select("name").lean();
+        const names=new Map(users.map(u=>[String(u._id),u.name]));
+        for(const t of threads)t.name=names.get(String(t._id))||"Customer";
+    }
     res.json({ success: true, threads });
 }));
 

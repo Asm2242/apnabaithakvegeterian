@@ -53,6 +53,7 @@ const myRequests = async (req, res) => {
 const listRequests = async (req, res) => {
     try {
         const list = await orderRequestModel.aggregate([
+            ...(req.query?.desk==="1"?[{$match:{status:"pending"}}]:[]),
             { $sort: { createdAt: -1 } },
             { $limit: 200 },
             {

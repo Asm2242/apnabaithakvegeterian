@@ -1,8 +1,15 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://apnabaithak.onrender.com; img-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://apnabaithak.onrender.com; img-src data: https://tile.openstreetmap.org; form-action 'none'; base-uri 'none'">
 <title>Baithak Admin</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f6f0;color:#242e29;font:16px/1.45 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:18px 15px 105px}header,.row,nav,article footer{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{margin-bottom:20px}img{width:48px;height:48px;object-fit:contain}small,label{display:block;color:#57675f;font-size:14px;font-weight:550}b,strong{font-weight:750}h1,h2,h3,p{margin:0 0 10px}h1{font-size:27px;letter-spacing:-1px}h2{font-size:21px}h3{font-size:17px}button,input,select{font:inherit;border:0;padding:12px;border-radius:13px;min-height:48px;max-width:100%}button{font-weight:700;color:white;background:#13644e}button:active{opacity:.7}button:disabled{opacity:.5}input,select{width:100%;border:1px solid #d9ddd8;color:#152f24;background:white;margin:6px 0 16px}button.alt,nav button{background:#eaf0eb;color:#194736}.red{background:#fff0eb;color:#a63428}.wide{width:100%}.gold{background:#ffda8e;color:#47280a}article,.box,.hero{border-radius:20px;padding:17px;margin-bottom:14px;background:white;border:1px solid #e8e5db;overflow-wrap:anywhere;box-shadow:0 5px 18px #30231406}.hero{background:#103e34;color:white;background-image:radial-gradient(circle at 98% -45%,#3c846c,transparent 67%)}.hero small{color:#d4e7dc}.hero h2{font-size:24px}.hero button{margin-top:15px}nav{position:fixed;bottom:0;left:0;right:0;padding:10px;background:white;box-shadow:0 -4px 18px #16281d0d;gap:5px;flex-wrap:nowrap}nav button{flex:1;background:transparent;font-size:14px;padding:8px 4px}nav .active{background:#124838;color:white}.chip{background:#fff0d3;color:#824200;border-radius:10px;font:bold 13px system-ui;padding:7px 10px}.paid{color:#12543b;background:#e5f5ea}.row{margin-bottom:12px}hr{border:0;border-top:1px dashed #d6dcd8;margin:14px 0}.line{padding:4px 0}.line b{color:#17604c}article footer{margin-top:14px}article footer button{flex:auto}details{margin-top:14px}summary{padding:9px 0;font-weight:650}#access{margin:9vh auto 0;max-width:420px}#access img{width:81px;height:81px}#access p{color:#57675f}.pin{font-size:24px;text-align:center;letter-spacing:12px}.notice{padding:12px;background:#fff1d6;color:#6b3900;margin-bottom:12px;border-radius:12px}#modal{position:fixed;inset:0;background:#071f19ad;z-index:5;padding:18px;overflow:auto}#modal .box{max-width:440px;margin:15vh auto 0}#modal button{margin-top:10px}.numeric{font-size:25px;font-weight:800}.muted{color:#57675f}#sync{font-size:13px}
+ .quick{display:flex;gap:8px;margin:0 0 16px}.quick button{flex:1;background:#e3f1e9;color:#134d3e;padding:12px 4px}
+.tiles{height:170px;max-width:350px;position:relative;overflow:hidden;background:#dedbd1;border-radius:14px;margin-bottom:10px}
+.tiles img{position:absolute;width:256px;height:256px}.tiles b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#d53214;font-size:29px;text-shadow:0 0 3px white}
+.tiles small{position:absolute;bottom:0;right:0;background:white;font-size:11px}
+#messages{max-height:42vh;overflow:auto;white-space:pre-wrap}
+#messages p{padding:10px;border-radius:14px;background:#f3f0e9;margin-right:12%}#messages .team{background:#dcf3e4;margin:0 0 10px 12%}#messages small{font-size:11px}
+textarea{width:100%;font:inherit;padding:10px;border-radius:12px;margin-top:8px}
 </style>
 <main id="root"></main><div id="modal" hidden></div>
 <script>
@@ -12,10 +19,10 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
 const stamp=d=>new Date(d).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 let token='',generation=0,tab=0,orders=[],riders=[],settings,config,report,working=false,loading=false,filter='All',online=false,screen='',last='';
-function closeSheet(){modal.hidden=true;modal.innerHTML=''}
+function closeSheet(){clearInterval(chatTimer);chatId="";modal.hidden=true;modal.innerHTML=''}
 function notice(t){$('#notice').innerHTML=t?'<div class="notice">'+esc(t)+'</div>':''}
 function lockApp(message=''){
- generation++;token='';orders=[];riders=[];settings=config=report=null;tab=0;working=loading=online=false;filter='All';last='';closeSheet();access(Vault.ready()?'unlock':'login');notice(message)
+ requests=[];threads=[];generation++;token='';orders=[];riders=[];settings=config=report=null;tab=0;working=loading=online=false;filter='All';last='';closeSheet();access(Vault.ready()?'unlock':'login');notice(message)
 }
 function backAction(){if(!modal.hidden){closeSheet();return true}if(tab){switchTab(0);return true}return false}
 function ask(title,text,action,code=false){
@@ -74,13 +81,13 @@ function start(){
 }
 function switchTab(i){tab=i;filter='All';last='';render();scrollTo(0,0)}
 async function refresh(){
- if(loading||working||screen!=='home')return;
+ if(!modal.hidden||loading||working||screen!=='home')return;
  const g=generation;loading=true;
  try{
- const [o,s,c,r,d]=await Promise.all([request('order/list'),request('admin/settings'),request('order/config'),request('rider/list').catch(()=>null),request('admin/operations').catch(()=>null)]);
+ const [o,s,c,r,d,q,t]=await Promise.all([request('order/list'),request('admin/settings'),request('order/config'),request('rider/list').catch(()=>null),request('admin/operations').catch(()=>null),request('order/requests?desk=1').catch(()=>null),request('inbox/admin/threads?desk=1').catch(()=>null)]);
  if(g!==generation)return;
- orders=o.data;settings=s.data;config=c.data;riders=r?.data||[];report=d;online=true;
- $('#sync').textContent='Updated '+new Date().toLocaleTimeString('en-IN');notice('');render()
+ requests=q?.data?.filter(r=>r.status==="pending")||[];threads=(t?.threads||[]).sort((a,b)=>b.unread-a.unread);orders=o.data;settings=s.data;config=c.data;riders=r?.data||[];report=d;online=true;
+ $('#sync').textContent='Updated '+new Date().toLocaleTimeString('en-IN');notice(!q||!t?'Support unavailable. Refresh to retry.':'');render()
  }catch(e){if(g===generation){online=false;$('#sync').textContent='Offline · Refresh';notice('Check connection. Updates paused.')}}finally{if(g===generation)loading=false}
 }
 async function change(path,payload){
@@ -119,19 +126,20 @@ function ticket(o,i){
  (o.items||[]).map(x=>'<div class="line"><b>'+Number(x.qty||x.quantity||1)+' × </b>'+esc(x.name)+' '+esc(x.size||'')+'</div>').join('')+
  '<p>'+esc([o.notes,o.contactless?'Leave at door':'',o.deliveryNote,o.riderIssue].filter(Boolean).join(' · '))+'</p>'+
  (pickup?'':'<p class="muted">'+esc([o.address?.street|| (typeof o.address==='string'?o.address:''),o.landmark,o.address?.city].filter(Boolean).join(', '))+'</p>')+
- (tab?'</details>':'')+
+ locationCard(o)+chatButton(o.userId,'Chat with customer')+(tab?'</details>':'')+
  (open&&!pickup&&s==='READY'&&!o.riderId?'<select id="r'+i+'"><option value="">Choose rider</option>'+riders.filter(x=>x.active!==false).map(x=>'<option value="'+esc(x._id)+'">'+esc(x.name)+(x.profile?.onDuty?' · On duty':' · Off duty')+'</option>').join('')+'</select>'+btn('assign','Assign rider'):'')+
  (open&&tab===0?'<footer>'+(next?btn(...next):'')+(s!=='OUT_FOR_DELIVERY'?btn('CANCELLED','Cancel','red'):'')+'</footer>':'')+'</article>'
 }
 function render(){
  if(!settings||screen!=='home')return;
- const state=JSON.stringify([orders,riders,config,settings,report,tab,filter]);
+ const state=JSON.stringify([requests,threads,orders,riders,config,settings,report,tab,filter]);
  if(last===state||!modal.hidden)return;
  last=state;
  document.querySelectorAll('nav button').forEach((b,i)=>b.className=i===tab?'active':'');
  const paused=settings.acceptingOrders===false;
  let html='<section class="hero"><small>DAILY · 7:30 AM – 10 PM IST</small><h2>'+(paused?'Orders paused':config.closedForHours?'Closed for the day':'Open for orders')+'</h2><button class="gold wide" onclick="toggle(&quot;acceptingOrders&quot;)">'+(paused?'Resume orders':'Pause new orders')+'</button></section>';
- if(tab===2)html+='<article><h2>Online payments</h2><p>Currently '+(settings.onlinePayment?'enabled':'disabled')+'</p><button class="wide" onclick="toggle(&quot;onlinePayment&quot;)">'+(settings.onlinePayment?'Turn off':'Turn on')+' online payments</button></article><button class="wide red" id="logout">Sign out & remove PIN</button>';
+ if(tab===3||tab===4)html=supportBar()+(tab===3?queue():inbox());
+ else if(tab===2)html+='<article><h2>Online payments</h2><p>Currently '+(settings.onlinePayment?'enabled':'disabled')+'</p><button class="wide" onclick="toggle(&quot;onlinePayment&quot;)">'+(settings.onlinePayment?'Turn off':'Turn on')+' online payments</button></article><button class="wide red" id="logout">Sign out & remove PIN</button>';
  else{
  const list=tab?['All','Cash due','Paid','Pending','Review']:['All','New','Cooking','Ready','History'];
  if(tab===1){
@@ -141,9 +149,74 @@ function render(){
  const show=orders.map((o,i)=>[o,i]).filter(([o])=>tab?filter==='All'||(filter==='Cash due'&&o.status!=='CANCELLED'&&o.paymentStatus==='COD'&&!o.cashCollected)||(filter==='Paid'&&o.status!=='CANCELLED'&&(o.paymentStatus==='PAID'||o.cashCollected))||(filter==='Pending'&&o.paymentStatus==='PENDING')||(filter==='Review'&&(o.paymentStatus==='FAILED'||o.status==='CANCELLED')):filter==='History'?!active(o):active(o)&&valid(o)&&(filter==='All'||(filter==='New'&&o.status==='PLACED')||(filter==='Cooking'&&['CONFIRMED','PREPARING'].includes(o.status))||(filter==='Ready'&&o.status==='READY')));
  html+='<div class="row"><h2>'+(tab?'Payments':'Orders')+' ('+show.length+')</h2><select style="width:auto;margin:0" onchange="filter=this.value;render()">'+list.map(t=>'<option '+(t===filter?'selected':'')+'>'+t+'</option>').join('')+'</select></div><small>Latest 200 orders · Auto-refresh every 20 seconds</small><br>'+(show.map(([o,i])=>ticket(o,i)).join('')||'<article>No matching orders</article>')
  }
- $('#body').innerHTML=html;
+ $('#body').innerHTML=(tab===0?supportBar():'')+html;
  if(tab===2)$('#logout').onclick=()=>ask('Sign out?','Your PIN will be removed from this phone.',()=>{if(window.Alerts)Alerts.stop();Vault.reset();lockApp()})
 }
+let requests=[],threads=[],chatId='',chatTimer;
+function supportBar(){
+ return '<div class="quick"><button onclick="switchTab(3)">Requests · '+requests.length+'</button><button onclick="switchTab(4)">Chat · '+threads.reduce((n,t)=>n+t.unread,0)+'</button></div>'
+}
+function locationCard(o){
+ if(!o||o.mode==='takeaway')return '';
+ const a=o.lat,b=o.lng;
+ if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>85||Math.abs(b)>180||(!a&&!b))return '<small>Delivery pin unavailable</small>';
+ const n=32768,x=(b+180)/360*n,y=(1-Math.asinh(Math.tan(a*Math.PI/180))/Math.PI)/2*n;
+ let tiles='';
+ for(let i=Math.floor(x-.7);i<=Math.floor(x+.7);i++)for(let j=Math.floor(y-.35);j<=Math.floor(y+.35);j++)
+ tiles+='<img loading="lazy" alt="" style="left:calc(50% + '+Math.round((i-x)*256)+'px);top:calc(50% + '+Math.round((j-y)*256)+'px)" src="https://tile.openstreetmap.org/15/'+i+'/'+j+'.png">';
+ return '<details><summary>Delivery map</summary><div class="tiles">'+tiles+'<b>●</b><small>© OpenStreetMap contributors</small></div><button class="wide alt" onclick="Alerts.maps('+a+','+b+')">Directions in Google Maps ↗</button></details>'
+}
+function chatButton(id,title){
+ if(!/^[0-9a-f]{24}$/i.test(id))return '';
+ return '<button class="alt wide" onclick="chat(&quot;'+id+'&quot;)">'+esc(title)+'</button>'
+}
+function queue(){
+ return '<h2>Pending requests</h2>'+ (requests.map((r,i)=>{
+ const o=r.order?.[0],id=String(r.orderId||'').slice(-6);
+ return '<article><small>#'+esc(id)+' · '+stamp(r.createdAt)+'</small><h2>'+esc(r.type.replaceAll('_',' '))+'</h2><b>'+esc(o?.customerName)+' · '+money(o?.amount)+'</b><p>'+esc(r.details)+'</p>'+
+ (r.photo&&r.photo.startsWith('data:image/jpeg;base64,')?'<img style="width:100%;height:auto" src="'+esc(r.photo)+'">':'')+
+ (r.stars?'<p>Restaurant '+Number(r.stars)+'/5</p>':'')+
+ locationCard(o)+chatButton(r.userId,'Chat with customer')+'<footer><button onclick="resolveIssue('+i+',true)">'+(r.type==='cancel'?'Approve cancellation':'Resolve')+'</button><button class="red" onclick="resolveIssue('+i+',false)">Reject</button></footer></article>'
+ }).join('')||'<article>No pending requests</article>')
+}
+function resolveIssue(i,yes){
+ const r=requests[i],cancel=yes&&r.type==='cancel';
+ ask(cancel?'Cancel this order?':yes?'Resolve request?':'Reject request?',cancel?'This cancels the order. Any refund must be handled separately.':'Your note will be visible to the customer.',()=>{});
+ $('#yes').insertAdjacentHTML('beforebegin','<label>Reply note (optional)<input id="reply" maxlength="300"></label>');
+ $('#yes').onclick=()=>{const adminNote=$('#reply').value;closeSheet();change('order/request/resolve',{id:r._id,action:yes?'resolved':'rejected',adminNote})}
+}
+function inbox(){
+ return '<h2>Customer chat</h2>'+(threads.map(t=>'<article><div class="row"><b>'+esc(t.name||'Customer')+'</b><span class="chip">'+Number(t.unread)+' unread</span></div><small>'+stamp(t.latest)+' · #'+esc(t._id.slice(-6))+'</small>'+chatButton(t._id,'Open chat')+'</article>').join('')||'<article>No conversations yet</article>')
+}
+function chat(id){
+ closeSheet();chatId=id;modal.hidden=false;
+ const name=threads.find(t=>t._id===id)?.name||orders.find(o=>o.userId===id)?.customerName||'Customer';
+ modal.innerHTML='<section class="box"><div class="row"><b>'+esc(name)+' · #'+esc(id.slice(-6))+'</b><button class="alt" id="exit">Close</button></div><div id="messages">Loading…</div><small id="hint"></small><textarea maxlength="1000" id="draft" placeholder="Write a reply"></textarea><button class="wide" id="send">Send reply</button></section>';
+ $('#exit').onclick=()=>{closeSheet();refresh()};
+ const g=generation,container=$('#messages');let busy=false,read='';
+ async function sync(){
+  if(busy)return;busy=true;
+  try{
+   const {messages}=await request('inbox/admin/thread/'+id);
+   if(g!==generation||container!==$('#messages'))return;
+   const follow=container.scrollHeight-container.scrollTop-container.clientHeight<50;
+   container.innerHTML=messages.slice().reverse().map(m=>'<p class="'+(m.from==='customer'?'customer':'team')+'">'+esc(m.body)+'<small>'+stamp(m.createdAt)+'</small></p>').join('')||'Start a conversation';
+   if(follow)container.scrollTop=container.scrollHeight;
+   const m=messages.find(x=>x.from==='customer'&&!x.readAt);
+   if(follow&&m&&m._id!==read){await request('inbox/admin/thread/'+id+'/read',{through:m._id});read=m._id}
+  }catch{if(container===$('#messages'))$('#hint').textContent='Could not refresh chat.'}finally{busy=false}
+ }
+ $('#send').onclick=async()=>{
+  const body=$('#draft').value.trim();if(!body)return;
+  $('#send').disabled=$('#draft').disabled=true;
+  try{await request('inbox/admin/send',{customerId:id,kind:'message',body});
+   if(container===$('#messages')){$('#draft').value='';$('#hint').textContent='Sent';container.scrollTop=container.scrollHeight;sync()}
+  }catch{if(container===$('#messages'))$('#hint').textContent='Check conversation before retrying.'}
+  finally{if(container===$('#messages'))$('#send').disabled=$('#draft').disabled=false}
+ };
+ sync();chatTimer=setInterval(sync,7000)
+}
+
 function duty(){
  if(!window.Alerts||screen!=='home')return;
  $('#duty').textContent=Alerts.enabled()?'● Alerts on · Stop':'Enable background alerts';

@@ -1,3 +1,5 @@
+import Message from "../models/customerMessageModel.js";
+import OrderRequest from "../models/orderRequestModel.js";
 import {sendCustomerPush} from "../utils/customerPush.js";
 import {dropCode,checkDrop} from "../utils/dropCode.js";
 import { fulfilment } from "../utils/fulfilment.js";
@@ -304,7 +306,16 @@ export const listOrderAlerts = async (_req, res) => {
       paymentStatus: { $in: ["COD", "PAID"] },
       status: "PLACED"
     }).select("amount mode date status").sort({ date: -1, _id: -1 }).limit(100).lean();
-    res.set("Cache-Control", "no-store").json({ success: true, data });
+    const extra={};
+    if(_req.query?.desk==="1"){
+      const [messages,requests]=await Promise.all([
+        Message.find({from:"customer",readAt:null}).select("_id").sort({_id:-1}).limit(200).lean(),
+        OrderRequest.find({status:"pending"}).select("_id").sort({_id:-1}).limit(200).lean()
+      ]);
+      extra.messages=messages.map(m=>m._id);
+      extra.requests=requests.map(r=>r._id);
+    }
+    res.set("Cache-Control", "no-store").json({ success: true, data,...extra });
   } catch {
     res.status(500).json({ success: false, message: "Could not check new orders" });
   }

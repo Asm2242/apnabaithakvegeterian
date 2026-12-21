@@ -7,6 +7,10 @@ import java.io.*;
 public class Main extends Activity {
  WebView web;
  public class Alerts {
+  @JavascriptInterface public void maps(double lat,double lng){
+   if(!(Math.abs(lat)<=90&&Math.abs(lng)<=180))return;
+   try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/maps/dir/?api=1&destination="+lat+","+lng)));}catch(Exception ignored){}
+  }
   @JavascriptInterface public boolean enabled(){return Watch.current!=null;}
   @JavascriptInterface public String incoming(){return Watch.incoming;}
   @JavascriptInterface public void mute(){runOnUiThread(new Runnable(){public void run(){if(Watch.current!=null)Watch.current.mute();}});}
@@ -40,6 +44,7 @@ public class Main extends Activity {
     v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom()); return i;}
   });
   web.getSettings().setJavaScriptEnabled(true);
+  web.getSettings().setUserAgentString(web.getSettings().getUserAgentString()+" BaithakAdmin/1.2 (apnabaithak.com)");
   web.getSettings().setAllowFileAccess(false);
   web.getSettings().setAllowContentAccess(false);
   web.setWebChromeClient(new WebChromeClient());
