@@ -199,6 +199,11 @@ const Track = () => {
       {err && <p className="tracking-connection" role="status">Connection interrupted. Showing the last order update.</p>}
       <div className="tracking-layout">
         <div className="tracking-main">
+          <div aria-live="polite">
+            {rider && !closed && <p>Assigned to {rider.name}</p>}
+            {data.dropCode && <p className="help-box">Delivery code <strong>{data.dropCode}</strong> · Share only when receiving the food.</p>}
+            {!closed && order.scheduledFor && Date.now()>Date.parse(order.scheduledFor) && <p role="alert">Your requested time has passed. <a href="tel:+919454999442">Call the kitchen</a></p>}
+          </div>
           <div className="status-hero" role="status">
             <div className="tracking-status-meta">
               <span>{takeaway ? "Pickup order" : "Delivery order"}</span>

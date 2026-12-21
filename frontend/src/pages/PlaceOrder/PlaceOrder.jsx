@@ -30,6 +30,7 @@ const PlaceOrder = () => {
   const [mine,setMine]=useState(null);
   const [slot,setSlot]=useState("");
   const [drop,setDrop]=useState("");
+  const [secureDrop,setSecureDrop]=useState(false);
   const [leave,setLeave]=useState(false);
   const [label,setLabel]=useState("");
   const [times]=useState(()=>{
@@ -258,6 +259,7 @@ const PlaceOrder = () => {
         walletUsed: rewards.used,
         landmark: data.landmark,
         scheduledFor: slot || undefined,
+        secureDrop:secureDrop && !leave,
         contactless: mode==="delivery" && leave && (!grand || payment==="online"),
         deliveryNote: mode==="delivery" ? drop : "",
         notes: data.notes,
@@ -541,6 +543,7 @@ const PlaceOrder = () => {
                   {slot && <small>Requested time, subject to kitchen confirmation.</small>}
                   {mode==="delivery" && <>
                     <label>Delivery instructions<input placeholder="Gate, floor or landmark" value={drop} maxLength={200} onChange={e=>setDrop(e.target.value)}/></label>
+                    {!leave && <label className="express-toggle"><input type="checkbox" checked={secureDrop} onChange={e=>setSecureDrop(e.target.checked)}/>Require delivery code from tracking at handoff</label>}
                     <label className="express-toggle"><input type="checkbox" checked={leave && (!grand || payment==="online")} disabled={!!grand && payment!=="online"} onChange={e=>setLeave(e.target.checked)}/> Leave at door · prepaid only</label>
                   </>}
                 </section>

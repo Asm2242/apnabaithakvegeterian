@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const orderSchema = new mongoose.Schema({
+    secureDrop:Boolean, dropBlockedUntil:Date,
     userId: { type: String, required: true },
     customerName: { type: String, default: "" },
     phone: { type: String, default: "" },

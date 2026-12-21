@@ -1,3 +1,4 @@
+import {checkDrop} from "../utils/dropCode.js";
 import { validateHandoff } from "../utils/checkoutSafety.js";
 import { orderStatusUpdate } from "../utils/orderProgress.js";
 import bcrypt from "bcrypt";
@@ -81,6 +82,7 @@ const updateDeliveryStatus = async (req, res) => {
             return res.json({ success: false, message: "Order already closed" });
         }
         if (status === "DELIVERED") {
+            if (!await checkDrop(order,req.body.dropCode)) return res.json({success:false,message:"Check delivery code and retry in 10 seconds."});
             const error = validateHandoff(order);
             if (error) return res.json({ success: false, message: error });
         }

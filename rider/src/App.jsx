@@ -289,7 +289,9 @@ function App() {
 
   const setStatus = (order, status) => {
     if (status === "DELIVERED" && hasCashDue(order)) return toast.info("Confirm cash or QR payment first.");
-    updateOrder(order, "status", { status }, status === "DELIVERED" ? "Order delivered" : "Pickup confirmed");
+    const dropCode=status==="DELIVERED" && order.secureDrop ? window.prompt("Enter the delivery code from customer tracking") : undefined;
+    if(dropCode===null) return;
+    updateOrder(order, "status", { status,dropCode }, status === "DELIVERED" ? "Order delivered" : "Pickup confirmed");
   };
 
   const collectCash = (order) => {

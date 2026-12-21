@@ -273,6 +273,7 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
         orderId: order._id,
         status,
         riderId,
+        dropCode:status==="DELIVERED" && order.secureDrop ? window.prompt("Enter customer delivery code") : undefined,
         confirmPickupCash,
         expectedStatus: order.status,
         expectedRiderId: order.riderId || "",
