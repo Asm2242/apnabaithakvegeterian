@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { menuPromos } from "./menuPromos";
 import "./PromoCarousel.css";
@@ -67,3 +68,14 @@ export default function PromoCarousel({ foods, imageUrl }) {
     </div>}
   </section>;
 }
+
+PromoCarousel.propTypes = {
+  foods: PropTypes.arrayOf(PropTypes.shape({
+    name: PropTypes.string,
+    image: PropTypes.string,
+    _id: PropTypes.string,
+    category: PropTypes.string,
+    available: PropTypes.bool,
+  })).isRequired,
+  imageUrl: PropTypes.func.isRequired,
+};
