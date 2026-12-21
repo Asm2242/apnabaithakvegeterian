@@ -53,3 +53,13 @@
 }
 @keyframes voiceSpin { to { transform: rotate(360deg); } }
 @keyframes voiceCheck { from { opacity: 0; transform: scale(.5); } }
+.otp-methods { display:grid; grid-template-columns:1fr 1.2fr; gap:6px; }
+.otp-methods button {
+  display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 4px; border-radius:12px;
+  border:1px solid var(--line); color:var(--text); background:var(--cream); font-size:.88rem; font-weight:650;
+}
+.otp-methods [aria-pressed=true] { border-color:var(--accent); color:var(--accent); background:var(--cream-2); }
+.otp-methods .wa-method[aria-pressed=true] { color:var(--leaf); border-color:currentColor; background:color-mix(in srgb,var(--leaf) 9%, var(--paper)); }
+.otp-methods small { display:block; font-weight:450; }
+.phone-sign-in-actions .switch-otp { flex-basis:100%; color:var(--accent); }
+@media(max-width:360px){.otp-methods button {font-size:.79rem;gap:3px}}

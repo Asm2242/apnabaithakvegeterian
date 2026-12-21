@@ -1,3 +1,4 @@
+import { whatsappReady } from "../utils/whatsappOtp.js";
 import express from 'express';
 import { requestOtp, verifyOtp, startOtp, loginWithOtp, checkCustomer, fireLogin, completeOtpProfile, otpProfileStatus, diag, testSend } from '../controllers/otpController.js';
 import authMiddleware, { adminAuth, roleMiddleware } from '../middleware/auth.js';
@@ -11,6 +12,9 @@ otpRouter.post("/request", authMiddleware, requestOtp);
 otpRouter.post("/verify", authMiddleware, verifyOtp);
 // public start-page OTP login (no token needed)
 otpRouter.post("/check", otpLimiter, checkCustomer);
+otpRouter.get("/channels", (req, res) => {
+    res.set("Cache-Control","no-store").json({ whatsapp:whatsappReady() });
+});
 otpRouter.post("/start", otpLimiter, startOtp);
 otpRouter.post("/login", otpLimiter, loginWithOtp);
 otpRouter.post("/firelogin", otpLimiter, fireLogin);

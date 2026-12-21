@@ -4,7 +4,8 @@ import mongoose from "mongoose";
 // max 5 attempts. Rate limiting enforced in controller.
 const otpSchema = new mongoose.Schema({
     phone: { type: String, required: true, index: true },
-    otpHash: { type: String, required: true },
+    channel: { type: String, enum: ["call","whatsapp"], default:"call" },
+    otpHash: { type: String, required() { return this.channel !== "whatsapp"; } },
     expiresAt: { type: Date, required: true },
     attempts: { type: Number, default: 0 },
     verified: { type: Boolean, default: false },
