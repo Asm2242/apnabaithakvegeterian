@@ -55,3 +55,11 @@ html[data-theme=dark] .coupon-meter[data-ready=true] { --surface:#173b2e; --tint
 .wallet-entry { border-top:1px solid var(--edge,#b8988055); padding:10px 0; }
 #wallet summary { cursor:pointer; padding-block:10px; }
 @media(max-width:370px) { .ab-pick img { width:34px; height:34px; } .ab-pick { font-size:.84rem; } }
+
+.wallet-funding { margin-bottom:16px; }
+.wallet-funding .fund-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.wallet-funding .fund-options button { padding-inline:4px; }
+.wallet-funding .fund-options button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); background:var(--pale); }
+.wallet-funding button.fund-pay { background:#146244; color:white; border:0; min-height:46px; border-radius:14px; }
+.wallet-funding small { color:var(--text-soft); line-height:1.45; }
+.wallet-funding input { min-width:0; width:100%; font-size:1.05rem; font-weight:700; }

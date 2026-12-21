@@ -1,3 +1,4 @@
+import {loadRazorpayScript} from "../../lib/razorpay";
 import CouponPanel from "../../components/CouponPanel";
 import {useRewards} from "../../lib/useRewards";
 import { useDelivery, savedDeliveryPin } from "../../lib/deliveryPricing";
@@ -159,17 +160,6 @@ const PlaceOrder = () => {
   };
 
   // ---- step 2: details ----
-  const loadRazorpayScript = () => {
-    return new Promise((resolve) => {
-      if (window.Razorpay) return resolve(true);
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-  };
-
   const saveDetails = async (e) => {
     e?.preventDefault();
     if (savingDetails) return;
