@@ -115,10 +115,11 @@ const addFood = async (req, res) => {
         isVeg: req.body.isVeg !== false && req.body.isVeg !== "false",
         bestSeller: req.body.bestSeller === true || req.body.bestSeller === "true",
         available: true,
+        publishedAt: new Date(),
         sortOrder: Number(req.body.sortOrder) || 0,
     })
     await food.save();
-    queueMenuPush();
+    queueMenuPush({ newDishName: food.name });
     res.json({ success: true, message: "Food Added" })
     } catch (error) {
         console.log(error);

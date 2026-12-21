@@ -1,4 +1,5 @@
 import { Facts, Extras, StockButton } from "./DishOptions";
+import { isNewDish } from "../../lib/newDish";
 import { servingKey } from "../../lib/portions";
 import { useState, useContext, useId, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -62,6 +63,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
         />
         <Link to={`/food/${itemId}`} className="food-card-open" aria-label={`View ${name} details`} />
         <div className="food-card-tags">
+          {!pack && isNewDish(item.publishedAt) && <span className="food-tag new-dish-tag">NEW</span>}
           {unit && <span className="food-tag pack-size">{unit}</span>}
           {item.bestSeller && !pack && <span className="food-tag best">{item.salesRank ? "Bestseller" : "Kitchen pick"}</span>}
         </div>
