@@ -6,7 +6,7 @@ import {useRewards} from "../../lib/useRewards";
 import { useDelivery, savedDeliveryPin } from "../../lib/deliveryPricing";
 import DeliveryRewards from "../../components/DeliveryRewards";
 import axios from "axios";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
@@ -59,6 +59,7 @@ const PlaceOrder = () => {
   const [mode, setMode] = useState("delivery");
   const [step, setStep] = useState("pin"); // pin | details | payment
   const [payment, setPayment] = useState("online");
+  const attempt = useRef(null);
   const [placing, setPlacing] = useState(false);
   const [pin, setPin] = useState(null);
   const [saved, setSaved] = useState([]);
@@ -270,6 +271,12 @@ const PlaceOrder = () => {
         ...(mode === "delivery" && pin ? { lat: pin.lat, lng: pin.lng } : {}),
       };
 
+      const basket = JSON.stringify(orderData);
+      if(attempt.current?.basket!==basket){
+        const bytes=window.crypto.getRandomValues(new Uint8Array(16));
+        attempt.current={basket,key:Array.from(bytes,n=>n.toString(16).padStart(2,"0")).join("")};
+      }
+      orderData.attemptKey=attempt.current.key;
       const response = await axios.post(url + "/api/order/place", orderData, {
         headers: { token },
       });

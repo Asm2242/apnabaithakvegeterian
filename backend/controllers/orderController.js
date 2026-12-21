@@ -82,6 +82,12 @@ const placeOrder = async (req, res) => {
   try {
     const { userId, items, address, landmark, notes, mode, paymentMethod, couponCode, lat, lng } = req.body;
 
+    const key=req.body.attemptKey;
+    if(key!==undefined && (typeof key!=="string" || !/^[a-f0-9]{32}$/.test(key)))return res.status(400).json({success:false,message:"Refresh checkout."});
+    const attemptKey=key && userId+"-"+key;
+    if(attemptKey && await orderModel.exists({attemptKey})){
+      return res.json({success:false,message:"Already submitted. Check My Orders before paying again."});
+    }
     const state = orderingState(await getSetting("acceptingOrders"));
     if (!state.acceptingOrders) {
       return res.status(409).json({
@@ -179,7 +185,7 @@ const placeOrder = async (req, res) => {
     catch (err) { return res.json({success:false,message:err.message}); }
     const online = paymentMethod === "online" && !prepaid;
     const order = new orderModel({
-      ...handoff,
+      ...handoff,attemptKey,
       secureDrop:mode==="delivery" && !handoff.contactless && req.body.secureDrop===true,
       userId, customerName: contactName, phone: contactPhone, items: lines,
       amount, subtotal, discount, walletCredit, walletUsed,
@@ -221,6 +227,7 @@ const placeOrder = async (req, res) => {
       currency,
     });
   } catch (error) {
+    if(error.code===11000)return res.json({success:false,message:"Order already submitted. Check My Orders."});
     if (error.code === "WALLET_CHANGED") return res.json({success:false, code:error.code, message:"Wallet balance changed. Review your bill."});
     console.log(error);
     res.json({ success: false, message: "Order creation failed" });

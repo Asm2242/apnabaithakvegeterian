@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 const orderSchema = new mongoose.Schema({
     riderIssue:String,
     secureDrop:Boolean, dropBlockedUntil:Date,
+    attemptKey:{type:String,unique:true,sparse:true},
     userId: { type: String, required: true },
     customerName: { type: String, default: "" },
     phone: { type: String, default: "" },
