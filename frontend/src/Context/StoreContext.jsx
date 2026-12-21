@@ -181,6 +181,7 @@ const StoreContextProvider = (props) => {
     if (data && !data.success && /expired|not authorized|login again/i.test(data.message || "")) {
       localStorage.removeItem("token");
       setToken("");
+      setCartPin(null);
       setCartItems({});
     }
     return data;
@@ -323,6 +324,7 @@ const StoreContextProvider = (props) => {
   // keep guest cart from leaking into a logged-in session (and vice versa)
   const updateToken = (tok) => {
     setUseBalance(false);
+    if (!tok) setCartPin(null);
     setToken(tok);
     if (tok) localStorage.removeItem("ab_guest_cart");
     else { setCartItems({}); clearPhone(); applyCoupon(null); }

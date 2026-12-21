@@ -3,27 +3,42 @@ import thali from "../../assets/vegetarian-thali.webp";
 import Icon from "../Icon";
 import "./Header.css";
 
-const Header = () => (
-  <header className="baithak-hero">
-    <div className="hero-copy">
-      <span className="hero-kicker"><Icon name="leaf" size={19}/> 100% Pure Veg</span>
-      <h1 lang="hi">गरमागरम खाना,<br/><span>घर जैसा स्वाद!
-        <svg viewBox="0 0 320 18" aria-hidden="true"><path d="M1 14Q95 -8 271 7L249 8L318 16Q124 5 1 17Z" fill="currentColor"/></svg>
-      </span></h1>
-      <p>Fresh thalis, buttery parathas and street-style favourites from our kitchen in Eldeco City, Lucknow.</p>
-      <div className="hero-btns">
-        <Link to="/menu">Explore menu <Icon name="arrow"/></Link>
-        <a href="tel:+919454999442"><Icon name="phone" size={18}/> Call to order</a>
-      </div>
-    </div>
-    <div className="hero-platter">
-      <img src={thali} alt="Vegetarian thali with paneer, dal, rice and naan" fetchPriority="high" width="1100" height="733" />
-      <Link to="/menu?category=Thali" className="thali-link">Our thalis <Icon name="arrow" size={17}/></Link>
-    </div>
-    <svg className="hero-sparks" viewBox="0 0 80 72" aria-hidden="true">
-      <path d="M3 43Q16 17 21 23T3 43 M13 51Q48 4 52 17T13 51 M21 58Q61 35 57 45T21 58" fill="currentColor"/>
-    </svg>
-  </header>
-);
+function Seal() {
+  return <svg className="thali-seal" viewBox="0 0 120 120" aria-hidden="true">
+    <defs><path id="seal-type" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0"/></defs>
+    <path fill="#ffc65c" d={Array.from({length:48},(_,i)=>{
+      const a = i*Math.PI/24, r=i%2 ? 55 : 59;
+      return (i?"L":"M")+(60+r*Math.cos(a))+" "+(60+r*Math.sin(a));
+    }).join(" ")+"Z"}/>
+    <g fill="none" stroke="currentColor"><circle cx="60" cy="60" r="51"/><circle cx="60" cy="60" r="33"/></g>
+    <text fill="currentColor" fontSize="11" fontWeight="700" letterSpacing="1.75">
+      <textPath href="#seal-type" textLength="268"> PURE VEG • LUCKNOW • PURE VEG • LUCKNOW •</textPath>
+    </text>
+    <g fill="currentColor"><path d="M59 76Q32 72 39 44Q51 48 56 60L55 67Q53 59 44 54Q48 63 59 76M61 76Q51 49 83 39Q89 66 65 74Q65 64 76 50Q63 58 61 76"/>
+      <path d="M58 67l4 2v14h-4z"/></g>
+  </svg>;
+}
 
-export default Header;
+export default function Header() {
+  return (
+    <header className="baithak-hero">
+      <div className="hero-copy">
+        <div className="hero-kicker"><span/>Eldeco City · Lucknow<span/></div>
+        <h1 lang="hi">गरमागरम खाना,<br/><span>घर जैसा स्वाद!</span></h1>
+        <p>Fresh thalis, buttery parathas and street-style favourites from our pure veg kitchen.</p>
+        <div className="hero-btns">
+          <Link to="/menu">Explore menu <Icon name="arrow" size={19}/></Link>
+          <a href="tel:+919454999442"><Icon name="phone" size={17}/> Call to order</a>
+        </div>
+      </div>
+      <Link to="/menu?category=Thali" className="hero-platter" aria-label="Explore our thalis">
+        <img src={thali} alt="Vegetarian thali with paneer, dal, rice and naan" fetchPriority="high" width="1100" height="733" />
+        <Seal/>
+      </Link>
+      <svg className="hero-accents" viewBox="0 0 500 400" aria-hidden="true">
+        {[ [17,115,1],[34,93,.46],[70,340,.7],[432,60,.84],[461,85,.44],[26,292,.35] ].map(([x,y,k])=>
+          <path key={x} transform={`translate(${x} ${y}) scale(${k})`} d="M0-14Q1-1 10 0Q1 1 0 14Q-1 1-10 0Q-1-1 0-14" />)}
+      </svg>
+    </header>
+  );
+}

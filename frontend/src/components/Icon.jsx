@@ -1,6 +1,11 @@
 import PropTypes from "prop-types";
 
 const paths = {
+  external: "M6 18 18 6M7 6h11v11",
+  down: "m6 9 6 6 6-6",
+  clock:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2",
+  home:"m3 10 9-7 9 7v10H15v-7H9v7H3Z",
+  menu:"M4 3v6q0 3 3 3t3-3V3M7 3v18M20 3q-6 3-5 11h5M20 3v18",
   message: "M21 12a9 9 0 0 1-13.1 8L3 21l1.1-4.9A9 9 0 1 1 21 12ZM8 10h8m-8 4h5",
   wallet: "M20 8V6H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h15V8H5M3 8V6a2 2 0 0 1 1.6-2l11-2v4M21 12h-5a2.5 2.5 0 0 0 0 5h5z",
   bell: "M18.5 9a6.5 6.5 0 0 0-13 0c0 5-2.5 6-2.5 8h18c0-2-2.5-3-2.5-8ZM10 20a2.2 2.2 0 0 0 4 0",

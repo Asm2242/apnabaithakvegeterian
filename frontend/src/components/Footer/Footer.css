@@ -17,3 +17,18 @@
 .footer .android-download:hover { background:#fff1dc; color:#421909; }
 .footer .android-download small { display:block; margin-top:3px; font-size:11px; font-weight:500; }
 .footer .android-download svg { flex:none; }
+
+.footer {padding-top:0;background:linear-gradient(130deg,#062c26,#103b32);color:#e6efe7}
+html[data-theme=dark] .footer {background:#101e1b;border-top:1px solid var(--line)}
+.footer-banner {display:flex;flex-wrap:wrap;align-items:center;gap:18px;justify-content:space-between;
+  width:var(--page);margin:0 auto 34px;padding:36px 0 28px;border-bottom:1px solid #ffdf8c38}
+.footer-banner p {font-size:11px;letter-spacing:.2em;font-weight:650;color:#ffce74;margin-bottom:10px}
+.footer-banner h2 {font-size:clamp(25px,3vw,39px);color:#fff8eb;letter-spacing:0}
+.footer .footer-banner a {color:#253218;background:#ffce74;font-weight:650;display:inline-flex;
+  align-items:center;padding:0 20px;border-radius:30px;min-height:46px}
+.footer .footer-banner a:hover {background:#fff1cf;color:#123d2c}
+.footer-content .text-logo span, .footer a:hover,.footer-credit a {color:#ffce74}
+.footer-content p,html[data-theme=dark] .footer-content p {color:#ccdcd3}
+.footer-content a:not(.brand){padding:4px 0}
+.footer-content .android-download:not(.brand){padding:10px 14px}
+.footer-credit {font-size:13px;gap:10px}
