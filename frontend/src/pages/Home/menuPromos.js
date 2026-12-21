@@ -1,19 +1,16 @@
-const categories = [
-  { id: "chaap", name: "Chaaps", label: "Creamy, crispy & spicy", cta: "Explore chaaps", tone: "green", query: "chaap", match: f => /\bchaaps?\b/i.test(f.name ?? "") },
-  { id: "combo", name: "Combos", label: "More in one meal", cta: "Explore combos", tone: "amber", category: "Combo" },
-  { id: "momos", name: "Momos", label: "Steamed, fried & crispy", cta: "Explore momos", tone: "red", query: "momos", match: f => /\bmomos?\b/i.test(f.name ?? "") },
-  { id: "thali", name: "Thali", label: "A complete meal", cta: "Explore thalis", tone: "saffron", category: "Thali" },
-  { id: "pizza", name: "Pizza", label: "A slice for every craving", cta: "Explore pizzas", tone: "berry", category: "Pizza" },
-  { id: "chinese", name: "Chinese", label: "Noodles, rice & more", cta: "Explore Chinese", tone: "jade", category: "Chinese" },
-];
+import { RESTAURANT_DIRECTIONS_URL } from "../../lib/restaurantLocation.js";
 
-export function menuPromos(foods) {
-  const ready = foods.filter(f => f.available !== false && f.image);
-  return categories.flatMap(({ id, name, label, cta, tone, category, query, match }) => {
-    const candidates = ready.filter(match ?? (f => f.category === category));
-    const images = [...new Set(candidates.map(f => f.image))].slice(0, 2);
-    if (!images.length) return [];
-    const filter = new URLSearchParams(category ? { category } : { q: query });
-    return [{ id, name, label, cta, tone, images, to: "/menu?" + filter }];
-  });
+export function menuPromos(foods, activeOrder, canReorder) {
+  const has = pattern => foods.some(food => food.available !== false && pattern.test(food.name));
+  const slides = [
+    { id:"delivery", label:"Home delivery", name:"Lucknow se,", accent:"aapke ghar.", text:"Follow your order from our kitchen to your door.",
+      cta:activeOrder ? "Track order" : "Order now", to:activeOrder ? "/track/"+activeOrder._id : "/menu" },
+    has(/\bchaaps?\b/i) && { id:"chaap", label:"Soya chaap", name:"Chaap ka", accent:"chatkara!", text:"Find your favourite, from creamy to chatpati.", cta:"Explore chaap", to:"/menu?q=chaap" },
+    { id:"pickup", label:"Takeaway", name:"Order ahead,", accent:"pick it up.", text:"Choose takeaway at checkout and collect at Eldeco City.", cta:"Browse menu", to:"/menu" },
+    has(/\bmomos?\b/i) && { id:"momos", label:"Momo break", name:"Momos aur", accent:"teekhi chutney.", text:"Discover our vegetarian momo selection.", cta:"Explore momos", to:"/menu?q=momos" },
+    { id:"wallet", label:"Baithak Wallet", name:"Your balance,", accent:"at a glance.", text:"See every credit and payment in your wallet history.", cta:"Open wallet", to:"/profile#wallet" },
+    canReorder && { id:"reorder", label:"Order again", name:"Wahi wala", accent:"phir se?", text:"Pick a past order and review your favourites before checkout.", cta:"My orders", to:"/myorders" },
+    { id:"visit", label:"Eldeco City", name:"Milte hain", accent:"Apna Baithak.", text:"Visit our vegetarian restaurant in Lucknow.", cta:"Get directions", to:RESTAURANT_DIRECTIONS_URL, external:true, art:"/apna-baithak-storefront.webp?v=2" },
+  ];
+  return slides.filter(Boolean);
 }

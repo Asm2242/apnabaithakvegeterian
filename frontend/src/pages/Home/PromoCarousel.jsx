@@ -4,8 +4,8 @@ import { Link } from "react-router-dom";
 import { menuPromos } from "./menuPromos";
 import "./PromoCarousel.css";
 
-export default function PromoCarousel({ foods, imageUrl }) {
-  const slides = menuPromos(foods);
+export default function PromoCarousel({ foods, activeOrder, canReorder }) {
+  const slides = menuPromos(foods, activeOrder, canReorder);
   const rail = useRef(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -38,8 +38,8 @@ export default function PromoCarousel({ foods, imageUrl }) {
     left: ((next + count) % count) * rail.current.clientWidth,
     behavior: reduceMotion ? "instant" : "smooth",
   });
-  return <section className="menu-promo" aria-label="Featured menu categories"
-    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+  return <section className="menu-promo" aria-label="Apna Baithak highlights"
+    onPointerEnter={e => { if (e.pointerType === "mouse") setHovered(true); }} onPointerLeave={() => setHovered(false)}
     onFocus={() => setFocused(true)}
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
     <div className="menu-promo-rail" ref={rail}
@@ -50,22 +50,23 @@ export default function PromoCarousel({ foods, imageUrl }) {
         const { scrollLeft, clientWidth } = event.currentTarget;
         if (clientWidth) setIndex(Math.min(count - 1, Math.max(0, Math.round(scrollLeft / clientWidth))));
       }}>
-      {slides.map((slide, i) => <Link key={slide.id} className={`menu-promo-card menu-promo-${slide.tone}`}
-        to={slide.to} tabIndex={i === active ? 0 : -1} aria-hidden={i === active ? undefined : true}>
+      {slides.map((slide, i) => <Link key={slide.id} className={`menu-promo-card menu-promo-${slide.id}`}
+        to={slide.to} target={slide.external ? "_blank" : undefined} rel={slide.external ? "noreferrer" : undefined} tabIndex={i === active ? 0 : -1} aria-hidden={i === active ? undefined : true}>
         <div className="menu-promo-copy">
           <span className="menu-promo-kicker">{slide.label}</span>
-          <h2>{slide.name}</h2>
+          <h2>{slide.name}<em>{slide.accent}</em></h2>
+          <p>{slide.text}</p>
           <span className="menu-promo-cta">{slide.cta} <span aria-hidden="true">→</span></span>
         </div>
         <div className="menu-promo-art">
-          {slide.images.slice(0,1).map(image => <img key={image} src={imageUrl(image).replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)v/, "$1c_fill,w_880,h_640,q_auto,f_auto/v")} alt="" width="360" height="360" loading={i ? "lazy" : "eager"} decoding="async" /> )}
+          <img src={slide.art || `/campaign/${slide.id}.webp`} alt="" width="621" height="621" loading={i ? "lazy" : "eager"} decoding="async" />
         </div>
       </Link>)}
     </div>
     {count > 1 && <div className="menu-promo-controls">
       <button type="button" onClick={() => move(active - 1)} aria-label="Previous banner">‹</button>
       {slides.map((slide, i) => <button type="button" key={slide.id} className="menu-promo-dot"
-        aria-label={`Show ${slide.name} banner`} aria-current={i === active ? "true" : undefined}
+        aria-label={`Show ${slide.label} banner`} aria-current={i === active ? "true" : undefined}
         onClick={() => move(i)}><span /></button>)}
       <button type="button" onClick={() => move(active + 1)} aria-label="Next banner">›</button>
       {!reduceMotion && <button type="button" className="menu-promo-play" onClick={() => setPaused(!paused)}
@@ -82,5 +83,6 @@ PromoCarousel.propTypes = {
     category: PropTypes.string,
     available: PropTypes.bool,
   })).isRequired,
-  imageUrl: PropTypes.func.isRequired,
+  canReorder: PropTypes.bool,
+  activeOrder: PropTypes.shape({ _id: PropTypes.string }),
 };

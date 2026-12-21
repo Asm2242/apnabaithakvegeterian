@@ -1,5 +1,6 @@
 // Match the exact old upload so a new admin photo always takes precedence.
 export const dishPhotos = {
+  "https://res.cloudinary.com/juupj5xm/image/upload/v1797868593/apna-baithak/sczzmosemgwj9mmvsf4y.jpg": "/dishes/tikka.webp",
   "https://res.cloudinary.com/juupj5xm/image/upload/v1789763346/apna-baithak/xmqkwmcwpwu7jwpvn1vj.jpg": "/dishes/combo-150.webp",
   "https://res.cloudinary.com/juupj5xm/image/upload/v1789763382/apna-baithak/gfcvuuihvihnnxrmndko.jpg": "/dishes/combo-180.webp",
   "https://res.cloudinary.com/juupj5xm/image/upload/v1792395080/apna-baithak/qo0jfw73mbk73cnpravu.jpg": "/dishes/aloo-patties.webp",
