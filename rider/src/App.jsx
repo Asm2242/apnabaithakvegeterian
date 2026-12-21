@@ -447,7 +447,7 @@ function App() {
           </button>
         </div>
         <div className="trip-tools">
-          <span>Today · {today.length} completed · {formatAmount(today.filter(o=>o.paymentStatus==="COD" && o.cashCollected).reduce((n,o)=>n+o.amount,0))} cash on completed trips</span>
+          <span>Today · {today.length} completed · {formatAmount(today.filter(o=>o.paymentStatus==="COD" && o.cashCollected).reduce((n,o)=>n+o.amount,0))} restaurant cash on completed trips</span>
           <button type="button" onClick={async()=>{try{
             if(sound.current){await sound.current.close();sound.current=null;toast.info("Sound off");return;}
             sound.current=new AudioContext();await sound.current.resume();chime();toast.success("Sound on for this session");
@@ -485,9 +485,9 @@ function App() {
                  order={order} livePos={livePos}
                 busy={Boolean(orderBusy)} onStatus={setStatus} onCash={collectCash} onQr={openQr}
               />
-              {order.status==="OUT_FOR_DELIVERY" && <div className="trip-tools"><label>Signal dispatch <select disabled={!!orderBusy} value={order.riderIssue||""} onChange={e=>updateOrder(order,"issue",{riderIssue:e.target.value},"Dispatch updated")}>
+              {order.status==="OUT_FOR_DELIVERY" && <div className="trip-tools">{order.riderIssue ? <strong role="status">{order.riderIssue} · Awaiting admin approval</strong> : <label>Signal dispatch <select disabled={!!orderBusy} value={order.riderIssue||""} onChange={e=>{if(e.target.value && window.confirm("Report this to dispatch? Completion will be paused until the admin responds."))updateOrder(order,"issue",{riderIssue:e.target.value},"Dispatch notified")}}>
                 <option value="">No issue</option><option>Customer unreachable</option><option>Delivery blocked</option><option>Need assistance</option>
-              </select></label><a href="tel:+919454999442">Call dispatch</a></div>}
+              </select></label>}<a href="tel:+919454999442">Call dispatch</a></div>}
               </div>
             ))}
           </div>

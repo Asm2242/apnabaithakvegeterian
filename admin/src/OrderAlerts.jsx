@@ -33,6 +33,7 @@ function playRingtone(context) {
 }
 
 export default function OrderAlerts({ token, api, onOrders }) {
+  const [issues,setIssues]=useState([]);
   const [alerts, setAlerts] = useState([]);
   const [pending, setPending] = useState([]);
   const [acknowledged, setAcknowledged] = useState(readAcknowledged);
@@ -63,14 +64,22 @@ export default function OrderAlerts({ token, api, onOrders }) {
       busy = true;
       clearTimeout(timer);
       try {
-        const { data } = await client.get("/api/order/alerts", { signal: controller.signal, timeout: 8000 });
+        const { data } = await client.get("/api/order/alerts?dispatch=1", { signal: controller.signal, timeout: 8000 });
         if (controller.signal.aborted) return;
         if (!data.success || !Array.isArray(data.data)) throw new Error("Could not check orders");
         const placed = data.data.filter((order) => order.status === "PLACED");
         const incoming = placed.filter((order) => !seen.has(order._id));
         placed.forEach((order) => seen.add(order._id));
         const placedIDs = new Set(placed.map((order) => order._id));
-        setPending([...placedIDs]);
+        const reports=(data.issues || []).map(issue=>({...issue,key:[issue._id,issue.riderIssueAt,issue.riderIssue].join(":")}));
+        const fresh=reports.filter(issue=>!seen.has(issue.key));
+        reports.forEach(issue=>seen.add(issue.key));
+        setIssues(reports);
+        setPending([...placedIDs,...reports.map(issue=>issue.key)]);
+        if (seeded && fresh.length) {
+          toast.warn("Rider report · "+fresh[0].riderIssue);
+          window.dispatchEvent(new Event("apna-admin-new-orders"));
+        }
         setAlerts((previous) => [...placed, ...previous.filter((order) => !placedIDs.has(order._id)).slice(0, 25)]);
         setConnected(true);
         if (seeded && incoming.length) {
@@ -145,6 +154,14 @@ export default function OrderAlerts({ token, api, onOrders }) {
         <header><h2 id="order-alert-heading">Order notifications</h2><button type="button" autoFocus aria-label="Close notifications" onClick={() => dialog.current.close()}>×</button></header>
         <p role="status">{connected === null ? "Connecting…" : connected ? "Watching for new orders" : "Connection interrupted. Retrying…"}</p>
         <button type="button" aria-pressed={sound} onClick={toggleSound}>{sound ? "Mute ringtone" : "Enable ringtone"}</button>
+        {issues.length>0 && <section className="dispatch-reports">
+          <h3>Riders needing help</h3>
+          <ul>{issues.map(issue=><li key={issue.key}>
+            <strong>#{issue._id.slice(-6).toUpperCase()} · {issue.riderIssue}</strong>
+            <button type="button" onClick={()=>{dialog.current.close();onOrders(issue._id)}}>Review delivery</button>
+            {unread.has(issue.key) && <button type="button" onClick={()=>markRead(issue.key)}>Mark as read</button>}
+          </li>)}</ul>
+        </section>}
         {alerts.length === 0 ? <p>No new orders in this session.</p> : (
           <ul>{alerts.map((order) => (
             <li key={order._id}>

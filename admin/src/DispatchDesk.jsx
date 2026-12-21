@@ -87,7 +87,7 @@ function csvCell(value) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
-function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, now, onUpdate, onRefund }) {
+function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, now, onUpdate, onRefund, onResume }) {
   const selectRider = useRef(null);
   const printTicket = (event) => {
     if (!window.CSS?.supports("selector(:has(*))")) {
@@ -152,6 +152,10 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
         ))}
       </div>
       {order.riderIssue && <strong role="status">Rider report · {order.riderIssue}</strong>}
+      {order.riderIssue && order.status==="OUT_FOR_DELIVERY" && <div className="refund-panel">
+        <p>Delivery paused. Contact the rider or customer before continuing.</p>
+        <button type="button" disabled={busy} onClick={()=>onResume(order)}>Allow rider to continue</button>
+      </div>}
       {order.status==="CANCELLED" && order.paymentStatus==="PAID" && <div className="refund-panel">
         <strong>{order.paymentMethod==="wallet"?"Wallet released":order.refundState||"Refund review required"}</strong>
         {order.paymentMethod==="online" && order.razorpayPaymentId && <>
@@ -218,7 +222,7 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
   );
 }
 
-export default function DispatchDesk({ token, api, RiderSignal }) {
+export default function DispatchDesk({ token, api, RiderSignal, report, clearReport }) {
   const [orders, setOrders] = useState([]);
   const [autoPrint,setAutoPrint]=useState(()=>localStorage.getItem("ab_auto_kot")==="yes");
   const [riders, setRiders] = useState([]);
@@ -305,6 +309,19 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
     }
   };
 
+  async function resumeDelivery(order){
+    if(saving.current || !window.confirm("Allow delivery to continue for #"+order._id.slice(-6)+"?"))return;
+    saving.current=true;
+    setSavingOrder(order._id);
+    try{
+      const {data}=await api(token).post("/api/rider/resolve-issue",{
+        orderId:order._id,riderIssue:order.riderIssue,riderIssueAt:order.riderIssueAt
+      },{timeout:10000});
+      if(data.success) toast.success(data.message); else toast.error(data.message);
+    }catch{toast.error("Refresh to check the delivery status.");}
+    finally{saving.current=false;setSavingOrder(null);load();}
+  }
+
   async function refund(order,approve){
     if(saving.current)return;
     if(approve&&!window.confirm("Return "+money.format(order.amount)+" to the original payment method for #"+order._id.slice(-6)+"? Confirm there is no pending refund in Razorpay."))return;
@@ -317,6 +334,12 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
     finally{saving.current=false;setSavingOrder(null);load();}
   }
   const [expenses,setExpenses]=useState("");
+  useEffect(() => {
+    if(!report) return;
+    setQueue("issues"); setQuery(report.id); setFilter("all"); setPaymentFilter("all"); setMode("all");
+    clearReport();
+    window.dispatchEvent(new Event("apna-admin-new-orders"));
+  },[report]);
   const currentQueue = QUEUES.find(({ key }) => queue === key);
   const needle = query.trim().replace(/^#/, "").toLowerCase();
   const shown = orders.filter((order) =>
@@ -418,7 +441,7 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
       {(orderError || riderError) && <p className="desk-message" role="status">{orderError ? "Order refresh failed. Showing the last available results." : "Rider roster refresh failed. Check it again before assigning an order."}</p>}
       {!updatedAt && refreshing ? <p className="desk-message" role="status">Loading orders…</p> : shown.length ? (
         <div className="desk-order-grid">
-          {shown.map((order) => <OrderCard key={order._id} order={order} riders={riders} riderLoad={riderLoad} busy={Boolean(savingOrder) || orderError} riderError={riderError} now={updatedAt || Date.now()} onUpdate={update} onRefund={refund} RiderSignal={RiderSignal} />)}
+          {shown.map((order) => <OrderCard key={order._id} order={order} riders={riders} riderLoad={riderLoad} busy={Boolean(savingOrder) || orderError} riderError={riderError} now={updatedAt || Date.now()} onUpdate={update} onRefund={refund} onResume={resumeDelivery} RiderSignal={RiderSignal} />)}
         </div>
       ) : (
         <div className="desk-empty"><p>{orderError && !updatedAt ? "Orders could not be loaded." : "No orders match these filters."}</p><button type="button" onClick={orderError && !updatedAt ? load : reset}>{orderError && !updatedAt ? "Try again" : "Clear filters"}</button></div>

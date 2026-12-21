@@ -28,3 +28,7 @@
 .order-alert-dialog p, .order-alert-dialog ul { margin: 12px 0; }
 .order-alert-dialog ul { list-style: none; padding: 0; }
 .order-alert-dialog li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding-block: 10px; border-bottom: 1px solid #a58d7460; }
+.dispatch-reports {margin-top:16px;border-left:4px solid #df7724;background:#df772416;border-radius:10px;padding:12px}
+.dispatch-reports strong {width:100%;overflow-wrap:anywhere}
+.dispatch-reports button {min-height:44px}
+.dispatch-reports ul {margin-bottom:0}

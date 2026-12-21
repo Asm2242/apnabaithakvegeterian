@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 
 const orderSchema = new mongoose.Schema({
-    riderIssue:String,
+    riderIssue:String, riderIssueAt:Date,
+    dispatchDecisions:{type:[{issue:String,reportedAt:Date,approvedBy:String,at:Date}],select:false},
     secureDrop:Boolean, dropBlockedUntil:Date,
     attemptKey:{type:String,unique:true,sparse:true},
     userId: { type: String, required: true },

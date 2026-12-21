@@ -320,6 +320,12 @@ export const listOrderAlerts = async (_req, res) => {
       status: "PLACED"
     }).select("amount mode date status").sort({ date: -1, _id: -1 }).limit(100).lean();
     const extra={};
+    if (_req.query?.dispatch === "1") {
+      extra.issues = await orderModel.find({
+        status:"OUT_FOR_DELIVERY", paymentStatus:{$in:["COD","PAID"]},
+        riderIssue:{$in:["Customer unreachable","Delivery blocked","Need assistance"]}
+      }).select("riderIssue riderIssueAt").sort({riderIssueAt:-1}).lean();
+    }
     if(_req.query?.desk==="1"){
       const [messages,requests]=await Promise.all([
         Message.find({from:"customer",readAt:null}).select("_id").sort({_id:-1}).limit(200).lean(),

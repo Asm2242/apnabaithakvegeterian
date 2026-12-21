@@ -82,6 +82,7 @@ const updateDeliveryStatus = async (req, res) => {
             return res.json({ success: false, message: "Order already closed" });
         }
         if (status === "DELIVERED") {
+            if(order.riderIssue) return res.json({success:false,message:"Waiting for dispatch approval."});
             if (!await checkDrop(order,req.body.dropCode)) return res.json({success:false,message:"Check delivery code and retry in 10 seconds."});
             const error = validateHandoff(order);
             if (error) return res.json({ success: false, message: error });
@@ -91,7 +92,7 @@ const updateDeliveryStatus = async (req, res) => {
         }
         if (order.status === status) return res.json({ success: true, message: "Status updated" });
         const result = await orderModel.updateOne(
-            { _id: order._id, riderId: req.body.userId, status: order.status, paymentStatus: order.paymentStatus,
+            { _id: order._id, riderId: req.body.userId, status: order.status, riderIssue:{$in:[null,""]}, paymentStatus: order.paymentStatus,
               ...(status === "DELIVERED" && order.paymentStatus === "COD" && { cashCollected: true }) },
             { $set: orderStatusUpdate(status) }
         );

@@ -903,6 +903,7 @@ function Overview({ token, onTab }) {
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("ab_admin_token") || "");
+  const [report,setReport]=useState(null);
   const [tab, setTab] = useState("orders");
   const [chatCustomer, setChatCustomer] = useState("");
   const [theme, setTheme] = useState(localStorage.getItem("ab_admin_theme") || "light");
@@ -935,7 +936,7 @@ function App() {
         <div className="admin-header-top">
           <div className="admin-brand"><img src="/apna-brand-192.png" width="40" height="40" alt="" /><strong>Apna Baithak</strong><span>Admin</span></div>
           <div className="admin-header-actions">
-            <OrderAlerts key={token} token={token} api={api} onOrders={() => setTab("orders")} />
+            <OrderAlerts key={token} token={token} api={api} onOrders={id => {setReport(id ? {id} : null); setTab("orders")}} />
             <button type="button" className="theme-btn" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
               {theme === "dark" ? "☀️" : "🌙"}
             </button>
@@ -953,7 +954,7 @@ function App() {
       <main>
         {tab === "overview" && <Overview token={token} onTab={setTab} />}
         {tab === "operations" && <Operations client={api(token)} />}
-        {tab === "orders" && <DispatchDesk token={token} api={api} RiderSignal={RiderSignal} />}
+        {tab === "orders" && <DispatchDesk report={report} clearReport={()=>setReport(null)} token={token} api={api} RiderSignal={RiderSignal} />}
         {tab === "kitchen" && <Kitchen client={api(token)} />}
         {tab === "requests" && <Requests token={token} />}
         {tab === "foods" && <Foods token={token} apiBase={API} />}
