@@ -21,6 +21,7 @@ const foodSchema = new mongoose.Schema({
     allergens: String,
     spice: String,
     extras: { type: [{ _id:false, name:String, price:Number }], default:undefined },
+    publishedAt: Date,
     sortOrder: { type: Number, default: 0 }
 })
 

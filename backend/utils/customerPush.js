@@ -1,3 +1,4 @@
+import { menuNotice } from "./menuNotice.js";
 import mongoose from "mongoose";
 import * as webPush from "web-push";
 import PushSubscription from "../models/pushSubscriptionModel.js";
@@ -71,16 +72,21 @@ export async function sendCustomerPush(filter, payload) {
 }
 
 let menuTimer;
-export function queueMenuPush() {
-    if (menuTimer) return;
+const newDishNames = new Set();
+
+export function queueMenuPush({ newDishName } = {}) {
+    const name = typeof newDishName === "string" ? newDishName.trim() : "";
+    const wasNamed = newDishNames.size > 0;
+    if (name) newDishNames.add(name);
+    if (menuTimer && (!name || wasNamed)) return;
+    // Give staff time to add several dishes without a push for every item.
+    if (menuTimer) clearTimeout(menuTimer);
     menuTimer = setTimeout(() => {
         menuTimer = undefined;
-        sendCustomerPush({ menuUpdates: true }, {
-            title: "Apna Baithak menu update",
-            body: "Our menu has changed. See what’s available today.",
-            url: "/menu",
-            tag: "apna-menu-update"
-        }).catch((error) => console.error("Menu push failed", error.name));
-    }, 2500);
+        const payload = menuNotice([...newDishNames]);
+        newDishNames.clear();
+        sendCustomerPush({ menuUpdates: true }, payload)
+            .catch((error) => console.error("Menu push failed", error.name));
+    }, name ? 180_000 : 2500);
     menuTimer.unref();
 }

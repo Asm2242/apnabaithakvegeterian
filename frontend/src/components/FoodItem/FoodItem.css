@@ -58,7 +58,8 @@
 .food-card-tags,.food-card-rating,.food-card-wish {position:absolute;top:10px;left:10px}
 .food-card-tags,.food-card-rating {pointer-events:none}
 .food-tag,.food-card-rating {font-size:12px;font-weight:600;color:#fff;background:#54200bdd;padding:5px 10px;border-radius:9px}
-.food-card-tags {display:flex}
+.food-card-tags {display:flex;gap:5px}
+.food-tag.new-dish-tag{background:#226447;color:#fff;font-weight:800;letter-spacing:.06em}
 .food-card-rating {top:auto;bottom:8px;left:10px;background:#256032}
 .food-card-wish {display:grid;place-items:center;left:auto;right:9px;top:8px;width:36px;height:36px;border-radius:50%;border:0;background:white;color:#492818}
 .food-card-wish.active {color:#c73624}
