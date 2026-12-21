@@ -54,3 +54,13 @@ export function extrasFor(food) {
     return [{name:"Extra butter",price:10}];
   return [];
 }
+
+// Older single-size records can have zero placeholders in both portion fields.
+// The stored regular price is authoritative. Never treat placeholders as free sizes.
+export function hasEmptyPortions(food) {
+  return !food.isPizza && food.price > 0 && food.halfPrice === 0 && food.fullPrice === 0;
+}
+
+export function menuView(food) {
+  return {...food, ...(hasEmptyPortions(food) ? {halfPrice:null,fullPrice:null} : {}), extras:extrasFor(food)};
+}

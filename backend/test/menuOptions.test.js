@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dishOptions,extrasFor,configuredPrice } from "../utils/dishOptions.js";
+import { dishOptions,extrasFor,configuredPrice,menuView } from "../utils/dishOptions.js";
 import { menuPrice,giftLine } from "../utils/delivery.js";
 import { portionPrice,servingKey } from "../../frontend/src/lib/portions.js";
 import { indexFoodSearch,scoreFoodSearch } from "../../frontend/src/lib/foodSearch.js";
@@ -59,4 +59,19 @@ test("pack unit prices compare like units only",()=>{
   assert.equal(packRate("Curd · 400 g",37),"₹9.25 / 100 g");
   assert.equal(packRate("Milk · 1 L",68),"₹68 / litre");
   assert.equal(packRate("Unknown",50),"");
+});
+
+test("two empty portion fields present a single regular price and reject stale size keys",()=>{
+  const food={name:"Double Masala Maggi",category:"Maggi",price:60,halfPrice:0,fullPrice:0,available:true};
+  const menu=menuView(food);
+  assert.equal(menu.halfPrice,null);
+  assert.equal(menu.fullPrice,null);
+  assert.equal(portionPrice(menu,"Regular"),60);
+  assert.equal(configuredPrice(food,"Regular + Extra cheese",menuPrice),80);
+  assert.equal(portionPrice(menu,"Regular + Extra cheese"),80);
+  for(const key of ["Half","Full","Half + Extra cheese","Full + Extra cheese"]){
+    assert.equal(configuredPrice(food,key,menuPrice),null);
+    assert.equal(portionPrice(menu,key),null);
+  }
+  assert.equal(menuPrice({...food,halfPrice:40,fullPrice:80},"Half"),40);
 });

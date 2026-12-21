@@ -1,4 +1,4 @@
-import { dishOptions, extrasFor } from "../utils/dishOptions.js";
+import { dishOptions, menuView } from "../utils/dishOptions.js";
 import { restocked } from "./stockAlerts.js";
 import { queueMenuPush } from "../utils/customerPush.js";
 import foodModel from "../models/foodModel.js";
@@ -76,7 +76,7 @@ const suggestDishes = (fileKey, foods, topN = 3) => {
 const listFood = async (req, res) => {
     try {
         const foods = await foodModel.find({}).lean();
-        res.json({ success: true, data: foods.map(f => ({...f,extras:extrasFor(f)})) })
+        res.json({ success: true, data: foods.map(menuView) })
     } catch (error) {
         console.log(error);
         res.json({ success: false, message: "Error" })
@@ -89,7 +89,7 @@ const getFoodById = async (req, res) => {
     try {
         const food = await foodModel.findById(req.params.id).lean();
         if (!food) return res.json({ success: false, message: "Dish nahi mila" });
-        res.json({ success: true, data: {...food,extras:extrasFor(food)} });
+        res.json({ success: true, data: menuView(food) });
     } catch (error) {
         res.json({ success: false, message: "Error" });
     }
