@@ -25,3 +25,15 @@ test("completion alone never unlocks uncollected COD rewards", () => {
   assert.equal(ledger([{...delivered,cashCollected:true}]).balance,15);
   assert.equal(ledger([{...delivered,paymentStatus:"PAID"}]).balance,15);
 });
+
+import { orderingState } from "../utils/shopHours.js";
+
+test("daily checkout in IST with an independent manual pause", () => {
+  const at = (time, enabled = true) => orderingState(enabled, new Date("2026-08-01T" + time + "Z"));
+  assert.equal(at("01:59:59").acceptingOrders, false);
+  assert.equal(at("02:00:00").acceptingOrders, true);
+  assert.equal(at("16:29:59").acceptingOrders, true);
+  assert.equal(at("16:30:00").closedForHours, true);
+  assert.equal(at("19:00:00").acceptingOrders, false);
+  assert.deepEqual(at("06:00:00", false), { acceptingOrders:false, closedForHours:false });
+});

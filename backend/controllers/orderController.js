@@ -1,3 +1,4 @@
+import { orderingState } from "../utils/shopHours.js";
 import { needsCash, validateHandoff } from "../utils/checkoutSafety.js";
 import { orderStatusUpdate } from "../utils/orderProgress.js";
 import Razorpay from "razorpay";
@@ -51,12 +52,13 @@ export async function checkDelivery(req, res) {
 // GET /api/order/config — public shop config for checkout (no auth needed)
 const getConfig = async (req, res) => {
   try {
+    res.set("Cache-Control", "no-store");
     const settings = await getAllSettings();
     res.json({
       success: true,
       data: {
         onlinePayment: Boolean(settings.onlinePayment),
-        acceptingOrders: settings.acceptingOrders !== false,
+        ...orderingState(settings.acceptingOrders),
         // key_id is public by design — frontend reads it from here so
         // test/live mismatch between deploy envs can never happen again
         razorpayKeyId: process.env.RAZORPAY_KEY_ID || "",
@@ -70,13 +72,15 @@ const getConfig = async (req, res) => {
 // POST /api/order/place (auth) — supports online (Razorpay) + COD
 const placeOrder = async (req, res) => {
   try {
-    const { userId, items, address, landmark, notes, mode, paymentMethod, otpVerified, couponCode, lat, lng } = req.body;
+    const { userId, items, address, landmark, notes, mode, paymentMethod, couponCode, lat, lng } = req.body;
 
-    if (await getSetting("acceptingOrders") === false) {
+    const state = orderingState(await getSetting("acceptingOrders"));
+    if (!state.acceptingOrders) {
       return res.status(409).json({
         success: false,
         code: "ORDERS_PAUSED",
-        message: "The kitchen is temporarily paused. Please try again shortly."
+        closedForHours: state.closedForHours,
+        message: state.closedForHours ? "We take orders daily from 7:30 AM to 10 PM IST." : "The kitchen is temporarily paused. Please try again shortly."
       });
     }
 
@@ -90,12 +94,12 @@ const placeOrder = async (req, res) => {
     if (paymentMethod === "online" && !(await isOnlinePaymentOn())) {
       return res.json({ success: false, message: "Online payment abhi available nahi hai. Cash on Delivery chuno." });
     }
-    if (!otpVerified) {
-      return res.json({ success: false, message: "Verify OTP before ordering" });
-    }
     const user = await userModel.findById(userId);
     if (!user || !user.active) {
       return res.json({ success: false, message: "Account disabled" });
+    }
+    if (user.role !== "customer" || !user.phoneVerified) {
+      return res.json({ success: false, message: "Sign in with your verified mobile number to order." });
     }
     const addr = typeof address === "string" ? { street: address } : (address || {});
     if (mode !== "takeaway" && String(addr.street || "").trim().length < 10) {

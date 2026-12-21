@@ -48,6 +48,7 @@ const PlaceOrder = () => {
   const [confirmedAddress, setConfirmedAddress] = useState(null);
   const [editingPin, setEditingPin] = useState(false);
   const [onlineOn, setOnlineOn] = useState(true);
+  const [closedForHours, setClosedForHours] = useState(false);
   const [acceptingOrders, setAcceptingOrders] = useState(true);
   const [rzpKey, setRzpKey] = useState(import.meta.env.VITE_RAZORPAY_KEY_ID || "");
 
@@ -120,6 +121,7 @@ const PlaceOrder = () => {
         const { data } = await axios.get(url + "/api/order/config", { signal: controller.signal, timeout: 8000 });
         if (!data.success || controller.signal.aborted) return;
         setOnlineOn(Boolean(data.data.onlinePayment));
+        setClosedForHours(Boolean(data.data.closedForHours));
         setAcceptingOrders(data.data.acceptingOrders !== false);
         if (data.data.razorpayKeyId) setRzpKey(data.data.razorpayKeyId);
       } catch { /* Order submission checks the current setting on the server. */ }
@@ -326,7 +328,11 @@ const PlaceOrder = () => {
       const rzp = new window.Razorpay(options);
       rzp.open();
     } catch (error) {
-      if (error.response?.data?.code === "ORDERS_PAUSED") setAcceptingOrders(false);
+      if (error.response?.data?.code === "ORDERS_PAUSED") {
+        setClosedForHours(Boolean(error.response.data.closedForHours));
+        setAcceptingOrders(false);
+      }
+      if (error.response?.data?.code === "ZONE_CHANGED") quote.retry();
       toast.error(error.response?.data?.message || "Error placing order");
       setPlacing(false);
     }
@@ -362,7 +368,7 @@ const PlaceOrder = () => {
         <div><Link to="/cart" className="checkout-back-link">Back to cart</Link><h1>Checkout</h1></div>
         <div className="checkout-shop"><strong>Apna Baithak</strong><span>Eldeco City, Lucknow</span></div>
       </header>
-      {!acceptingOrders && <p className="pay-off-note" role="status">The kitchen has paused new orders. Your cart is saved. Try again shortly.</p>}
+      {!acceptingOrders && <p className="pay-off-note" role="status">{closedForHours ? "We're closed. Order daily from 7:30 AM to 10 PM IST. Your cart is saved." : "The kitchen has paused new orders. Your cart is saved. Try again shortly."}</p>}
       <div className="checkout-layout">
         <div className="checkout-main">
           <div className="mode-toggle" role="group" aria-label="Order type">
@@ -570,7 +576,7 @@ const PlaceOrder = () => {
             {step === "payment" && (
               <div className="checkout-pay-actions">
                 <button className="place-order-submit" type="submit" form="checkout-order-form" disabled={rewards.invalid || walletChecking || !ready || placing || orderingOffline || !acceptingOrders || subtotal <= 0}>
-                  {!ready ? "Check delivery location" : orderingOffline ? "Reconnect to order" : !acceptingOrders ? "Orders paused" : placing ? "Processing…" : !grand ? "Place order · ₹0" : payment === "online" ? `Pay ₹${grand}` : `Place order · ₹${grand}`}
+                  {!ready ? "Check delivery location" : orderingOffline ? "Reconnect to order" : !acceptingOrders ? (closedForHours ? "Opens at 7:30 AM" : "Orders paused") : placing ? "Processing…" : !grand ? "Place order · ₹0" : payment === "online" ? `Pay ₹${grand}` : `Place order · ₹${grand}`}
                 </button>
                 {grand > 0 && payment === "online" && <p className="secure-note">Secure online payment by Razorpay</p>}
               </div>
