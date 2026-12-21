@@ -1,3 +1,4 @@
+import {dispatchWindow} from "../utils/dispatchWindow.js";
 import {checkDrop} from "../utils/dropCode.js";
 import { validateHandoff } from "../utils/checkoutSafety.js";
 import { orderStatusUpdate } from "../utils/orderProgress.js";
@@ -55,8 +56,7 @@ const loginRider = async (req, res) => {
 // Orders assigned to this rider (OUT_FOR_DELIVERY + recent delivered)
 const myOrders = async (req, res) => {
     try {
-        const orders = await orderModel.find({ riderId: req.body.userId, paymentStatus: { $in: ["PAID", "COD"] }, mode: { $ne: "takeaway" } })
-            .sort({ date: -1 }).limit(50);
+        const orders = await dispatchWindow(orderModel, { riderId: req.body.userId, paymentStatus: { $in: ["PAID", "COD"] }, mode: { $ne: "takeaway" } }, 50);
         res.json({ success: true, data: orders });
     } catch (error) {
         console.log(error);

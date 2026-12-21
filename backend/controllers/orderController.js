@@ -1,3 +1,4 @@
+import {dispatchWindow} from "../utils/dispatchWindow.js";
 import {matchesPayment} from "../utils/paymentEvents.js";
 import Message from "../models/customerMessageModel.js";
 import OrderRequest from "../models/orderRequestModel.js";
@@ -304,7 +305,7 @@ const markFailed = async (req, res) => {
 
 const listOrders = async (req, res) => {
   try {
-    const orders = await orderModel.find({}).sort({ date: -1 }).limit(200);
+    const orders = await dispatchWindow(orderModel, {}, 200);
     res.json({ success: true, data: orders });
   } catch (error) {
     console.log(error);
