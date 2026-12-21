@@ -1,3 +1,4 @@
+import { hasEmptyPortions } from "./dishOptions.js";
 import { roadMetres } from "./roadRoute.js";
 
 // Coordinates are { lat, lng } throughout, including the admin map.
@@ -72,6 +73,7 @@ export async function deliveryZone(zone, pin, route = roadMetres) {
 
 export function menuPrice(food, size) {
   if (!food?.available) return null;
+  if (hasEmptyPortions(food)) return size === "Regular" ? food.price : null;
   if (food.isPizza) {
     if (size === "Small") return food.halfPrice ?? Math.round(food.price / 2);
     if (size === "Regular") return food.fullPrice ?? food.price;
