@@ -1,3 +1,4 @@
+import Operations from "./Operations";
 import { lazy, Suspense } from "react";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +15,7 @@ import "./Workspace.css";
 
 const sections = [
   ["overview", "Overview", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  ["operations","Day book","M4 3h16v18H4z M8 7h8 M8 12h8 M8 17h4"],
   ["orders", "Orders", "M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z M9 8h6 M9 12h6"],
   ["requests", "Requests", "M4 5h16v13H4z M4 5l8 7 8-7"],
   ["foods", "Menu", "M2 17h20 M4 17a8 8 0 0 1 16 0 M12 9V5 M10 5h4 M5 20h14"],
@@ -940,6 +942,7 @@ function App() {
       </header>
       <main>
         {tab === "overview" && <Overview token={token} onTab={setTab} />}
+        {tab === "operations" && <Operations client={api(token)} />}
         {tab === "orders" && <DispatchDesk token={token} api={api} RiderSignal={RiderSignal} />}
         {tab === "requests" && <Requests token={token} />}
         {tab === "foods" && <Foods token={token} apiBase={API} />}

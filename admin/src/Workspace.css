@@ -95,3 +95,9 @@ button:focus-visible, a:focus-visible, .staff-login input:focus-visible, .switch
 @media (prefers-reduced-motion:reduce) {
   .admin *, .staff-login * { animation:none !important; transition:none !important; }
 }
+.ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:16px}
+.ops header{display:flex;align-items:center;flex-wrap:wrap;gap:12px;grid-column:1/-1}
+.ops :is(label,input,select){display:block;max-width:100%;margin-block:8px}
+.ops .card{min-width:0;overflow-wrap:anywhere;margin:0}
+.ops .card p{padding-block:6px}
+.ops a{color:#00624b;text-decoration:underline}

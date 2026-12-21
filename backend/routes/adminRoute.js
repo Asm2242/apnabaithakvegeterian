@@ -1,3 +1,4 @@
+import operations from "./operations.js";
 import express from 'express';
 import { listCustomers, setCustomerActive, stats, getSettings, updateSettings } from '../controllers/adminController.js';
 import { chat } from '../controllers/botController.js';
@@ -5,6 +6,7 @@ import { adminAuth } from '../middleware/auth.js';
 
 import Order from "../models/orderModel.js";
 const adminRouter = express.Router();
+adminRouter.use("/operations",operations);
 adminRouter.get("/rewards",adminAuth,async(req,res)=>{
   try {
     const [totals]=await Order.aggregate([
