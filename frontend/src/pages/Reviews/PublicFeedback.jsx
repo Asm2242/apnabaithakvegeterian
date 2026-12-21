@@ -1,9 +1,12 @@
+import { useLocation } from "react-router-dom";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
 import { StoreContext } from "../../Context/StoreContext";
 import ReviewCards from "./ReviewCards";
 
 export default function PublicFeedback() {
+  const { key } = useLocation();
+  useEffect(() => { setPage(1); }, [key]);
   const { url } = useContext(StoreContext);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState(null);
@@ -18,10 +21,10 @@ export default function PublicFeedback() {
         if (!controller.signal.aborted) setResult({ page, error: true });
       });
     return () => controller.abort();
-  }, [url, page]);
+  }, [url, page, key]);
 
   const current = result?.page === page ? result : null;
-  const messages = current?.data?.map((item) => ({ ...item, comment: item.message }));
+  const messages = current?.data?.map((item) => ({ ...item, userName:item.publicName, comment: item.message }));
   return (
     <section className="public-reviews">
       <h1>Customer feedback</h1>

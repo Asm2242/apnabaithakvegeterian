@@ -176,7 +176,7 @@ export default function Home() {
     {feedback.length > 0 && <section className="home-section">
       <div className="home-section-head"><h2>Customer feedback</h2><Link to="/feedback">Read feedback</Link></div>
       <ReviewCards apiUrl={url} reviews={feedback.map(item => ({
-        _id: item._id, rating: item.rating, comment: item.message, createdAt: item.createdAt
+        _id: item._id, userName:item.publicName, rating: item.rating, comment: item.message, createdAt: item.createdAt
       }))}/>
     </section>}
   </div>;
