@@ -1,3 +1,4 @@
+import {kitchenPrint} from "./kitchenPrint";
 import axios from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
@@ -219,6 +220,7 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
 
 export default function DispatchDesk({ token, api, RiderSignal }) {
   const [orders, setOrders] = useState([]);
+  const [autoPrint,setAutoPrint]=useState(()=>localStorage.getItem("ab_auto_kot")==="yes");
   const [riders, setRiders] = useState([]);
   const [queue, setQueue] = useState("all");
   const [filter, setFilter] = useState("all");
@@ -291,6 +293,9 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
       if (!response.data.success) throw new Error(response.data.message || "Could not update order.");
       setOrders((previous) => previous.map((entry) => entry._id === order._id ? { ...entry, status, ...(confirmPickupCash && {cashCollected:true}), ...(riderId ? { riderId } : {}) } : entry));
       toast.success(riderId ? "Rider assignment saved" : "Order status updated");
+      if(autoPrint && status==="CONFIRMED" && order.status==="PLACED"){
+        try{kitchenPrint(order);}catch{toast.error("Order accepted. Use Print kitchen ticket to print manually.");}
+      }
     } catch (error) {
       toast.error(axios.isAxiosError(error) ? error.response?.data?.message || "Could not update order." : error.message);
     } finally {
@@ -363,6 +368,7 @@ export default function DispatchDesk({ token, api, RiderSignal }) {
       <div className="desk-banner">
         <div><p>ORDERS · LUCKNOW</p><h2 id="dispatch-title">Dispatch desk</h2></div>
         <div className="desk-banner-actions">
+          <label><input type="checkbox" checked={autoPrint} onChange={e=>{setAutoPrint(e.target.checked);localStorage.setItem("ab_auto_kot",e.target.checked?"yes":"no");}}/> Print KOT when I accept an order</label>
           <span>{riderError ? "Roster unavailable" : updatedAt ? `${onDuty} ${onDuty === 1 ? "rider" : "riders"} on duty` : "Loading roster…"}</span>
           <button type="button" disabled={refreshing || Boolean(savingOrder)} onClick={load}>{refreshing ? "Refreshing…" : "Refresh"}</button>
         </div>
