@@ -85,6 +85,20 @@ function App() {
   const [dutyClock, setDutyClock] = useState(Date.now);
   const lastSent = useRef(0);
   const request = useRef(0);
+  const known=useRef(null);
+  const sound=useRef(null);
+  function chime(){
+    const ctx=sound.current;
+    if(!ctx)return;
+    for(const delay of [0,.22]){
+      const note=ctx.createOscillator(),volume=ctx.createGain();
+      note.connect(volume).connect(ctx.destination);
+      note.frequency.value=delay?880:660;
+      volume.gain.value=.09;
+      note.start(ctx.currentTime+delay);
+      note.stop(ctx.currentTime+delay+.16);
+    }
+  }
 
   const auth = { headers: { token }, timeout: 10000 };
 
@@ -164,6 +178,7 @@ function App() {
     setQrUrl("");
     setQuery("");
     setEmail("");
+    known.current=null;
     setOrders([]);
     setQueueState("loading");
     setLastSync(null);
@@ -199,6 +214,12 @@ function App() {
         return;
       }
       if (!data.success || !Array.isArray(data.data)) throw new Error();
+      const ids=data.data.filter(isOpen).map(o=>o._id);
+      if(known.current && ids.some(id=>!known.current.has(id))){
+        toast.info("New assignment");
+        try{chime();}catch{/* Visual alert remains available. */}
+      }
+      known.current=new Set(ids);
       setOrders(data.data);
       setQueueState("ready");
       setLastSync(Date.now());
@@ -390,6 +411,9 @@ function App() {
   const cashOrders = orders.filter(hasCashDue);
   const history = orders.filter((order) => !isOpen(order));
   const delivered = history.filter((order) => order.status === "DELIVERED");
+  const day=d=>new Date(d).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"});
+  const today=delivered.filter(o=>o.statusTimes?.DELIVERED && day(o.statusTimes.DELIVERED)===day(Date.now()));
+  const stops=enRoute.filter(o=>Number.isFinite(o.lat)&&Number.isFinite(o.lng)).slice(0,4).map(o=>o.lat+","+o.lng);
   const filtered = { active, pickup: pickups, dropoff: enRoute, cash: cashOrders, history }[view];
   const search = query.trim().replace(/^#/, "").toLowerCase();
   const visible = search ? filtered.filter((order) =>
@@ -422,6 +446,15 @@ function App() {
             <Icon name="refresh" />Refresh
           </button>
         </div>
+        <div className="trip-tools">
+          <span>Today · {today.length} completed · {formatAmount(today.filter(o=>o.paymentStatus==="COD" && o.cashCollected).reduce((n,o)=>n+o.amount,0))} cash on completed trips</span>
+          <button type="button" onClick={async()=>{try{
+            if(sound.current){await sound.current.close();sound.current=null;toast.info("Sound off");return;}
+            sound.current=new AudioContext();await sound.current.resume();chime();toast.success("Sound on for this session");
+          }catch{toast.info("Sound unavailable");}}}>Toggle assignment sound</button>
+          {stops.length>1 && <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/dir/?api=1&destination="+stops.at(-1)+"&waypoints="+encodeURIComponent(stops.slice(0,-1).join("|"))}>Route · {stops.length} stops</a>}
+          <a href="tel:112">Emergency · 112</a>
+        </div>
         <div className="rider-summary" aria-label="Queue summary">
           <div><Icon name="bag"/><span>Pickups</span><strong>{pickups.length}</strong></div>
           <div><Icon name="navigate"/><span>En route</span><strong>{enRoute.length}</strong></div>
@@ -447,10 +480,15 @@ function App() {
           )}
           <div className="rider-delivery-grid">
             {visible.map((order) => (
+              <div key={order._id} style={{minWidth:0}}>
               <DeliveryCard
-                key={order._id} order={order} livePos={livePos}
+                 order={order} livePos={livePos}
                 busy={Boolean(orderBusy)} onStatus={setStatus} onCash={collectCash} onQr={openQr}
               />
+              {order.status==="OUT_FOR_DELIVERY" && <div className="trip-tools"><label>Signal dispatch <select disabled={!!orderBusy} value={order.riderIssue||""} onChange={e=>updateOrder(order,"issue",{riderIssue:e.target.value},"Dispatch updated")}>
+                <option value="">No issue</option><option>Customer unreachable</option><option>Delivery blocked</option><option>Need assistance</option>
+              </select></label><a href="tel:+919454999442">Call dispatch</a></div>}
+              </div>
             ))}
           </div>
         </section>
