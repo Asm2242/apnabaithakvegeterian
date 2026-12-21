@@ -148,7 +148,10 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
           </div>
         ))}
       </div>
-      {order.notes && <div className="desk-order-note"><strong>Kitchen note</strong> {order.notes}</div>}
+      {order.scheduledFor && <p><strong>Requested · {new Date(order.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></p>}
+            {order.contactless && <p><strong>Contactless · Leave at door</strong></p>}
+            {order.deliveryNote && <p>Drop-off · {order.deliveryNote}</p>}
+            {order.notes && <div className="desk-order-note"><strong>Kitchen note</strong> {order.notes}</div>}
       {(order.phone || (delivery && (address || order.landmark || hasPin))) && (
         <details className="desk-contact">
           <summary>{delivery ? "Delivery details" : "Pickup contact"}</summary>

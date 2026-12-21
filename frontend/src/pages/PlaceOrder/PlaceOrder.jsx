@@ -26,6 +26,21 @@ const addressFields = (address) => ({
 
 // Checkout stepper: 1 Pin -> 2 Details popup -> 3 Payment -> animation -> track
 const PlaceOrder = () => {
+  const [recipient,setRecipient]=useState(false);
+  const [mine,setMine]=useState(null);
+  const [slot,setSlot]=useState("");
+  const [drop,setDrop]=useState("");
+  const [leave,setLeave]=useState(false);
+  const [label,setLabel]=useState("");
+  const [times]=useState(()=>{
+    const now=Date.now(), slots=[];
+    const fmt=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+    for(let t=Math.ceil((now+2100000)/900000)*900000;t<=now+172800000;t+=900000){
+      const minute=(t/60000+330)%1440;
+      if(minute>=450 && minute<1320) slots.push([new Date(t).toISOString(),fmt.format(t)]);
+    }
+    return slots;
+  });
   const [data, setData] = useState({
     fullName: "",
     email: "",
@@ -166,7 +181,7 @@ const PlaceOrder = () => {
     e?.preventDefault();
     if (savingDetails) return;
     if (!quote.ready) { setStep("pin"); setEditingPin(true); return; }
-    const mobile = cleanMobile(data.phone || phone);
+    const mobile = cleanMobile(recipient ? data.phone : data.phone || phone);
     if (!data.fullName.trim() || !/^[6-9]\d{9}$/.test(mobile)) {
       toast.error("Enter your name and a valid 10-digit mobile number");
       setStep("details");
@@ -189,8 +204,14 @@ const PlaceOrder = () => {
         return;
       }
     }
+    if (recipient) { setStep("payment"); window.scrollTo(0,0); return; }
     setSavingDetails(true);
     try {
+      if (label && mode==="delivery" && !saved.some(a=>a.label===label && a.street===[data.flat,data.street].filter(Boolean).join(", "))) {
+        const result=await axios.post(url+"/api/user/addresses",{...addressFields(data),street:[data.flat,data.street].filter(Boolean).join(", "),label,...pin},{headers:{token},timeout:8000});
+        if(result.data.success) {setSaved(result.data.data);setLabel("");}
+        else toast.warn(result.data.message || "Address book full");
+      }
       const response = await axios.post(url + "/api/user/address", {
         mode,
         ...addressFields(data),
@@ -236,6 +257,9 @@ const PlaceOrder = () => {
         expectedCredit: rewards.credit,
         walletUsed: rewards.used,
         landmark: data.landmark,
+        scheduledFor: slot || undefined,
+        contactless: mode==="delivery" && leave && (!grand || payment==="online"),
+        deliveryNote: mode==="delivery" ? drop : "",
         notes: data.notes,
         mode,
         paymentMethod: grand ? payment : "cod",
@@ -461,6 +485,15 @@ const PlaceOrder = () => {
                 </div>
               )}
               <form onSubmit={saveDetails}>
+                <label className="express-toggle"><input type="checkbox" checked={recipient} onChange={e=>{
+                  if(e.target.checked){setMine(data);setData({...data,fullName:"",phone:"",altPhone:"",email:""});}
+                  else if(mine)setData(mine);
+                  setRecipient(e.target.checked);setConfirmedAddress(null);
+                }}/> Ordering for someone else</label>
+                {recipient && <small>Their details will only be used for this order.</small>}
+                {!recipient && mode==="delivery" && <label>Save a copy to my addresses<select value={label} onChange={e=>setLabel(e.target.value)}>
+                  <option value="">Remember last checkout only</option><option>Home</option><option>Office</option><option>Other</option>
+                </select></label>}
                 <label>Full name<input name="fullName" autoComplete="name" value={data.fullName} onChange={onChangeHandler} required /></label>
                 <div className="multi-field">
                   <label>10-digit mobile<input name="phone" type="tel" autoComplete="tel" value={data.phone} onChange={onChangeHandler} required /></label>
@@ -499,6 +532,18 @@ const PlaceOrder = () => {
                   </div>
                   <button type="button" className="back-btn" disabled={placing} onClick={() => setStep("details")}>Edit</button>
                 </section>
+                <section className="delivery-plan">
+                  <label>{mode==="delivery"?"Delivery":"Pickup"} time · IST
+                  <select value={slot} onChange={e=>setSlot(e.target.value)}>
+                    <option value="">As soon as possible</option>
+                    {times.map(([value,text])=><option key={value} value={value}>{text}</option>)}
+                  </select></label>
+                  {slot && <small>Requested time, subject to kitchen confirmation.</small>}
+                  {mode==="delivery" && <>
+                    <label>Delivery instructions<input placeholder="Gate, floor or landmark" value={drop} maxLength={200} onChange={e=>setDrop(e.target.value)}/></label>
+                    <label className="express-toggle"><input type="checkbox" checked={leave && (!grand || payment==="online")} disabled={!!grand && payment!=="online"} onChange={e=>setLeave(e.target.checked)}/> Leave at door · prepaid only</label>
+                  </>}
+                </section>
                 {data.notes && <p className="checkout-note">Kitchen note · {data.notes}</p>}
                 {!grand ? <h2>Nothing to pay</h2> : <>
                 <h2>Payment method</h2>
@@ -532,6 +577,7 @@ const PlaceOrder = () => {
             <div className="cart-total">
               <h2>Order summary</h2>
               <Registration/>
+              {(discount>0 || (!rewards.invalid && rewards.gifts.length>0) || (ready && delivery===0 && quote.target>0)) && <div className="benefit-recap">You save ₹{Number((discount + (rewards.invalid ? 0 : rewards.gifts.reduce((sum,g)=>sum+g.price*g.qty,0)) + (ready && !delivery && quote.target>0?39:0)).toFixed(2))} on this order{rewards.credit>0 && !rewards.invalid ? " · ₹"+rewards.credit+" pending wallet credit":""}</div>}
               <CouponPanel rewards={rewards} disabled={placing}/>
               <DeliveryRewards quote={quote} disabled={placing} />
               {contents.length > 0 && <details className="checkout-items" open={step === "payment" ? true : undefined}>

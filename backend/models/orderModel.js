@@ -17,6 +17,7 @@ const orderSchema = new mongoose.Schema({
     lng: { type: Number, default: null },
     landmark: { type: String, default: "" },
     notes: { type: String, default: "" },
+    scheduledFor:Date, deliveryNote:String, contactless:Boolean,
     mode: { type: String, enum: ["delivery", "takeaway"], default: "delivery" },
     // PLACED -> CONFIRMED -> PREPARING -> READY -> OUT_FOR_DELIVERY -> DELIVERED
     // CANCELLED anytime

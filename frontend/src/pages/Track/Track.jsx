@@ -287,6 +287,9 @@ const Track = () => {
             </section>
           )}
           <div className="track-items">
+            {order.scheduledFor && <p><strong>Requested · {new Date(order.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></p>}
+            {order.contactless && <p><strong>Contactless · Leave at door</strong></p>}
+            {order.deliveryNote && <p>Drop-off · {order.deliveryNote}</p>}
             <h3>Order summary</h3>
             {order.status === "DELIVERED" && !paymentIssue && <>
               <div className="receipt-header"><h2>Apna Baithak Restaurant</h2>
@@ -295,6 +298,15 @@ const Track = () => {
                 {order.date && <p>{new Date(order.date).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</p>}
               </div>
               <button type="button" className="receipt-print" onClick={()=>window.print()}>Print receipt</button>
+              <button className="receipt-print" type="button" onClick={event=>{
+                const receipt=event.currentTarget.closest(".track-items").cloneNode(true);
+                receipt.querySelectorAll("button,a").forEach(node=>node.remove());
+                const lines=[...receipt.querySelectorAll("h2,p,li")].map(row=>[...row.childNodes].map(n=>n.textContent.trim()).join("  "));
+                const link=document.createElement("a");
+                link.download="Baithak-"+id+".txt";
+                link.href="data:text/plain;charset=utf-8,"+encodeURIComponent(lines.join("\n"));
+                link.click();
+              }}>Download bill</button>
             </>}
             <Registration/>
             <ul className="tracking-line-items">

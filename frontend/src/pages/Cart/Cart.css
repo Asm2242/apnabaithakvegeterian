@@ -93,3 +93,21 @@ html[data-theme="dark"] :is(.cart,.checkout-steps,.cart-empty) {
   .cart-line-total { justify-self: end; width: max-content; }
   .cart .cart-remove { grid-column: 3; grid-row: 1; }
 }
+.basket-picks{margin-top:22px;border-top:1px dashed var(--edge);padding-top:18px;min-width:0}
+.basket-picks>div{display:grid;grid-auto-flow:column;grid-auto-columns:max(158px,calc((100% - 24px)/3));overflow:auto;gap:12px;padding:12px 0;scroll-snap-type:x proximity}
+.basket-picks .food-card{scroll-snap-align:start}
+.basket-picks .food-card-desc,.basket-picks .food-card-details{display:none}
+.basket-picks .food-card-name{font-size:16px}
+.basket-picks .food-card-bottom{display:grid}
+.cart .basket-picks .food-card-add,.cart .basket-picks .food-card-stepper button,.cart .basket-picks .food-size-done,.cart .basket-picks .food-size-add,.cart .basket-picks .food-size-quantity button,.cart .cart-continue,.checkout-steps .place-order-submit{background:#105440;color:white;border-radius:14px}
+.cart .basket-picks .food-card-wish{background:white}
+.cart .cart-heading,.checkout-steps .checkout-heading{background:linear-gradient(107deg,#073f31,#185e4e);color:#fff9ec;border-radius:22px;padding:20px;gap:10px;flex-wrap:wrap}
+.cart .cart-heading h1,.checkout-steps .checkout-heading h1,.checkout-steps .checkout-shop strong{color:#fff9ec}
+.cart .cart-heading a,.checkout-heading .checkout-back-link,.checkout-heading .checkout-shop span{color:#ffdc90}
+.cart-items,.cart-total,.checkout-steps .place-order-left{min-width:0}
+.delivery-plan,.delivery-plan label{display:grid;gap:10px;min-width:0}
+.delivery-plan{background:var(--cream-2);padding:16px;border-radius:16px;margin:14px 0}
+.checkout-steps select,.delivery-plan input{background:var(--paper);color:var(--text);border:1px solid var(--line);border-radius:12px;width:100%;min-height:44px;padding:9px;font-size:15px;max-width:100%}
+.checkout-steps label.express-toggle{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px}
+.checkout-steps .express-toggle input[type=checkbox]{width:19px;height:19px;min-height:19px;flex:none;accent-color:#145742}
+.benefit-recap{padding:12px 14px;color:var(--leaf);background:#59a7731a;border-radius:12px;font-weight:600}

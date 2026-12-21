@@ -1,3 +1,4 @@
+import { fulfilment } from "../utils/fulfilment.js";
 import { orderingState } from "../utils/shopHours.js";
 import { needsCash, validateHandoff } from "../utils/checkoutSafety.js";
 import { orderStatusUpdate } from "../utils/orderProgress.js";
@@ -167,8 +168,12 @@ const placeOrder = async (req, res) => {
     }
 
     const prepaid = amount === 0;
+    let handoff;
+    try { handoff=fulfilment({...req.body,expectedTotal:amount}); }
+    catch (err) { return res.json({success:false,message:err.message}); }
     const online = paymentMethod === "online" && !prepaid;
     const order = new orderModel({
+      ...handoff,
       userId, customerName: contactName, phone: contactPhone, items: lines,
       amount, subtotal, discount, walletCredit, walletUsed,
       couponCode: coupon?.code || "", deliveryCharge,
