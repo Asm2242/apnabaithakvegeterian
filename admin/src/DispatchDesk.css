@@ -188,3 +188,4 @@ body[data-theme="dark"] .dispatch-desk {
   .print-ticket { font-family:monospace; }
   .print-ticket .ticket-heading { display:block; font-size:16px; font-weight:bold; }
 }
+@media screen {.kitchen-registration{display:none}}

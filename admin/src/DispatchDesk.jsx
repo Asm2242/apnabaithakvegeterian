@@ -139,6 +139,7 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
         <strong>{money.format(order.amount || 0)}</strong>
       </div>
       {placedAt > 0 && <div className="desk-placed">Placed {dateTime.format(placedAt)}</div>}
+      <small className="kitchen-registration">Apna Baithak · FSSAI Reg. 22726101004089</small>
       <div className="desk-order-items">
         {(order.items || []).map((item, index) => (
           <div className="desk-order-line" key={`${item.foodId || item.name}-${item.size || ""}-${index}`}>

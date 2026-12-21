@@ -90,3 +90,39 @@
   .menu-filters>* {min-width:0}
   .menu-results-head {align-items:center}
 }
+
+.menu-page .menu-hero {
+  background: url(../../components/Header/rosette.svg) 76% center / 520px no-repeat,
+    linear-gradient(110deg,#062f29,#135444 70%,#06332b);
+  border:none;color:#fff8e9;box-shadow:var(--card-shadow-lg);
+}
+.menu-page .menu-hero h1 {font-size:clamp(32px,4.5vw,51px)}
+.menu-page .menu-hero>div>p {color:#ffcf70;letter-spacing:.11em;text-transform:uppercase;font-size:12px}
+.menu-hero .home-menu-search {border-radius:26px;flex:1 1 315px;max-width:440px;background:var(--paper);margin:0}
+.menu-hero .home-menu-search:focus-within {box-shadow:0 0 0 4px #fdd88859}
+.menu-hero .home-search-card {border-radius:16px;z-index:70;text-align:left}
+.menu-page .home-search-card p {color:var(--text-soft);font-weight:400}
+.menu-categories button[aria-pressed=true],.menu-filters button[aria-pressed=true],.menu-all-image {
+  background:#12533f;color:white;border-color:#12533f
+}
+.menu-filters button,.menu-filters select{border-radius:22px;font-weight:550}
+.menu-results .pack-guide{font-size:14px;color:var(--text-soft);margin-bottom:12px}
+.menu-results-head>div:first-child {display:flex;align-items:baseline;gap:10px}
+.menu-results-head>div:first-child p{font-size:14px}
+@media(max-width:920px){
+ .menu-categories {scrollbar-width:none;gap:3px}
+ .menu-categories button{font-size:13px;flex-basis:82px;padding:7px 4px;gap:6px;border-radius:16px}
+ .menu-categories img,.menu-categories .menu-all-image {border-radius:50%}
+ .menu-hero .home-menu-search{max-width:none}
+}
+@media(max-width:700px){
+ .menu-page {padding-top:12px}
+ .menu-page .menu-hero{border-radius:20px;padding:17px 15px;background-size:330px,cover;background-position:120px center,center}
+ .menu-page .menu-hero>div>p{font-size:10px;margin-bottom:3px}
+ .menu-catalog{gap:6px}
+ .menu-filters {display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:3px}
+ .menu-filters>*{flex:none;min-height:38px;font-size:13px}
+ .menu-results-head{margin-bottom:12px}
+ .menu-results-head h2{font-size:24px}
+ .menu-hero .home-menu-search>input{font-size:14px}
+}

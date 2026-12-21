@@ -1,3 +1,5 @@
+import { Extras, Facts, StockButton } from "../../components/FoodItem/DishOptions";
+import { servingKey } from "../../lib/portions";
 import { FRIDGE } from "../../lib/fridge";
 import { useContext, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -23,6 +25,8 @@ const FoodDetail = () => {
   const [related, setRelated] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [names,select] = useState([]);
+  const [pairing,setPairing] = useState(false);
   const [size, setSize] = useState("Regular");
 
   useEffect(() => {
@@ -30,6 +34,8 @@ const FoodDetail = () => {
     const options = {signal: controller.signal, timeout: 10000};
     setLoading(true);
     setFood(null);
+    select([]);
+    setPairing(false);
     setReviews([]);
     setRelated([]);
     Promise.all([
@@ -45,7 +51,15 @@ const FoodDetail = () => {
         }
         if (all.data.success) {
           const list = all.data.data || [];
-          setRelated(list.filter((f) => f.category === one.data.data?.category && f._id !== id).slice(0, 4));
+          const available = list.filter(f => f._id !== id && f.available !== false);
+          setRelated(available.filter(f => f.category === one.data.data?.category).slice(0, 4));
+          axios.get(url+"/api/order/home",options).then(({data})=>{
+            const matches = (data.data?.pairs?.[id] || []).map(key=>available.find(f=>f._id===key)).filter(Boolean);
+            if (matches.length && !controller.signal.aborted) {
+              setPairing(true);
+              setRelated(matches);
+            }
+          }).catch(()=>{});
         }
         if (rev.data.success) setReviews(rev.data.data || []);
       })
@@ -94,7 +108,8 @@ const FoodDetail = () => {
   const soldOut = food.available === false;
   const dual = isPizza(food) || hasHalfFull(food);
   const options = isPizza(food) ? ["Small", "Regular"] : ["Half", "Full"];
-  const key = `${food._id}__${size}`;
+  const choice = servingKey(food,size,names);
+  const key = `${food._id}__${choice}`;
   const qty = cartItems[key] || 0;
   const rating = reviewSummary[String(food._id)];
 
@@ -117,16 +132,20 @@ const FoodDetail = () => {
           <div className="fd-badges">
             <span className="veg-dot" title="Pure vegetarian" />
             <span className="fd-badge pure">100% PURE VEG</span>
-            {food.bestSeller && <span className="fd-badge best">⭐ BESTSELLER</span>}
+            {food.bestSeller && <span className="fd-badge best">Kitchen pick</span>}
           </div>
           <h1>{food.name}</h1>
           {rating?.count > 0 && <div className="fd-rating">★ {rating.avg} <small>({rating.count} reviews)</small></div>}
           <p className="fd-desc">{food.description}</p>
 
+          <Facts food={food}/>
+          {food.ingredients && <p className="dish-label"><b>Ingredients</b> {food.ingredients}</p>}
+          <p className="dish-label"><b>Allergens</b> {food.allergens ||
+            (food.category === FRIDGE ? "Check the pack label before consuming." : <>For allergy information, <a href="tel:+919454999442">call the kitchen</a> before ordering.</>)}</p>
           <div className="fd-price-row">
             <div>
               <small>{dual ? `Price (${size})` : food.category === FRIDGE ? "MRP" : "Price"}</small>
-              <b>₹{priceFor(food, size)}</b>
+              <b>₹{priceFor(food, choice)}</b>
             </div>
             <span className="fd-tax">inclusive of all taxes</span>
           </div>
@@ -149,26 +168,23 @@ const FoodDetail = () => {
             </div>
           )}
 
+          {!soldOut && <Extras food={food} names={names} select={select}/>}
           <div className="fd-actions">
-            {qty === 0 ? (
-              <button className="fd-add" onClick={() => addToCart(String(food._id), size)} disabled={soldOut}>
+            {soldOut ? <StockButton id={id}/> : qty === 0 ? (
+              <button className="fd-add" onClick={() => addToCart(String(food._id), choice)} disabled={soldOut}>
                 {soldOut ? "SOLD OUT" : <><span>+</span> ADD TO CART</>}
               </button>
             ) : (
               <div className="fd-stepper">
-                <button onClick={() => removeFromCart(String(food._id), size)}>−</button>
+                <button onClick={() => removeFromCart(String(food._id), choice)}>−</button>
                 <b>{qty} in cart</b>
-                <button onClick={() => addToCart(String(food._id), size)}>+</button>
+                <button onClick={() => addToCart(String(food._id), choice)}>+</button>
               </div>
             )}
             <Link to="/cart" className="fd-goto">Go to cart →</Link>
           </div>
 
-          <div className="fd-highlights">
-            <span>🔥 Cooked fresh</span>
-            <span>🛵 Fast delivery</span>
-            <span>🌱 Pure veg</span>
-          </div>
+
         </div>
       </div>
 
@@ -198,7 +214,7 @@ const FoodDetail = () => {
 
       {related.length > 0 && (
         <section className="fd-related">
-          <h2>More from {food.category}</h2>
+          <h2>{pairing ? "Frequently bought together" : "More from " + food.category}</h2>
           <div className="fd-related-grid">
             {related.map((item) => (
               <FoodItem

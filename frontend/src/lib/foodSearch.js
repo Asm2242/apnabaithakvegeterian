@@ -88,6 +88,11 @@ const FOOD_TERMS = [
   "litre l ltr liter लीटर",
   "ml एमएल",
   "double डबल",
+  "cup कप dibba डिब्बा",
+  "pouch packet पाउच पैकेट",
+  "g gram grams ग्राम gm",
+  "dairy डेयरी",
+  "extra एक्स्ट्रा",
 ];
 
 const words = (text) => String(text ?? "").normalize("NFKC").toLowerCase()
@@ -123,12 +128,19 @@ export function indexFoodSearch(foodList) {
     food,
     name: tokens(food.name?.replace(/(\d)(ml|[lg])\b/gi, "$1 $2")),
     category: tokens(food.category),
-    description: tokens(food.description),
+    description: tokens([food.description,food.ingredients,food.spice,
+      ...(food.extras || []).map(e=>e.name),
+      /taaza/i.test(food.name) ? "blue" : /amul gold/i.test(food.name) ? "red" : "",
+      /coca|sprite|thums/i.test(food.name) ? "cold drink" : ""
+    ].join(" ")),
   }));
 }
 
 export function scoreFoodSearch(index, query) {
-  const terms = [...new Set(tokens(query.slice(0, 120).replace(/(\d)(ml|[lg])\b/gi, "$1 $2")))];
+  const input = query.slice(0,120).replace(/[०-९]/g,d=>String(d.charCodeAt(0)-0x966))
+    .replace(/(\d)(ml|ltr|gm|[lg]\b|लीटर|एमएल|ग्राम)/gi,"$1 $2")
+    .replace(/(?:aadha|adha|आधा|half)\s*(?:litre|liter|ltr|लीटर)/giu,"500 ml");
+  const terms = [...new Set(tokens(input))];
   if (!terms.length) return new Map();
   const phrase = terms.join(" ");
   const scores = new Map();

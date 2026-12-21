@@ -1,3 +1,4 @@
+import Registration from "../../components/Registration";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -287,6 +288,15 @@ const Track = () => {
           )}
           <div className="track-items">
             <h3>Order summary</h3>
+            {order.status === "DELIVERED" && !paymentIssue && <>
+              <div className="receipt-header"><h2>Apna Baithak Restaurant</h2>
+                <p>Shop LGF 11, Arcade 1, Eldeco City, Lucknow</p>
+                <p>Receipt · Order #{id.toUpperCase()}</p>
+                {order.date && <p>{new Date(order.date).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</p>}
+              </div>
+              <button type="button" className="receipt-print" onClick={()=>window.print()}>Print receipt</button>
+            </>}
+            <Registration/>
             <ul className="tracking-line-items">
               {(order.items || []).map((it, i) => (
                 <li key={i}><span>{it.qty ?? it.quantity ?? 1} × {it.name}{it.size && it.size !== "Regular" ? ` (${it.size})` : ""}

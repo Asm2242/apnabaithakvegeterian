@@ -8,6 +8,7 @@ const CATEGORIES = [
   "Chinese", "Snacks", "Paratha & Roti", "Dal & Sabzi", "Raita", "Dessert", "Thali", "Combo",
 ];
 const EMPTY_DISH = {
+  prepMinutes:"",serving:"",ingredients:"",allergens:"",spice:"",extras:[],
   name: "", description: "", category: "Snacks", price: "", halfPrice: "",
   fullPrice: "", pricing: "single", bestSeller: false, available: true,
 };
@@ -74,6 +75,8 @@ export default function Foods({ token, apiBase }) {
     setEditing(dish || null);
     const pricing = dish ? pricingMode(dish) : "single";
     setForm(dish ? {
+      prepMinutes:dish.prepMinutes ?? "", serving:dish.serving || "", ingredients:dish.ingredients || "",
+      allergens:dish.allergens || "",spice:dish.spice || "",extras:dish.extras || [],
       name: dish.name, description: dish.description || "", category: dish.category,
       price: dish.price, halfPrice: dish.halfPrice ?? (pricing === "pizza" ? Math.round(dish.price / 2) : ""),
       fullPrice: dish.fullPrice ?? (pricing === "pizza" ? dish.price : ""), pricing,
@@ -90,6 +93,9 @@ export default function Foods({ token, apiBase }) {
     setForm((previous) => ({ ...previous, [name]: type === "checkbox" ? checked : value }));
   };
 
+  const changeExtra = (index, field, value) => setForm(previous => ({
+    ...previous,extras:previous.extras.map((extra,i)=>i===index?{...extra,[field]:value}:extra)
+  }));
   const updatePhoto = (event) => {
     const photo = event.target.files[0];
     if (photo && (!photo.type.startsWith("image/") || photo.size > 5 * 1024 * 1024)) {
@@ -113,6 +119,9 @@ export default function Foods({ token, apiBase }) {
     const variants = form.pricing !== "single";
     const payload = new FormData();
     const fields = {
+      prepMinutes:form.prepMinutes, serving:form.serving, ingredients:form.ingredients,
+      allergens:form.allergens,spice:form.spice,
+      extras:JSON.stringify(form.extras.map(e=>({name:e.name,price:Number(e.price)}))),
       name: form.name.trim(), description: form.description.trim(), category: form.category,
       price: variants ? form.halfPrice : form.price,
       isPizza: form.pricing === "pizza", bestSeller: form.bestSeller,
@@ -291,6 +300,23 @@ export default function Foods({ token, apiBase }) {
                   <label>{labels[1]} price (₹)<input type="number" min="0" step="0.01" name="fullPrice" value={form.fullPrice} onChange={updateField} required /></label>
                 </>
               )}
+              <label>Prep time (min)<input type="number" name="prepMinutes" min="1" max="240" value={form.prepMinutes} onChange={updateField}/></label>
+              <label>Serving / pack<input name="serving" placeholder="e.g. 6 pieces" maxLength={60} value={form.serving} onChange={updateField}/></label>
+              <label className="catalog-wide">Spice level<select name="spice" value={form.spice} onChange={updateField}>
+                <option value="">Unspecified</option>
+                {["Mild","Medium","Hot","Extra hot"].map(s=><option key={s}>{s}</option>)}
+              </select></label>
+              <label className="catalog-wide">Ingredients<textarea name="ingredients" rows="2" maxLength={600} value={form.ingredients} onChange={updateField}/></label>
+              <label className="catalog-wide">Allergens and cross-contact<input name="allergens" maxLength={300} value={form.allergens} onChange={updateField}/></label>
+              <section className="catalog-wide catalog-extras">
+                <strong>Optional extras per portion</strong>
+                {form.extras.map((extra,i)=><div key={i}>
+                  <input aria-label={"Extra "+(i+1)} required maxLength={32} placeholder="Topping" value={extra.name} onChange={e=>changeExtra(i,"name",e.target.value)}/>
+                  <input aria-label={"Price in rupees "+(i+1)} required type="number" min="0" max="5000" placeholder="₹" value={extra.price} onChange={e=>changeExtra(i,"price",e.target.value)}/>
+                  <button type="button" aria-label={"Remove extra "+(i+1)} onClick={()=>setForm({...form,extras:form.extras.filter((_,n)=>n!==i)})}>×</button>
+                </div>)}
+                {form.extras.length<8 && <button type="button" onClick={()=>setForm({...form,extras:[...form.extras,{name:"",price:""}]})}>+ Add topping</button>}
+              </section>
               <div className="catalog-wide catalog-checks">
                 <label><input type="checkbox" name="bestSeller" checked={form.bestSeller} onChange={updateField} /> Bestseller</label>
                 {editing && <label><input type="checkbox" name="available" checked={form.available} onChange={updateField} /> Available to order</label>}

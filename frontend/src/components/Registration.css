@@ -1,0 +1,14 @@
+.fbo>button,.fbo dialog button,.fbo dialog a {display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:inherit;font-size:14px;font-weight:550;min-height:38px}
+.fbo>button:hover{text-decoration:underline}
+.fbo>button.fbo-badge{background:#15513e;color:#fff8db;border-radius:24px;padding:0 12px;margin-top:12px}
+.fbo dialog {margin:auto;background:var(--paper);color:var(--text);border:0;border-radius:22px;width:min(92%,450px);max-height:90dvh;text-align:left}
+.fbo dialog::backdrop{background:#071a17a8}
+.fbo dialog>div{padding:24px}
+.fbo dialog .fbo-exit{float:right;font-size:24px;width:36px;justify-content:center}
+.fbo dialog h2{font-size:23px;color:var(--text)}
+.fbo dialog strong{font-size:23px;letter-spacing:1px;user-select:all}
+.fbo dialog div p{font-size:15px;line-height:1.48;margin:12px 0;color:var(--text);max-width:none}
+.fbo dialog a,.fbo dialog button:not(.fbo-exit){padding:10px 14px;border-radius:12px;margin:6px 6px 0 0;color:var(--text);background:var(--cream-2)}
+.fbo dialog a{background:#15513e;color:white}
+body:has(.fbo dialog[open]){overflow:hidden}
+@media print {.fbo>button svg{display:none}}

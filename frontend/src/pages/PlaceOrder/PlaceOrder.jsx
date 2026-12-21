@@ -1,3 +1,5 @@
+import { portionPrice } from "../../lib/portions";
+import Registration from "../../components/Registration";
 import {loadRazorpayScript} from "../../lib/razorpay";
 import CouponPanel from "../../components/CouponPanel";
 import {useRewards} from "../../lib/useRewards";
@@ -350,6 +352,10 @@ const PlaceOrder = () => {
       <Link to="/cart">Back to cart</Link>
     </div>
   );
+  if (menuState === "ready" && cartLines().some(line => !food_list.some(d =>
+    d._id === line.foodId && d.available !== false && portionPrice(d,line.size) !== null))) {
+    return <p className="cart-empty">A dish or option is unavailable. <Link to="/cart">Review your cart</Link></p>;
+  }
   if (loadingDetails) return <p role="status">Loading saved checkout details…</p>;
 
   return (
@@ -525,6 +531,7 @@ const PlaceOrder = () => {
           <aside className="place-order-right" aria-label="Order bill">
             <div className="cart-total">
               <h2>Order summary</h2>
+              <Registration/>
               <CouponPanel rewards={rewards} disabled={placing}/>
               <DeliveryRewards quote={quote} disabled={placing} />
               {contents.length > 0 && <details className="checkout-items" open={step === "payment" ? true : undefined}>

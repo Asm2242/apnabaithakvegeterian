@@ -19,7 +19,7 @@ export function useWalletState(pathname) {
         const {data} = await axios.post(url + "/api/coupon/wallet", {}, {
           headers:{token}, signal:controller.signal, timeout:8000
         });
-        if (!data.success) throw new Error();
+        if (!data.success || !Number.isFinite(data.data?.balance)) throw new Error();
         if (!controller.signal.aborted) setRecord({token, ...data.data});
       } catch {
         if (!controller.signal.aborted) setRecord({token, error:true});

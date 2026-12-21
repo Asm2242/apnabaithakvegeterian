@@ -1,3 +1,4 @@
+import { portionPrice } from "../../lib/portions";
 import CouponPanel from "../../components/CouponPanel";
 import {useRewards} from "../../lib/useRewards";
 import { useDelivery, savedDeliveryPin } from "../../lib/deliveryPricing";
@@ -37,7 +38,7 @@ const Cart = () => {
   const pin = cartPin || addressPin;
   const quote = useDelivery(pin, subtotal);
   const { delivery, ready, area } = quote;
-  const missing = lines.some(([key]) => !food_list.some(item => item.available !== false && String(item._id) === parseKey(key).id));
+  const missing = lines.some(([key]) => !food_list.some(item => item.available !== false && String(item._id) === parseKey(key).id && portionPrice(item,parseKey(key).size) !== null));
 
   const rewards = useRewards(quote);
   const update = async (entries, increment = false) => {
@@ -86,6 +87,7 @@ const Cart = () => {
           {lines.map(([key, qty]) => {
             const { id, size } = parseKey(key);
             const item = food_list.find((f) => String(f._id) === id);
+            const changed = portionPrice(item,size) === null;
             const price = priceFor(item, size);
             const name = item?.available === false ? item.name + " (sold out)" : item?.name || "Dish unavailable";
             return (
@@ -93,14 +95,14 @@ const Cart = () => {
                 {item?.image ? <img src={imgUrl(item.image)} alt="" /> : <div />}
                 <div className="cart-name">
                   <h2>{name}</h2>
-                  {item && <small>{size} · ₹{price} each</small>}
+                  {item && <small>{size} · {changed ? "Option unavailable" : "₹"+price+" each"}</small>}
                 </div>
                 <div className="cart-qty-stepper">
                   <button disabled={busy} aria-label={`Decrease ${name}`} onClick={() => update([[key, 1]])}>−</button>
                   <b>{qty}</b>
-                  <button disabled={busy || !item || item.available === false} aria-label={`Increase ${name}`} onClick={() => update([[key, 1]], true)}>+</button>
+                  <button disabled={busy || changed || !item || item.available === false} aria-label={`Increase ${name}`} onClick={() => update([[key, 1]], true)}>+</button>
                 </div>
-                <b className="cart-line-total">{item && `₹${price * qty}`}</b>
+                <b className="cart-line-total">{item && !changed && `₹${price * qty}`}</b>
                 <button disabled={busy} className="cart-remove" aria-label={`Remove ${name}`} onClick={() => update([[key, qty]])}>×</button>
               </article>
             );

@@ -1,3 +1,5 @@
+import { dishOptions, extrasFor } from "../utils/dishOptions.js";
+import { restocked } from "./stockAlerts.js";
 import { queueMenuPush } from "../utils/customerPush.js";
 import foodModel from "../models/foodModel.js";
 import fs from 'fs'
@@ -73,8 +75,8 @@ const suggestDishes = (fileKey, foods, topN = 3) => {
 // all food list
 const listFood = async (req, res) => {
     try {
-        const foods = await foodModel.find({})
-        res.json({ success: true, data: foods })
+        const foods = await foodModel.find({}).lean();
+        res.json({ success: true, data: foods.map(f => ({...f,extras:extrasFor(f)})) })
     } catch (error) {
         console.log(error);
         res.json({ success: false, message: "Error" })
@@ -85,9 +87,9 @@ const listFood = async (req, res) => {
 // single dish by id (public) — used by the food detail page
 const getFoodById = async (req, res) => {
     try {
-        const food = await foodModel.findById(req.params.id);
+        const food = await foodModel.findById(req.params.id).lean();
         if (!food) return res.json({ success: false, message: "Dish nahi mila" });
-        res.json({ success: true, data: food });
+        res.json({ success: true, data: {...food,extras:extrasFor(food)} });
     } catch (error) {
         res.json({ success: false, message: "Error" });
     }
@@ -96,9 +98,12 @@ const getFoodById = async (req, res) => {
 // add food
 const addFood = async (req, res) => {
     try {
+    let options;
+    try { options = dishOptions(req.body); } catch (error) { return res.status(400).json({success:false,message:error.message}); }
     let image_filename = await storeImage(req.file)
 
     const food = new foodModel({
+        ...options,
         name: req.body.name,
         description: req.body.description,
         price: Number(req.body.price),
@@ -124,7 +129,8 @@ const addFood = async (req, res) => {
 // update food (price, half/full, availability — admin)
 const updateFood = async (req, res) => {
     try {
-        const patch = {};
+        let patch;
+        try { patch = dishOptions(req.body); } catch (error) { return res.status(400).json({success:false,message:error.message}); }
         for (const k of ["name", "description", "category"]) {
             if (req.body[k] !== undefined) patch[k] = req.body[k];
         }
@@ -142,9 +148,11 @@ const updateFood = async (req, res) => {
             patch.halfPrice = null;
             patch.fullPrice = null;
         }
-        const result = await foodModel.updateOne({ _id: req.body.id }, { $set: patch });
-        if (!result.matchedCount) return res.json({ success: false, message: "Dish not found" });
-        if (result.modifiedCount) queueMenuPush();
+        const previous = await foodModel.findOneAndUpdate({ _id: req.body.id }, { $set: patch }, {new:false});
+        if (!previous) return res.json({ success: false, message: "Dish not found" });
+        if (previous.available === false && patch.available === true)
+            restocked(previous._id, patch.name || previous.name).catch(() => console.error("Restock notification failed"));
+        if (Object.keys(patch).some(key => JSON.stringify(previous[key]) !== JSON.stringify(patch[key]))) queueMenuPush();
         res.json({ success: true, message: "Food Updated" });
     } catch (error) {
         console.log(error);

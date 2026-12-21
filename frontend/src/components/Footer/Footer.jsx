@@ -1,3 +1,4 @@
+import Registration from "../Registration";
 import Icon from "../Icon";
 import { Link } from "react-router-dom";
 import { isCustomerApp } from "../../lib/customerApp";
@@ -44,6 +45,7 @@ export default function Footer() {
         <a href="tel:+919454999442">+91 94549 99442</a>
         <a href="tel:+918299751213">+91 82997 51213</a>
         <p>Owner · Abhay Singh</p>
+        <Registration/>
       </div>
     </div>
     <div className="footer-credit"><span>© {new Date().getFullYear()} Apna Baithak Vegetarian Restaurant</span>
