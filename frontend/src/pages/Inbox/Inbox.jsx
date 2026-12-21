@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import { currentDevicePush, disableDevicePush, enableDevicePush, supportsDevicePush } from "../../lib/devicePush";
 import "./Inbox.css";
@@ -13,7 +13,9 @@ export default function Inbox() {
   const [thread, setThread] = useState(null);
   const [threadError, setThreadError] = useState("");
   const [notice, setNotice] = useState("");
-  const [draft, setDraft] = useState("");
+  const source = useLocation().state?.supportOrder;
+  const orderId = typeof source==="string" && /^[a-f0-9]{24}$/i.test(source) ? source : "";
+  const [draft, setDraft] = useState(() => orderId ? "I need help with order #" + orderId.slice(-6).toUpperCase() + ". " : "");
   const [sending, setSending] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
@@ -118,6 +120,7 @@ export default function Inbox() {
         ))}
       </section>
       <form className="inbox-compose" onSubmit={send}>
+        {orderId && <Link to={"/track/"+orderId}>← Back to order #{orderId.slice(-6).toUpperCase()}</Link>}
         <label>Message the restaurant<textarea value={draft} maxLength={1000} onChange={(event) => setDraft(event.target.value)} rows={3} required /></label>
         <button type="submit" disabled={sending || !draft.trim()}>{sending ? "Sending…" : "Send message"}</button>
       </form>

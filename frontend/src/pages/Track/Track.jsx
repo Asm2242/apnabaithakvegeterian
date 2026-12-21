@@ -192,7 +192,11 @@ const Track = () => {
   const { order, rider } = data;
   const cancelled = order.status === "CANCELLED";
   const paymentIssue = ["PENDING", "FAILED", "REFUNDED"].includes(order.paymentStatus);
-  const info = STATUS_INFO[cancelled || !paymentIssue ? order.status : order.paymentStatus] || STATUS_INFO.PLACED;
+  const paused = !paymentIssue && order.status==="OUT_FOR_DELIVERY" && !!order.riderIssue;
+  const info = paused ? {
+    title:order.riderIssue==="Customer unreachable" ? "Your rider couldn’t reach you" : "Delivery paused",
+    sub:"The restaurant has been notified. Please keep your phone nearby."
+  } : STATUS_INFO[cancelled || !paymentIssue ? order.status : order.paymentStatus] || STATUS_INFO.PLACED;
   const closed = cancelled || order.status === "DELIVERED" || paymentIssue;
   const searchingRider = order.status === "READY" && !rider;
   const takeaway = order.mode === "takeaway";
@@ -206,6 +210,7 @@ const Track = () => {
   const gpsAge = Number.isFinite(gpsTime) ? Math.max(0, Math.floor((Date.now() - gpsTime) / 1000)) : null;
   const hasFix = Number.isFinite(rider?.lat) && Number.isFinite(rider?.lng) && gpsAge != null;
   const deliveryPin = Number.isFinite(order.lat) && Number.isFinite(order.lng) ? { lat: order.lat, lng: order.lng } : null;
+  const chat = <Link to="/inbox" state={{supportOrder:id}}>Chat with restaurant</Link>;
   const gpsIsLive = inTransit && hasFix && gpsAge <= 120 && !err;
 
   return (
@@ -245,6 +250,11 @@ const Track = () => {
             {order.status === "DELIVERED" && !paymentIssue && <Link className="tracking-directions" to="/myorders">Order again →</Link>}
           </div>
 
+          {paused && <div className="delivery-contact" role="alert">
+            {rider?.phone && <a href={`tel:${rider.phone}`}>Call rider</a>}
+            <a href="tel:+919454999442">Call restaurant</a>
+            {chat}
+          </div>}
           {timeline.length > 0 && (
             <section className="tracking-progress" aria-labelledby="tracking-progress-heading">
               <header>
@@ -287,6 +297,7 @@ const Track = () => {
               <h3>Add your delivery pin</h3>
               <p>Mark the location of the address on this order so your rider can navigate to it.</p>
               <div className="help-btns">
+              {!paused && chat}
                 <button type="button" disabled={savingPin} onClick={() => setPinEditor((open) => !open)}>{pinEditor ? "Close map picker" : "Choose delivery pin"}</button>
                 {pinEditor && <button type="button" disabled={!newPin || savingPin} onClick={savePin}>{savingPin ? "Saving…" : "Save and share pin"}</button>}
               </div>
@@ -300,7 +311,7 @@ const Track = () => {
                 <div className="rider-avatar">{(rider.name || "R")[0]}</div>
                 <div>
                   <b>{rider.name}</b>
-                  <p>{inTransit ? "On the way with your order" : "Assigned to your order"}</p>
+                  <p>{paused ? "Waiting for the restaurant" : inTransit ? "On the way with your order" : "Assigned to your order"}</p>
                   {inTransit && <p className={gpsIsLive ? "gps-fresh" : "gps-stale"}>
                     {gpsIsLive ? `GPS updated ${gpsAge}s ago` : "Waiting for fresh GPS"}
                   </p>}
@@ -360,6 +371,7 @@ const Track = () => {
           <div className="help-box">
             <h3>Help & Support</h3>
             <div className="help-btns">
+              {!paused && chat}
               <a href="tel:+919454999442">Call restaurant</a>
               <a
                 href={`https://wa.me/919454999442?text=${encodeURIComponent(`Hi Apna Baithak! Order ${order._id} help chahiye.`)}`}

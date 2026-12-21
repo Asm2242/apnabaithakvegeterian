@@ -96,3 +96,6 @@ html[data-theme="dark"] .track {--rust:#ffa87a;}
   .receipt-header{margin-bottom:12px}
   .track:has(.receipt-header) .tracking-line-items li{break-inside:avoid}
 }
+.track .delivery-contact {display:flex;flex-wrap:wrap;gap:10px;padding:12px;background:#ffaf231c;border:1px solid #e0a252;border-radius:16px}
+.track .delivery-contact a {display:grid;place-items:center;flex:1 1 132px;text-align:center;padding:10px;min-height:46px;background:#17623d;color:white;font-weight:700;border-radius:12px;text-decoration:none}
+.track .delivery-contact a:hover {background:#10442b}
