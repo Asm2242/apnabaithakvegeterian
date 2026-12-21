@@ -1,3 +1,4 @@
+import TopUp from "../models/walletTopUp.js";
 import { isSettled } from "./checkoutSafety.js";
 import Order from "../models/orderModel.js";
 import User from "../models/userModel.js";
@@ -33,12 +34,28 @@ export function ledger(orders, now = Date.now()) {
   return {balance: available / 100, pending: pending / 100, history: history.slice(0,30)};
 }
 
+export function includeTopUps(account, deposits) {
+  const credits = deposits.filter(d => d.paidAt);
+  const history = credits.map(d => ({ label:"Money added", date:d.paidAt,
+    order:d._id.slice(-6), amount:d.amountPaise / 100 }));
+  return {
+    ...account,
+    balance: (paise(account.balance) + credits.reduce((sum, d) => sum + d.amountPaise, 0)) / 100,
+    history: [...history, ...account.history].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,30),
+    unconfirmed: deposits.filter(d => !d.paidAt).slice(0,10)
+      .map(d => ({orderId:d._id, amount:d.amountPaise/100, date:d.createdAt})),
+  };
+}
+
 export async function getWallet(userId, session = null, excludeId = null) {
   const orders = await Order.find({
     userId, ...(excludeId && {_id: {$ne: excludeId}}),
     $or: [{walletCredit: {$gt: 0}}, {walletUsed: {$gt: 0}}],
   }).select("walletUsed walletCredit date status paymentStatus cashCollected").sort({date:-1}).session(session).lean();
-  return ledger(orders);
+  const deposits = await TopUp.find({ userId, $or:[
+    {paidAt:{$ne:null}}, {createdAt:{$gte:new Date(Date.now() - 7*86400000)}}
+  ] }).select("amountPaise paidAt createdAt").sort({createdAt:-1}).session(session).lean();
+  return includeTopUps(ledger(orders), deposits);
 }
 
 // Serialize spends for one customer, including two checkouts on different devices.

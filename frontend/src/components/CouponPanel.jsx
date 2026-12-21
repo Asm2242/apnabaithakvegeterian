@@ -1,3 +1,4 @@
+import WalletTopUp from "./WalletTopUp";
 import {useContext, useRef, useState} from "react";
 import PropTypes from "prop-types";
 import axios from "axios";
@@ -17,6 +18,7 @@ export function WalletProfile() {
         <small>AVAILABLE TO SPEND</small><strong>{money(wallet.balance)}</strong>
         <span>{wallet.pending ? money(wallet.pending) + " pending delivery" : "Use on your next order"}</span>
       </div>
+      <WalletTopUp/>
       <p>Choose free items with a gift coupon. Any amount left goes here after delivery.</p>
       {wallet.history?.length > 0 && <details><summary>Recent activity</summary>
         {wallet.history.map(({label, order, date, amount}, i) => <div className="wallet-entry" key={i}>
