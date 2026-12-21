@@ -91,7 +91,8 @@ h1, h2, h3 {
   line-height: 1.2;
 }
 
-html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+html { background: var(--cream); scroll-behavior: smooth; scroll-padding-top: 100px; }
+.page-wait { min-height: 65vh; padding-block: 40px; text-align: center; color: var(--text-soft); }
 
 @keyframes sectionIn {
   from { opacity: 0; transform: translateY(24px); }

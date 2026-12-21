@@ -1,3 +1,4 @@
+import Icon from "../Icon";
 import { Link } from "react-router-dom";
 import { isCustomerApp } from "../../lib/customerApp";
 import { assets } from "../../assets/assets";
@@ -6,6 +7,10 @@ import "./Footer.css";
 
 export default function Footer() {
   return <footer className="footer" id="footer">
+    <div className="footer-banner">
+      <div><p>APNA BAITHAK · LUCKNOW</p><h2 lang="hi">फिर मिलेंगे, अपनी बैठक में!</h2></div>
+      <Link to="/menu">Explore the menu →</Link>
+    </div>
     <div className="footer-content">
       <div>
         <Link className="brand" to="/">
@@ -13,7 +18,7 @@ export default function Footer() {
           <span className="text-logo">Apna Baithak<span>Pure Veg · Lucknow</span></span>
         </Link>
         <p>Shop No. LGF 11, Arcade 1, Eldeco City, IIM Road, Lucknow – 226013</p>
-        <a href={RESTAURANT_DIRECTIONS_URL} target="_blank" rel="noreferrer">Get directions ↗</a>
+        <a href={RESTAURANT_DIRECTIONS_URL} target="_blank" rel="noreferrer">Get directions <Icon name="external" size={14}/></a>
       </div>
       <div>
         <h2>Order online</h2>
@@ -42,7 +47,7 @@ export default function Footer() {
       </div>
     </div>
     <div className="footer-credit"><span>© {new Date().getFullYear()} Apna Baithak Vegetarian Restaurant</span>
-      <Link to="/developer">Website by ASM Technologies ↗</Link>
+      <Link to="/developer">Website by ASM Technologies <Icon name="external" size={14}/></Link>
     </div>
   </footer>;
 }

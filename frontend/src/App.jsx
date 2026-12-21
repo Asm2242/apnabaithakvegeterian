@@ -51,7 +51,7 @@ const App = () => {
             <button type="button" onClick={refreshMenu} disabled={menuState === "loading"}>Try again</button>
           </div>
         )}
-        <Suspense fallback={<p role="status">Loading page…</p>}>
+        <Suspense fallback={<p className="page-wait" role="status">Loading page…</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/cart" element={<Cart />} />

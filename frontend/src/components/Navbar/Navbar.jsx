@@ -61,7 +61,8 @@ const Navbar = ({ setShowLogin }) => {
     navigate("/");
   };
 
-  return (
+  const showTabs = !/^\/(order|track|verify|success)(\/|$)/.test(location.pathname);
+  return <>
     <div className="nav-shell"><nav className="navbar" aria-label="Main menu">
       <div className="navbar-brand-group">
         <button type="button" className="hamburger side-menu-trigger" aria-label="Open navigation"
@@ -129,7 +130,16 @@ const Navbar = ({ setShowLogin }) => {
         </div>
       </dialog>
     </nav></div>
-  );
+    {showTabs && <nav aria-label="Quick links" className="customer-tabs">
+      {[
+        ["/","home","Home"],["/menu","menu","Menu"],["/cart","bag","Cart"],
+        ["/myorders","orders","Orders"],["/profile","user","Profile"],
+      ].map(([to,icon,label])=><NavLink key={to} to={to} end>
+        <Icon name={icon} size={21}/><span>{label}</span>
+        {to==="/cart" && cartCount>0 && <b>{Math.min(99,cartCount)}{cartCount>99?"+":""}</b>}
+      </NavLink>)}
+    </nav>}
+  </>;
 };
 
 Navbar.propTypes = {

@@ -1,3 +1,5 @@
+import ServiceBar from "./ServiceBar";
+import { homePicks, dailyMeal } from "../../lib/homePicks";
 import { benefit } from "../../lib/couponProgress";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -79,52 +81,75 @@ function Offers() {
 }
 
 export default function Home() {
-  const { url, food_list, menu_list, reviewSummary, menuState, refreshMenu } = useContext(StoreContext);
+  const { url, food_list, reviewSummary, menuState, refreshMenu } = useContext(StoreContext);
+  const [insights,setInsights] = useState(null);
+  const [now,setNow] = useState(Date.now);
   const [featured, setFeatured] = useState([]);
   const [feedback, setFeedback] = useState([]);
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal, timeout: 8000 };
+    const loadHighlights = () => {
+      setNow(Date.now());
+      axios.get(url + "/api/order/home",options)
+        .then(({data})=>{if(data.success && !controller.signal.aborted) setInsights(data.data);}).catch(()=>{});
+    };
+    loadHighlights();
+    const timer = setInterval(()=>{ if (!document.hidden) loadHighlights(); },300000);
     axios.get(`${url}/api/review/feed`, { ...options, params: { placement: "home" } })
       .then(({ data }) => { if (data.success && Array.isArray(data.reviews)) setFeatured(data.reviews); })
       .catch(() => {});
     axios.get(`${url}/api/feedback/featured`, options)
       .then(({ data }) => { if (data.success && Array.isArray(data.data)) setFeedback(data.data); })
       .catch(() => {});
-    return () => controller.abort();
+    return () => { clearInterval(timer); controller.abort(); };
   }, [url]);
   const { orders } = useCustomerOrders();
   const activeOrder = orders.find(isActiveOrder);
   const available = food_list.filter(f => f.available !== false);
-  const best = available.filter(f => f.bestSeller && f.category !== "Combo");
-  // Give different categories a turn before repeating a category.
-  const firstPicks = menu_list.map(c => best.find(f => f.category === c.menu_name)).filter(Boolean);
-  const popular = [...new Set([...firstPicks, ...best, ...available])].slice(0, 8);
+  const {best,repeat,budget} = homePicks(available,insights?.bestsellers || [],orders);
+  const special = dailyMeal(available,now);
+  const ranked = new Set(best.map(f=>f._id));
+  const renderFood = item => <FoodItem key={item._id} image={item.image} name={item.name}
+    desc={item.description} price={item.price} id={item._id} food={{...item,bestSeller:ranked.has(item._id)}}/>;
   const topRated = available.filter(f => reviewSummary[f._id]?.count > 0)
     .sort((a, b) => reviewSummary[b._id].avg - reviewSummary[a._id].avg).slice(0, 4);
   const combos = available.filter(f => f.category === "Combo").slice(0, 4);
-  return <>
+  return <div className="restaurant-home">
+    <ServiceBar estimates={insights?.estimates}/>
     {activeOrder && <aside className="home-order-tracking" aria-label="Active order">
       <div><strong>Order in progress</strong><p>#{activeOrder._id.slice(-6).toUpperCase()} · {activeOrder.status.replaceAll("_", " ").toLowerCase()}</p></div>
       <Link to={`/track/${activeOrder._id}`}>Track your order <Icon name="arrow"/></Link>
     </aside>}
     <Header/>
     <Categories/>
-    <Offers/>
-    <Fridge/>
-    {menuState === "loading" && <p className="home-section" role="status">Loading today’s menu…</p>}
+    {menuState === "loading" && <section className="home-skeleton" role="status" aria-label="Loading today’s dishes">
+      {[1,2,3,4].map(key=><div key={key}/>)}
+    </section>}
     {menuState === "error" && <div className="home-order-tracking" role="status">We couldn’t load the menu. <button onClick={refreshMenu}>Try again</button></div>}
+    {special && <div className="home-highlights">
+      <Link to={"/food/"+special._id} className="home-special">
+        <span className="special-art" aria-hidden="true">✦</span>
+        <span><small>Today’s special</small><strong>{special.name}</strong></span>
+        <span className="special-price">{special.halfPrice != null && "From "}₹{special.halfPrice ?? special.price}<Icon name="arrow" size={18}/></span>
+      </Link>
+      <Offers/>
+    </div>}
+    {!special && menuState === "ready" && <Offers/>}
     {[
-      ["Popular picks", "/menu", popular, "popular"],
+      ["Order again", "/myorders", repeat, "again", "From your completed orders"],
+      ["Bestsellers", "/menu", best, "popular", "Most portions sold in the last 30 days"],
+      ["Budget meals", "/menu?sort=price-asc", budget, "budget", "Starting at ₹100 or less"],
       ["Top rated by you", "/menu?sort=rating", topRated, "top-rated"],
       ["Value combos", "/menu?category=Combo", combos, "combos"],
-    ].map(([title, to, foods, id]) => foods.length > 0 && <section className="home-section" id={id} key={id}>
-      <div className="home-section-head"><h2>{title}</h2><Link to={to}>View all <Icon name="arrow" size={18}/></Link></div>
-      <div className="home-grid">
-        {foods.map(item => <FoodItem key={item._id} image={item.image} name={item.name}
-          desc={item.description} price={item.price} id={item._id} food={item} />)}
+    ].map(([title, to, foods, id, subtitle]) => foods.length > 0 && <section className="home-section" id={id} key={id}>
+      <div className="home-section-head">
+        <div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+        <Link to={to}>{id==="again" ? "My orders" : "Full menu"} <Icon name="arrow" size={18}/></Link>
       </div>
+      <div className="home-grid">{foods.map(renderFood)}</div>
     </section>)}
+    <Fridge/>
     <section id="restaurant" className="home-section home-visit">
       <img src="/apna-baithak-storefront.webp?v=2" alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow." width="1672" height="941" loading="lazy"/>
       <div>
@@ -133,7 +158,7 @@ export default function Home() {
         <p>Every day · 7:30 AM – 10 PM</p>
         {food_list.length > 0 && <p>{food_list.length} items · {new Set(food_list.map(item => item.category)).size} categories · Pure veg</p>}
         <a href={RESTAURANT_DIRECTIONS_URL} target="_blank" rel="noreferrer"><Icon name="pin"/> Get directions</a>
-        <a href={RESTAURANT_MAP_URL} target="_blank" rel="noreferrer">Google Maps ↗</a>
+        <a href={RESTAURANT_MAP_URL} target="_blank" rel="noreferrer">Google Maps <Icon name="external" size={14}/></a>
       </div>
     </section>
     {featured.length > 0 && <section className="home-section">
@@ -146,5 +171,5 @@ export default function Home() {
         _id: item._id, rating: item.rating, comment: item.message, createdAt: item.createdAt
       }))}/>
     </section>}
-  </>;
+  </div>;
 }
