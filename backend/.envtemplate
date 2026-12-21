@@ -45,3 +45,7 @@ FAST2SMS_SENDER_ID="FSTSMS"
 
 # show the OTP on screen instead of sending SMS (TESTING ONLY - never in production)
 OTP_DEV_SHOW=""
+
+# Optional Smart OTP. Set FAST2SMS_API_KEY above and a WhatsApp-only Smart OTP ID.
+# Keep OTP_PROVIDER=twofactor for the existing call flow.
+FAST2SMS_WHATSAPP_OTP_ID=

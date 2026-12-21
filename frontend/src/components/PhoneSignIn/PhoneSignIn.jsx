@@ -8,6 +8,16 @@ import "./PhoneSignIn.css";
 
 export default function PhoneSignIn({ onSuccess }) {
   const { url, setToken, loadCartData, cartItems } = useContext(StoreContext);
+  const [channel, setChannel] = useState("call");
+  const [whatsappReady, setWhatsappReady] = useState(false);
+  const whatsapp = channel === "whatsapp";
+  useEffect(() => {
+    const controller = new AbortController();
+    axios.get(url + "/api/otp/channels", {signal:controller.signal, timeout:10000})
+      .then(({data}) => { if (!controller.signal.aborted) setWhatsappReady(data.whatsapp === true); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [url]);
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [codeSent, setCodeSent] = useState(false);
@@ -75,34 +85,36 @@ export default function PhoneSignIn({ onSuccess }) {
     }
   };
 
-  const send = async () => {
+  const send = async (method = channel) => {
     if (busy || resendIn > 0) return;
     if (!/^[6-9]\d{9}$/.test(phone)) {
       toast.error("Enter a valid 10-digit Indian mobile number");
       return;
     }
-    setAction("call");
+    setAction(method);
     try {
-      const { data } = await axios.post(`${url}/api/otp/start`, { phone }, { timeout: 30000 });
+      const { data } = await axios.post(`${url}/api/otp/start`, { phone, channel:method }, { timeout: 30000 });
       if (!data.success || data.devOtp) {
         if (data.resendAfter > 0) {
+          setChannel(data.channel === "whatsapp" ? "whatsapp" : "call");
           countdown(data.resendAfter);
           setCodeSent(true);
-          toast.info("A call was already requested. Enter the latest code or wait to call again.");
+          toast.info("Enter the latest OTP or wait to request another one.");
         } else {
           toast.error(/wait|too many/i.test(data.message)
-            ? "Please wait before requesting another call."
-            : "Couldn’t request an OTP call. Please try again later.");
+            ? "Please wait before requesting another OTP."
+            : method === "whatsapp" ? "WhatsApp unavailable. Choose Call OTP." : "Couldn’t request an OTP call. Please try again later.");
         }
         return;
       }
+      setChannel(method);
       setCode("");
       setCodeSent(true);
       countdown(data.resendAfter ?? 30);
     } catch (error) {
       toast.error(error.response?.status === 429
         ? "Too many requests. Please try again later."
-        : "Couldn’t confirm the call request. Check your phone before trying again.");
+        : "Couldn’t confirm the OTP request. Check your phone before trying again.");
     } finally {
       setAction("");
     }
@@ -155,13 +167,25 @@ export default function PhoneSignIn({ onSuccess }) {
   return (
     <form className="phone-sign-in" onSubmit={submit} noValidate>
       <h2>{codeSent ? "Enter your OTP" : "Sign in to order"}</h2>
+      {!codeSent && <div className="otp-methods" role="group" aria-label="How to receive your OTP">
+        <button type="button" disabled={busy} aria-pressed={!whatsapp} onClick={()=>setChannel("call")}>
+          <Icon name="phone" size={17}/>Call OTP
+        </button>
+        <button type="button" className="wa-method" disabled={busy || !whatsappReady} aria-pressed={whatsapp} onClick={()=>setChannel("whatsapp")}>
+          <Icon name="message" size={17}/><span>WhatsApp OTP{!whatsappReady && <small>Unavailable</small>}</span>
+        </button>
+      </div>}
       <div className="voice-hint" role="status">
-        <span className={codeSent && !busy ? "voice-icon ringing" : "voice-icon"}><Icon name="phone" size={21}/></span>
+        <span className={codeSent && !busy && !whatsapp ? "voice-icon ringing" : "voice-icon"}><Icon name={whatsapp ? "message" : "phone"} size={21}/></span>
         <div>
-          <strong>{codeSent ? "Answer the automated call" : "Get your OTP by call"}</strong>
-          <p>{codeSent
-            ? "Enter the 6-digit code you hear. It’s valid for 5 minutes."
-            : "We’ll call your mobile number and read out a 6-digit code."}</p>
+          {whatsapp ? <>
+            <strong>{codeSent ? "Check WhatsApp" : "Get your OTP on WhatsApp"}</strong>
+            <p>{codeSent ? "Enter your latest 6-digit code within 5 minutes." : "We’ll send a 6-digit login code to this WhatsApp number."}</p>
+          </> : <>
+            <strong>{codeSent ? "Answer the automated call" : "Get your OTP by call"}</strong>
+            <p>{codeSent ? "Enter the 6-digit code you hear. It’s valid for 5 minutes."
+              : "We’ll call your mobile number and read out a 6-digit code."}</p>
+          </>}
         </div>
       </div>
       {codeSent ? (
@@ -181,18 +205,22 @@ export default function PhoneSignIn({ onSuccess }) {
       )}
       <button className="otp-gate-btn voice-submit" type="submit" disabled={busy || (!codeSent && resendIn > 0)} aria-live="polite">
         {busy && <span className="voice-spinner" aria-hidden="true" />}
-        {action === "verify" ? "Verifying OTP…" : action === "call" ? "Requesting call…" : codeSent ? "Verify & sign in" : "Call me with OTP"}
+        {action === "verify" ? "Verifying OTP…" : action === "call" ? "Requesting call…" : action === "whatsapp" ? "Sending OTP…" : codeSent ? "Verify & sign in" : whatsapp ? "Send WhatsApp OTP" : "Call me with OTP"}
       </button>
       {codeSent && (
         <div className="phone-sign-in-actions">
-          <button className="otp-gate-link" type="button" disabled={busy || resendIn > 0} onClick={send}>
-            {resendIn > 0 ? `Call again in ${resendIn}s` : "Call again"}
+          <button className="otp-gate-link" type="button" disabled={busy || resendIn > 0} onClick={()=>send()}>
+            {whatsapp ? "Resend OTP" : "Call again"}{resendIn > 0 && ` in ${resendIn}s`}
           </button>
           <button className="otp-gate-link" type="button" disabled={busy} onClick={() => {
             setCode("");
             setCodeSent(false);
             countdown(0);
           }}>Change number</button>
+          {(whatsapp || whatsappReady) && <button className="otp-gate-link switch-otp" type="button"
+            disabled={busy || resendIn > 0} onClick={()=>send(whatsapp ? "call" : "whatsapp")}>
+            {whatsapp ? "Call me instead" : "Send on WhatsApp instead"}
+          </button>}
         </div>
       )}
     </form>

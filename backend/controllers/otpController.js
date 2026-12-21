@@ -1,3 +1,4 @@
+import { whatsappReady, sendWhatsApp, verifyWhatsApp } from "../utils/whatsappOtp.js";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import otpModel from "../models/otpModel.js";
@@ -90,15 +91,22 @@ const checkOtp = async (phone, otp) => {
     if (row.attempts >= MAX_ATTEMPTS) {
         return { ok: false, message: "Too many attempts. Request a new OTP" };
     }
-    const a = Buffer.from(hashOtp(otp));
-    const b = Buffer.from(row.otpHash);
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-        row.attempts += 1;
-        await row.save();
-        return { ok: false, message: "Invalid or expired OTP" };
+    const pending = { _id:row._id, verified:false, expiresAt:{$gt:new Date()}, attempts:{$lt:MAX_ATTEMPTS} };
+    let valid;
+    if (row.channel === "whatsapp") {
+        try { valid = await verifyWhatsApp(phone, String(otp)); }
+        catch { return {ok:false, message:"Could not verify WhatsApp OTP. Retry or use Call OTP."}; }
+    } else {
+        const a = Buffer.from(hashOtp(otp));
+        const b = Buffer.from(row.otpHash);
+        valid = a.length === b.length && crypto.timingSafeEqual(a, b);
     }
-    row.verified = true;
-    await row.save();
+    if (!valid) {
+        await otpModel.updateOne(pending, {$inc:{attempts:1}});
+        return { ok:false, message:"Invalid or expired OTP" };
+    }
+    const result = await otpModel.updateOne({...pending, expiresAt:{$gt:new Date()}}, {$set:{verified:true}});
+    if (!result.modifiedCount) return {ok:false, message:"Invalid or expired OTP. Request a new one"};
     return { ok: true, row };
 };
 
@@ -124,8 +132,12 @@ export { requestOtp, verifyOtp, checkOtp };
 // ---- Public start-page OTP: no login needed (like every food app) ----
 // POST /api/otp/start  { phone } — same limits, no auth
 const startOtp = async (req, res) => {
+    let pending;
     try {
-        const { phone } = req.body;
+        const { phone, channel = "call" } = req.body;
+        if (!["call","whatsapp"].includes(channel) || (channel === "whatsapp" && !whatsappReady())) {
+            return res.json({ success:false, message:"This option is unavailable. Choose Call OTP." });
+        }
         if (!isIndianMobile(phone)) {
             return res.json({ success: false, message: "Enter a valid 10-digit Indian mobile number" });
         }
@@ -138,29 +150,24 @@ const startOtp = async (req, res) => {
         const remaining = recent[0] ? new Date(recent[0].createdAt).getTime() + RESEND_COOLDOWN_MS - Date.now() : 0;
         if (remaining > 0) {
             return res.json({ success: false, message: "Please wait before resending OTP",
-                resendAfter: Math.ceil(remaining / 1000) });
+                channel: recent[0].channel || "call", resendAfter: Math.ceil(remaining / 1000) });
         }
-        const otp = newOtp();
-        await otpModel.deleteMany({ phone });
-        await new otpModel({
-            phone,
-            otpHash: hashOtp(otp),
+        const whatsapp = channel === "whatsapp";
+        const otp = whatsapp ? null : newOtp();
+        pending = await otpModel.create({
+            phone, channel, ...(whatsapp ? {} : {otpHash:hashOtp(otp)}),
             expiresAt: new Date(Date.now() + OTP_TTL_MS)
-        }).save();
-        const smsResult = await sendOtpSms(phone, otp);
-        const showOtp = devOtpEnabled();
-        res.json({
-            success: true,
-            message: smsResult === "demo" ? "SMS unavailable — demo OTP shown" : "OTP sent",
-            resendAfter: RESEND_COOLDOWN_MS / 1000,
-            ...(showOtp ? { devOtp: otp } : {})
         });
-    } catch (error) {
-        console.log("[otp] send fail:", error.message);
-        res.json({
-            success: false,
-            message: "Could not request OTP. Please try again later."
+        if (whatsapp) await sendWhatsApp(phone);
+        else await sendOtpSms(phone, otp);
+        return res.json({
+            success:true, channel, message:"OTP requested",
+            resendAfter:RESEND_COOLDOWN_MS / 1000,
+            ...(!whatsapp && devOtpEnabled() ? {devOtp:otp} : {})
         });
+    } catch {
+        if (pending) await otpModel.deleteOne({_id:pending._id}).catch(() => {});
+        res.json({success:false, message:"Could not request OTP. Try again or switch methods."});
     }
 }
 
