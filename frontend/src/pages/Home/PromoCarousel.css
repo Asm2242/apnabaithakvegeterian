@@ -1,0 +1,18 @@
+.menu-promo{margin:clamp(10px,2vw,24px) 0 16px;min-width:0}
+.menu-promo-rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px}
+.menu-promo-rail::-webkit-scrollbar{display:none}
+.menu-promo-card{--promo-bg:#143a2e;--promo-accent:#f7dfad;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;min-height:clamp(152px,29vw,260px);border-radius:18px;overflow:hidden;text-decoration:none;color:#fff;background:radial-gradient(ellipse at 82% 48%,#ffffff22,transparent 63%),var(--promo-bg)}
+.menu-promo-red{--promo-bg:#782e24;--promo-accent:#ffdfb0}
+.menu-promo-amber{--promo-bg:#5e391b;--promo-accent:#ffe2aa}
+.menu-promo-copy{padding:clamp(14px,4vw,42px);min-width:0;z-index:1}
+.menu-promo-kicker{display:block;color:var(--promo-accent);font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:clamp(.61rem,1.4vw,.78rem)}
+.menu-promo-copy h2{margin:6px 0 12px;font-size:clamp(1.25rem,4.6vw,2.8rem);line-height:1.06;overflow-wrap:anywhere;color:#fff}
+.menu-promo-cta{display:inline-flex;align-items:center;gap:6px;background:var(--promo-accent);color:#2d2113;border-radius:999px;padding:6px 10px;font-size:clamp(.69rem,1.8vw,.88rem);font-weight:700}
+.menu-promo-card img{display:block;justify-self:center;width:min(88%,230px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 12px 26px #0005;background:#332923}
+.menu-promo-controls{display:flex;justify-content:center;align-items:center;gap:2px;padding:2px 0}
+.menu-promo-controls button{display:grid;place-items:center;margin:0;min-width:28px;min-height:34px;border:0;background:none;color:inherit;border-radius:7px;cursor:pointer;font-size:1.18rem}
+.menu-promo-controls button:focus-visible,.menu-promo-card:focus-visible{outline:2px solid #c87430;outline-offset:-3px}
+.menu-promo-dot span{display:block;width:8px;height:8px;border-radius:99px;background:currentColor;opacity:.42}
+.menu-promo-dot[aria-current="true"] span{width:18px;background:#c87430;opacity:1}
+.menu-promo-controls .menu-promo-play{font-size:.9rem}
+@media(max-width:450px){.menu-promo-card img{width:86%;}.menu-promo-copy{padding-right:0}}

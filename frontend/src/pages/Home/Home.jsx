@@ -1,5 +1,6 @@
 import Registration from "../../components/Registration";
 import ServiceBar from "./ServiceBar";
+import PromoCarousel from "./PromoCarousel";
 import { homePicks, dailyMeal } from "../../lib/homePicks";
 import { benefit } from "../../lib/couponProgress";
 import axios from "axios";
@@ -82,7 +83,7 @@ function Offers() {
 }
 
 export default function Home() {
-  const { cartReady,getTotalCartAmount,url, food_list, reviewSummary, menuState, refreshMenu } = useContext(StoreContext);
+  const { cartReady,getTotalCartAmount,url, food_list, imgUrl, reviewSummary, menuState, refreshMenu } = useContext(StoreContext);
   const [insights,setInsights] = useState(null);
   const [now,setNow] = useState(Date.now);
   const [featured, setFeatured] = useState([]);
@@ -128,6 +129,7 @@ export default function Home() {
     </aside>}
     <Header/>
     <Categories/>
+    <PromoCarousel foods={available} imageUrl={imgUrl}/>
     {menuState === "loading" && <section className="home-skeleton" role="status" aria-label="Loading today’s dishes">
       {[1,2,3,4].map(key=><div key={key}/>)}
     </section>}
