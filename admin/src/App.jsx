@@ -441,7 +441,9 @@ function Requests({ token }) {
       {pending.map((r) => (
         <div key={r._id} className="card">
           <b>{r.type.replace(/_/g, " ").toUpperCase()}</b> • order ₹{r.order?.[0]?.amount} • {r.order?.[0]?.customerName} {r.order?.[0]?.phone}
+          {r.stars && <p>Restaurant {r.stars}/5 {r.riderStars ? " · Rider "+r.riderStars+"/5":""}</p>}
           <p>{r.details || "(no details)"}</p>
+          {r.photo && <img loading="lazy" alt="Customer issue" style={{width:"min(100%,360px)"}} src={r.photo}/>}
           <input
             placeholder="Reply note (optional)"
             value={note[r._id] || ""}
