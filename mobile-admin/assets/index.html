@@ -105,7 +105,8 @@ function toggle(key){
 function update(i,status){
  const o=orders[i],done=status==='DELIVERED',cash=done&&o.paymentStatus==='COD'&&!o.cashCollected;
  if(cash&&o.mode!=='takeaway')return ask('Cash still due','The rider must confirm collection first.',()=>{});
- const riderId=status==='assign'?$('#r'+i).value:undefined;
+ if(status==='resume')return ask('Resume delivery #'+o._id.slice(-6)+'?',o.riderIssue+'. Contact the rider before approving.',()=>change('rider/resolve-issue',{orderId:o._id,riderIssue:o.riderIssue,riderIssueAt:o.riderIssueAt}));
+ const riderId=status==='assign' ?$('#r'+i).value:undefined;
  if(status==='assign'&&!riderId)return notice('Choose an available rider.');
  ask('#'+o._id.slice(-6)+' · '+money(o.amount),cash?'Have you collected the full cash amount at the counter?':status==='CANCELLED'?'Cancel this order? This will not refund money.':riderId?'Assign this rider?':'Change status to '+stages[status]+'?',dropCode=>change('order/status',{orderId:o._id,status:riderId?o.status:status,riderId,expectedStatus:o.status,expectedRiderId:o.riderId||'',confirmPickupCash:cash,dropCode}),done&&o.secureDrop)
 }
@@ -128,7 +129,7 @@ function ticket(o,i){
  (pickup?'':'<p class="muted">'+esc([o.address?.street|| (typeof o.address==='string'?o.address:''),o.landmark,o.address?.city].filter(Boolean).join(', '))+'</p>')+
  locationCard(o)+chatButton(o.userId,'Chat with customer')+(tab?'</details>':'')+
  (open&&!pickup&&s==='READY'&&!o.riderId?'<select id="r'+i+'"><option value="">Choose rider</option>'+riders.filter(x=>x.active!==false).map(x=>'<option value="'+esc(x._id)+'">'+esc(x.name)+(x.profile?.onDuty?' · On duty':' · Off duty')+'</option>').join('')+'</select>'+btn('assign','Assign rider'):'')+
- (open&&tab===0?'<footer>'+(next?btn(...next):'')+(s!=='OUT_FOR_DELIVERY'?btn('CANCELLED','Cancel','red'):'')+'</footer>':'')+'</article>'
+ (open&&tab===0?'<footer>'+(s==='OUT_FOR_DELIVERY'&&o.riderIssue?btn('resume','Allow rider to continue'):next?btn(...next):'')+(s!=='OUT_FOR_DELIVERY'?btn('CANCELLED','Cancel','red'):'')+'</footer>':'')+'</article>'
 }
 function render(){
  if(!settings||screen!=='home')return;
@@ -147,6 +148,7 @@ function render(){
  html=report?'<section class="hero"><small>TODAY · COMPLETED ORDERS</small><h1>'+money(sum('collected'))+'</h1>Cash '+money(sum('cash'))+' · Online '+money(sum('collected')-sum('cash'))+'<br>Wallet used '+money(sum('wallet'))+'</section>':'<p>Daily totals unavailable</p>'
  }
  const show=orders.map((o,i)=>[o,i]).filter(([o])=>tab?filter==='All'||(filter==='Cash due'&&o.status!=='CANCELLED'&&o.paymentStatus==='COD'&&!o.cashCollected)||(filter==='Paid'&&o.status!=='CANCELLED'&&(o.paymentStatus==='PAID'||o.cashCollected))||(filter==='Pending'&&o.paymentStatus==='PENDING')||(filter==='Review'&&(o.paymentStatus==='FAILED'||o.status==='CANCELLED')):filter==='History'?!active(o):active(o)&&valid(o)&&(filter==='All'||(filter==='New'&&o.status==='PLACED')||(filter==='Cooking'&&['CONFIRMED','PREPARING'].includes(o.status))||(filter==='Ready'&&o.status==='READY')));
+ if(!tab)show.sort(([a],[b])=>Number(!!b.riderIssue)-Number(!!a.riderIssue));
  html+='<div class="row"><h2>'+(tab?'Payments':'Orders')+' ('+show.length+')</h2><select style="width:auto;margin:0" onchange="filter=this.value;render()">'+list.map(t=>'<option '+(t===filter?'selected':'')+'>'+t+'</option>').join('')+'</select></div><small>Latest 200 orders · Auto-refresh every 20 seconds</small><br>'+(show.map(([o,i])=>ticket(o,i)).join('')||'<article>No matching orders</article>')
  }
  $('#body').innerHTML=(tab===0?supportBar():'')+html;
@@ -223,7 +225,7 @@ function duty(){
  const line=Alerts.incoming();
  if(!line){if($('#ring'))closeSheet();return}
  if(!modal.hidden)return;
- modal.innerHTML='<section class="hero" id="ring" style="margin:18vh auto;text-align:center;padding:36px 20px;max-width:420px"><small>APNA BAITHAK</small><h1 style="font-size:36px;margin:18px 0">New order</h1><h2>'+esc(line)+'</h2><button class="wide gold" style="font-size:22px" id="openOrder">Open order</button><button class="alt wide" id="quiet">Silence</button></section>';
+ modal.innerHTML='<section class="hero" id="ring" style="margin:18vh auto;text-align:center;padding:36px 20px;max-width:420px"><small>APNA BAITHAK</small><h1 style="font-size:36px;margin:18px 0">'+(line.startsWith('Rider')?'Rider needs help':'New order')+'</h1><h2>'+esc(line)+'</h2><button class="wide gold" style="font-size:22px" id="openOrder">Open order</button><button class="alt wide" id="quiet">Silence</button></section>';
  modal.hidden=false;
  $('#quiet').onclick=()=>{Alerts.mute();closeSheet()};
  $('#openOrder').onclick=()=>{Alerts.mute();closeSheet();switchTab(0);refresh()}

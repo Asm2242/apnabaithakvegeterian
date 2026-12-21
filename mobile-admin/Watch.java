@@ -61,7 +61,7 @@ public class Watch extends Service {
   while(token==t){
    HttpURLConnection c=null;
    try{
-    c=(HttpURLConnection)new URL("https://apnabaithak.onrender.com/api/order/alerts?desk=1").openConnection();
+    c=(HttpURLConnection)new URL("https://apnabaithak.onrender.com/api/order/alerts?desk=1&dispatch=1").openConnection();
     c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setRequestProperty("token",t);
     c.setConnectTimeout(10000);c.setReadTimeout(10000);
     StringBuilder body=new StringBuilder();
@@ -72,7 +72,7 @@ public class Watch extends Service {
     main.post(new Runnable(){public void run(){
      if(token!=t)return;
      JSONArray rows=result.optJSONArray("data");
-     if(rows!=null && result.optBoolean("success")){display(rows);support(result);}
+     if(rows!=null && result.optBoolean("success")){display(rows,result.optJSONArray("issues"));support(result);}
      else if(result.optString("message").toLowerCase(Locale.ROOT).matches(".*(expired|invalid|denied|disabled|authorized|jwt).*")){
       mute();nm.notify(33,card("Sign in again","Order monitoring stopped",false));stopSelf();
      }else status("Unable to refresh • Retrying");
@@ -102,8 +102,17 @@ public class Watch extends Service {
   }
   supportIds=next;
  }
- void display(JSONArray rows){
+ void display(JSONArray rows,JSONArray issues){
   Set<String> next=new HashSet<String>();String fresh="",detail="";
+  if(issues!=null)for(int i=0;i<issues.length();i++){
+   JSONObject issue=issues.optJSONObject(i);if(issue==null)continue;
+   String id=issue.optString("_id");if(id.length()<6)continue;
+   String key=id+":"+issue.optString("riderIssueAt");
+   next.add(key);
+   String line="Rider • #"+id.substring(id.length()-6)+" • "+issue.optString("riderIssue");
+   if(i<3)detail+="\n"+line;
+   if(fresh.isEmpty()&&!ids.contains(key))fresh=line;
+  }
   for(int i=0;i<rows.length();i++){
    JSONObject o=rows.optJSONObject(i);if(o==null)continue;
    String id=o.optString("_id");if(id.length()<6)continue;
@@ -113,11 +122,11 @@ public class Watch extends Service {
    if(fresh.isEmpty()&&!ids.contains(id))fresh=line;
   }
   ids=next;
-  status(next.isEmpty()?"Waiting for new orders":next.size()+" awaiting acceptance"+detail);
+  status(next.isEmpty()?"Waiting for new orders":next.size()+" needing attention"+detail);
   if(next.isEmpty())mute();
   else if(!fresh.isEmpty()){
    mute();incoming=fresh;
-   nm.notify(32,card("New order • Apna Baithak",fresh,true));
+   nm.notify(32,card(fresh.startsWith("Rider")?"Rider needs help":"New order • Apna Baithak",fresh,true));
   }
  }
  public void onDestroy(){token=null;current=null;nm.cancel(34);mute();main.removeCallbacksAndMessages(null);stopForeground(true);super.onDestroy();}
