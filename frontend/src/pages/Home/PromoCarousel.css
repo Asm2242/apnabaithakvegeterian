@@ -46,3 +46,14 @@
 .menu-promo-wallet{--paper:#490c40;--ink:#fff3de;--accent:#ffd778;--edge:#922368}
 .menu-promo-reorder{--paper:#792516;--ink:#fff6e0;--accent:#ffd477;--edge:#d64c1c}
 @container(max-width:320px){.menu-promo-controls .menu-promo-dot{min-width:24px}.menu-promo-controls button{min-width:32px}}
+
+.menu-promo-kebab{--paper:#3a1b0e;--ink:#fff4e2;--accent:#ffc46b;--edge:#a34d1f}
+.menu-promo-first-order{--paper:#fce9bc;--ink:#42200d;--accent:#a93216;--edge:#eeb74f}
+.menu-promo-first-order .menu-promo-copy em{font-size:.86em}
+.menu-promo-first-order .menu-promo-copy p{font-weight:700}
+@container(max-width:620px){
+  .menu-promo-first-order .menu-promo-copy p{display:block;font-size:clamp(10px,2.7cqw,14px);margin:0 0 2cqw}
+  .menu-promo-first-order .menu-promo-copy h2{margin-bottom:2cqw}
+  .menu-promo-controls .menu-promo-dot{min-width:0;flex:0 1 26px}
+  .menu-promo-dot[aria-current] span{max-width:100%}
+}
