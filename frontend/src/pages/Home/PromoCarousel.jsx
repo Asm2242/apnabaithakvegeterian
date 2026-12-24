@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
+import { useCoupons } from "../../lib/useCoupons";
 import { menuPromos } from "./menuPromos";
 import "./PromoCarousel.css";
 
 export default function PromoCarousel({ foods, activeOrder, canReorder }) {
-  const slides = menuPromos(foods, activeOrder, canReorder);
+  const coupons = useCoupons();
+  const slides = menuPromos(foods, activeOrder, canReorder, coupons);
   const rail = useRef(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
