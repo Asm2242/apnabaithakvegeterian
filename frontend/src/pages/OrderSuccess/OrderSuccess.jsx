@@ -1,4 +1,5 @@
 import axios from "axios";
+import { loadRazorpayScript } from "../../lib/razorpay";
 import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
@@ -9,6 +10,32 @@ const OrderSuccess = () => {
   const { url, token, setShowLogin } = useContext(StoreContext);
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState("");
+
+  async function retryPayment() {
+    if (retrying) return;
+    setRetrying(true);setRetryError("");
+    try {
+      if (!await loadRazorpayScript()) throw new Error("Could not open payment. Try again shortly.");
+      const {data}=await axios.post(url+"/api/order/retry",{orderId:id},{headers:{token},timeout:12000});
+      if (!data.success) throw new Error(data.message || "Check your payment status.");
+      if (data.alreadyPaid) {setRetrying(false);setAttempt(value=>value+1);return;}
+      const rzp=new window.Razorpay({key:data.razorpayKeyId,amount:data.amount,currency:data.currency,
+        name:"Apna Baithak",description:"Complete order payment",order_id:data.razorpayOrderId,
+        handler:async payment=>{
+          try{
+            const result=await axios.post(url+"/api/order/verify",{
+              razorpay_order_id:payment.razorpay_order_id,razorpay_payment_id:payment.razorpay_payment_id,
+              razorpay_signature:payment.razorpay_signature,orderId:id
+            },{headers:{token},timeout:12000});
+            if(!result.data.success)setRetryError(result.data.message || "Payment is being checked.");
+          }catch{setRetryError("Payment is being checked. Please refresh your order.");}
+          finally{setRetrying(false);setAttempt(value=>value+1);}
+        },modal:{ondismiss:()=>{setRetrying(false);setAttempt(value=>value+1)}}});
+      rzp.open();
+    }catch(error){setRetryError(error.response?.data?.message || error.message || "Could not retry payment.");setRetrying(false);}
+  }
 
   useEffect(() => {
     if (!token) return;
@@ -76,6 +103,8 @@ const OrderSuccess = () => {
                 <button className="track-link" type="button" onClick={retry}>Check again</button>
               </>
             )}
+            {(failed || pending) && !cancelled && order.paymentMethod === "online" && <button className="track-link" type="button" disabled={retrying} onClick={retryPayment}>{retrying ? "Opening payment…" : "Retry payment"}</button>}
+            {retryError && <p role="alert">{retryError}</p>}
             {failed && !cancelled && <p>If you were charged, contact the restaurant with order #{id.slice(-6).toUpperCase()}.</p>}
           </>
         )}

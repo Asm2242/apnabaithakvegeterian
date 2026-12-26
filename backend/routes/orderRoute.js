@@ -1,7 +1,7 @@
 import { getHome } from "../controllers/homeController.js";
 import express from 'express';
 import authMiddleware, { adminAuth } from '../middleware/auth.js';
-import { checkDelivery, listOrderAlerts, listOrders, placeOrder,updateStatus,userOrders, verifyOrder, markFailed, trackOrder, setMissingDeliveryPin, getConfig } from '../controllers/orderController.js';
+import { checkDelivery, listOrderAlerts, listOrders, placeOrder,updateStatus,userOrders, verifyOrder, markFailed, retryPayment, trackOrder, setMissingDeliveryPin, getConfig } from '../controllers/orderController.js';
 import { createRequest, myRequests, listRequests, resolveRequest } from '../controllers/requestController.js';
 
 const orderRouter = express.Router();
@@ -17,6 +17,7 @@ orderRouter.post("/place",authMiddleware,placeOrder);
 orderRouter.post("/status",adminAuth,updateStatus);
 orderRouter.post("/verify",authMiddleware,verifyOrder);
 orderRouter.post("/failed",authMiddleware,markFailed);
+orderRouter.post("/retry",authMiddleware,retryPayment);
 orderRouter.get("/track/:id",authMiddleware,trackOrder);
 orderRouter.patch("/track/:id/pin",authMiddleware,setMissingDeliveryPin);
 // customer requests (cancel / change / remove) + admin handling

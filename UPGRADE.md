@@ -42,3 +42,16 @@ The current model was used. No model switching or subagents were used.
 - Found a first-order eligibility risk. A browser dismissal or wrong payment signature could mark a pending Razorpay order failed without proof. A failed state now requires Razorpay payment records that are all failed. Empty, authorized, and captured records remain pending. The consequence is that an abandoned online payment may remain pending until reconciled. A safe retry and reconciliation flow remains a priority.
 - Added focused tests for payment failure classification and existing order window behavior. No live payment credentials or production orders were used.
 - Remaining critical check: staging COD end-to-end creation and admin visibility with the real database, plus Razorpay test payment success, failure, and delayed capture. This is required before deployment.
+
+## Safe payment retry checkpoint
+
+- Added an authenticated retry API for the customer's own pending or failed online order. It reuses the original Razorpay order and saved order amount, preventing duplicate restaurant orders and duplicate coupon redemption.
+- A Razorpay captured payment with matching order, amount, and currency is reconciled to PAID before any new checkout opens. Authorized or mismatched captures remain pending for review.
+- Added a retry button on the customer order result screen. This needs a Razorpay test-mode end-to-end run before production.
+- The production order visibility complaint has been traced through code and a startup race has been fixed. A real staging reproduction and backend log inspection are still outstanding.
+
+## Cart synchronization checkpoint
+
+- Replaced cart read, mutate, and write operations with conditional MongoDB updates. Simultaneous add operations now increment atomically. Remove decrements values above one and unsets only a value equal to one.
+- Rejected unsafe cart keys that could be interpreted as database paths. This preserves the existing product ID and size format.
+- Added focused concurrency-shape and injection tests. Cross-device browser testing against the shared staging database remains outstanding.

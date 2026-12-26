@@ -306,6 +306,38 @@ const markFailed = async (req, res) => {
   }
 };
 
+// Reuse the original provider order and food-price snapshot for a failed or
+// pending payment. A retry never creates another restaurant order or coupon use.
+const retryPayment = async (req, res) => {
+  try {
+    const order = await orderModel.findOne({_id:req.body.orderId,userId:req.body.userId,
+      paymentMethod:"online",paymentStatus:{$in:["PENDING","FAILED"]},status:{$ne:"CANCELLED"}});
+    if (!order?.razorpayOrderId) return res.json({success:false,message:"This order cannot be retried."});
+    if (!(await isOnlinePaymentOn())) return res.json({success:false,message:"Online payments are unavailable right now."});
+    const payments = await razorpay.orders.fetchPayments(order.razorpayOrderId);
+    const captured=(payments?.items || []).find(payment=>payment.status==="captured" && matchesPayment(order,payment));
+    if (captured) {
+      const paid=await withWallet(order,session=>orderModel.findOneAndUpdate({
+        _id:order._id,status:{$ne:"CANCELLED"},paymentStatus:{$in:["PENDING","FAILED"]}
+      },{$set:{payment:true,paymentStatus:"PAID",razorpayPaymentId:captured.id}},{new:true,session}),true);
+      if(paid) notifyOwnerNewOrder(paid);
+      return res.set("Cache-Control","no-store").json({success:true,alreadyPaid:true});
+    }
+    if ((payments?.items || []).some(payment=>["authorized","captured"].includes(payment.status)))
+      return res.json({success:false,message:"Payment is being confirmed. Check this order again shortly."});
+    if (order.paymentStatus === "FAILED") {
+      const update=await orderModel.updateOne({_id:order._id,paymentStatus:"FAILED"},{$set:{paymentStatus:"PENDING"}});
+      if (!update.modifiedCount) return res.json({success:false,message:"Order status changed. Refresh this page."});
+    }
+    res.set("Cache-Control","no-store").json({success:true,orderId:order._id,
+      razorpayOrderId:order.razorpayOrderId,amount:paise(order.amount),currency,
+      razorpayKeyId:process.env.RAZORPAY_KEY_ID});
+  } catch (error) {
+    console.log(error);
+    res.status(503).json({success:false,message:"Could not confirm payment status. Check My Orders."});
+  }
+};
+
 const listOrders = async (req, res) => {
   try {
     const orders = await dispatchWindow(orderModel, {}, 200);
@@ -488,4 +520,4 @@ const setMissingDeliveryPin = async (req, res) => {
   }
 };
 
-export { listOrders, placeOrder, updateStatus, userOrders, verifyOrder, markFailed, trackOrder, setMissingDeliveryPin, getConfig };
+export { listOrders, placeOrder, updateStatus, userOrders, verifyOrder, markFailed, retryPayment, trackOrder, setMissingDeliveryPin, getConfig };
