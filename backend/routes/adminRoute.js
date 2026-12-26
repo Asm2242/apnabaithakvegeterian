@@ -1,7 +1,7 @@
 import {refund} from "../controllers/settlements.js";
 import operations from "./operations.js";
 import express from 'express';
-import { listCustomers, setCustomerActive, stats, getSettings, updateSettings } from '../controllers/adminController.js';
+import { listCustomers, setCustomerActive, stats, new20Stats, getSettings, updateSettings } from '../controllers/adminController.js';
 import { chat } from '../controllers/botController.js';
 import { adminAuth } from '../middleware/auth.js';
 
@@ -24,6 +24,7 @@ adminRouter.get("/customers", adminAuth, listCustomers);
 adminRouter.post("/customer/active", adminAuth, setCustomerActive);
 // dashboard counters
 adminRouter.get("/stats", adminAuth, stats);
+adminRouter.get("/campaign/new20", adminAuth, new20Stats);
 // AI helper chat
 adminRouter.post("/bot", adminAuth, chat);
 // shop switches (online payment on/off)

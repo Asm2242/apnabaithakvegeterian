@@ -35,22 +35,42 @@ const setCustomerActive = async (req, res) => {
 // GET /api/admin/stats — dashboard counters
 const stats = async (req, res) => {
     try {
-        const [customers, riders, pendingOrders, todayOrders, foods, soldOut, ratings] = await Promise.all([
+        res.set("Cache-Control", "no-store");
+        const now = Date.now();
+        const istOffset = 330 * 60000;
+        const todayStart = new Date(Math.floor((now + istOffset) / 86400000) * 86400000 - istOffset);
+        const weekStart = new Date(todayStart.getTime() - 6 * 86400000);
+        const liveStatuses = ["PLACED", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"];
+        const [customers, riders, pendingOrders, todayOrders, foods, soldOut, ratings, paidToday, dailyOrders] = await Promise.all([
             userModel.countDocuments({ role: "customer" }),
             userModel.countDocuments({ role: "rider" }),
-            orderModel.countDocuments({ status: { $nin: ["DELIVERED", "CANCELLED"] } }),
-            orderModel.countDocuments({ date: { $gte: new Date(new Date().setHours(0, 0, 0, 0)) } }),
+            orderModel.countDocuments({ status: { $in: liveStatuses }, paymentStatus: { $in: ["COD", "PAID"] } }),
+            orderModel.countDocuments({ date: { $gte: todayStart } }),
             foodModel.countDocuments({}),
             foodModel.countDocuments({ available: false }),
             reviewModel.aggregate([
                 { $group: { _id: null, avg: { $avg: "$rating" }, count: { $sum: 1 } } }
+            ]),
+            orderModel.aggregate([
+                { $match: { date: { $gte: todayStart }, status: { $ne: "CANCELLED" }, $or: [
+                    { paymentStatus: "PAID" }, { paymentStatus: "COD", cashCollected: true }
+                ] } },
+                { $group: { _id: "$paymentStatus", amount: { $sum: "$amount" } } }
+            ]),
+            orderModel.aggregate([
+                { $match: { date: { $gte: weekStart } } },
+                { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$date", timezone: "Asia/Kolkata" } }, count: { $sum: 1 } } }
             ])
         ]);
         const rating = ratings[0];
+        const revenue = Object.fromEntries(paidToday.map(row => [row._id, row.amount]));
         res.json({
             success: true,
             data: {
                 customers, riders, pendingOrders, todayOrders, foods, soldOut,
+                onlineRevenue: revenue.PAID || 0, codRevenue: revenue.COD || 0,
+                dailyOrders: Object.fromEntries(dailyOrders.map(row => [row._id, row.count])),
+                syncedAt: new Date(now).toISOString(),
                 avgRating: rating ? Math.round(rating.avg * 10) / 10 : 0,
                 reviewCount: rating?.count || 0
             }
@@ -60,6 +80,22 @@ const stats = async (req, res) => {
         res.json({ success: false, message: "Error" });
     }
 }
+
+// Report only accepted NEW20 orders. Pending and failed online attempts have
+// not redeemed the offer, even though their order documents carry its code.
+const new20Stats = async (_req, res) => {
+    try {
+        res.set("Cache-Control", "no-store");
+        const [report] = await orderModel.aggregate([
+            { $match: { couponCode: "NEW20", status: { $ne: "CANCELLED" }, paymentStatus: { $in: ["COD", "PAID"] } } },
+            { $group: { _id: null, orders: { $sum: 1 }, discount: { $sum: "$discount" }, foodSubtotal: { $sum: "$subtotal" } } }
+        ]);
+        res.json({ success: true, data: { orders: report?.orders || 0, discount: report?.discount || 0,
+            foodSubtotal: report?.foodSubtotal || 0, syncedAt: new Date().toISOString() } });
+    } catch {
+        res.status(503).json({ success: false, message: "Campaign report unavailable" });
+    }
+};
 
 // GET /api/admin/settings — shop switches (online payment on/off)
 const getSettings = async (req, res) => {
@@ -101,4 +137,4 @@ const updateSettings = async (req, res) => {
     }
 }
 
-export { listCustomers, setCustomerActive, stats, getSettings, updateSettings };
+export { listCustomers, setCustomerActive, stats, new20Stats, getSettings, updateSettings };

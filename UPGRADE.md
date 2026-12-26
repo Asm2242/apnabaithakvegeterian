@@ -59,3 +59,12 @@ The current model was used. No model switching or subagents were used.
 ## Admin visibility verification
 
 - Added a backend route test that checks the same persisted COD order appears in both the admin list and alert response with no-store cache headers. This is a mocked database test. Real database and multi-browser staging verification is still required.
+
+## Admin dashboard totals and synchronization checkpoint
+
+- The dashboard previously derived revenue, today's count, and the seven-day chart from a bounded order list. On a busy day this could undercount. The stats API now aggregates these figures from MongoDB directly with an Asia/Kolkata day boundary.
+- Live work count now includes only actionable statuses with COD or PAID payment. Unpaid online attempts no longer inflate this count.
+- An incoming order alert now refreshes the dashboard immediately. The recent order list still drives the status chart, with that scope stated in the UI.
+- Added `backend/test/adminStats.test.js` to verify payment filtering, full-database aggregates, and IST grouping. The focused test and admin production build passed. Real database and multi-device verification remain outstanding.
+- The Coupons page now shows a NEW20 report built from accepted COD and paid orders only. Pending, failed, and cancelled attempts are excluded. The report can be refreshed manually and states when the API is unavailable.
+- Full backend suite passed 51/51 and the admin production build passed after this change. This is still a mocked database validation; no production deployment or coupon seed has occurred.
