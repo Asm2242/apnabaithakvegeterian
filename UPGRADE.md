@@ -59,6 +59,7 @@ The current model was used. No model switching or subagents were used.
 - When a signed-in customer returns to a tab, the cart reloads from the server to pick up another device's edits. The refresh waits for local cart writes to finish so it does not overwrite an optimistic update.
 - Guest-to-account cart migration now uses a single atomic server update with a persisted merge key. A lost response can be retried without adding the same guest quantities twice. The client retains its pending key across reloads and keeps checkout gated on a merge failure.
 - The cart controller tests cover the merge update, retry, and invalid quantity. Changed frontend files passed ESLint and the production build. A real two-device and interrupted-login test against a shared staging database is still required.
+- Order placement used to clear the entire saved cart. It now subtracts only the purchased quantities in a single MongoDB update, preserving items added from another device during checkout. Free gift lines are not subtracted. `backend/test/consumeCart.test.js` verifies the update shape and invalid key exclusion. A real MongoDB concurrency test is still needed.
 
 ## Admin visibility verification
 

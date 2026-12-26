@@ -1,4 +1,5 @@
 import {confirmedFailure} from "../utils/paymentFailure.js";
+import {consumeCart} from "../utils/consumeCart.js";
 import {dispatchWindow} from "../utils/dispatchWindow.js";
 import {matchesPayment} from "../utils/paymentEvents.js";
 import Message from "../models/customerMessageModel.js";
@@ -150,6 +151,7 @@ const placeOrder = async (req, res) => {
     if (couponCode && couponError) {
       return res.json({ success: false, code: "COUPON_CHANGED", message: couponError });
     }
+    const purchasedLines = [...lines];
     const { gift, gifts = gift ? [gift] : [], expectedTotal, walletUsed = 0 } = req.body;
     let walletCredit = 0;
     if (coupon?.type === "gift") {
@@ -202,7 +204,7 @@ const placeOrder = async (req, res) => {
     });
     await withWallet(order, session => order.save({session}), false, !!coupon?.firstOrderOnly);
     if (!online) {
-      await userModel.findByIdAndUpdate(userId, { cartData: {} });
+      try { await consumeCart(userId, purchasedLines); } catch (error) { console.error("Could not sync ordered cart", error); }
       notifyOwnerNewOrder(order);
       const message = prepaid ? "Nothing due" : "Pay cash on delivery";
       notifyCustomer(user.phone, `Apna Baithak: order placed Rs.${amount}. ${message}. Track: my orders page.`);
@@ -220,7 +222,7 @@ const placeOrder = async (req, res) => {
       await orderModel.updateOne({_id:order._id, paymentStatus:"PENDING"}, {$set:{paymentStatus:"FAILED"}});
       throw error;
     }
-    await userModel.findByIdAndUpdate(userId, {cartData:{}});
+    try { await consumeCart(userId, purchasedLines); } catch (error) { console.error("Could not sync ordered cart", error); }
     res.json({
       success: true,
       razorpayOrderId: razorpayOrder.id,
