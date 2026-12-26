@@ -1,3 +1,4 @@
+import {confirmedFailure} from "../utils/paymentFailure.js";
 import {dispatchWindow} from "../utils/dispatchWindow.js";
 import {matchesPayment} from "../utils/paymentEvents.js";
 import Message from "../models/customerMessageModel.js";
@@ -266,9 +267,6 @@ const verifyOrder = async (req, res) => {
     const signatureOk = a.length === b.length && crypto.timingSafeEqual(a, b);
 
     if (!signatureOk) {
-      if (order.paymentStatus === "PENDING") {
-        await orderModel.updateOne({_id:order._id, paymentStatus:"PENDING"}, {$set:{paymentStatus:"FAILED"}});
-      }
       return res.json({ success: false, message: "Payment verification failed" });
     }
 
@@ -293,21 +291,25 @@ const verifyOrder = async (req, res) => {
 // POST /api/order/failed — mark FAILED after cancelled Razorpay attempt (keeps order for retry)
 const markFailed = async (req, res) => {
   try {
-    await orderModel.findOneAndUpdate(
-      { _id: req.body.orderId, userId: req.body.userId, paymentStatus: "PENDING" },
-      { paymentStatus: "FAILED" }
-    );
-    res.json({ success: true });
+    const order = await orderModel.findOne({_id:req.body.orderId,userId:req.body.userId,paymentStatus:"PENDING"});
+    if (!order) return res.json({success:false,message:"Check your order status in My Orders."});
+    if (!order.razorpayOrderId) return res.json({success:false,message:"Payment order is still being prepared."});
+    const payments = await razorpay.orders.fetchPayments(order.razorpayOrderId);
+    if (!confirmedFailure(payments)) {
+      return res.json({success:false,message:"Payment status is pending. Check My Orders before retrying."});
+    }
+    const updated = await orderModel.updateOne({_id:order._id,paymentStatus:"PENDING"},{$set:{paymentStatus:"FAILED"}});
+    res.json({success:!!updated.modifiedCount,message:updated.modifiedCount?"Payment failed. You can retry.":"Check your latest order status."});
   } catch (error) {
     console.log(error);
-    res.json({ success: false, message: "Error" });
+    res.status(503).json({ success: false, message: "Could not confirm payment status. Check My Orders." });
   }
 };
 
 const listOrders = async (req, res) => {
   try {
     const orders = await dispatchWindow(orderModel, {}, 200);
-    res.json({ success: true, data: orders });
+    res.set("Cache-Control", "no-store").json({ success: true, data: orders, syncedAt: new Date().toISOString() });
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: "Error" });

@@ -34,3 +34,11 @@ The current model was used. No model switching or subagents were used.
 - Audit the end-to-end COD order visibility report using staging traffic and logs. Do not create test production orders.
 - Review old pending online orders and payment failure transitions before activating the offer.
 - Continue the remaining phases in the supplied brief one by one, updating this file after each checkpoint.
+
+## Order visibility and payment checkpoint
+
+- Traced COD creation through MongoDB save, the admin list, and the four-second alert poll. COD orders are saved with `PLACED` and `COD` states. The admin list retains recent orders plus older active work.
+- Found a startup race where the initial admin list request could finish before the first alert request. The alert watcher now refreshes the list on initial placed orders. The list response uses `Cache-Control: no-store` and includes a server timestamp.
+- Found a first-order eligibility risk. A browser dismissal or wrong payment signature could mark a pending Razorpay order failed without proof. A failed state now requires Razorpay payment records that are all failed. Empty, authorized, and captured records remain pending. The consequence is that an abandoned online payment may remain pending until reconciled. A safe retry and reconciliation flow remains a priority.
+- Added focused tests for payment failure classification and existing order window behavior. No live payment credentials or production orders were used.
+- Remaining critical check: staging COD end-to-end creation and admin visibility with the real database, plus Razorpay test payment success, failure, and delayed capture. This is required before deployment.
