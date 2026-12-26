@@ -7,6 +7,7 @@ import Review from '../models/reviewModel.js';
 import { stats, new20Stats } from '../controllers/adminController.js';
 
 test('dashboard counts payable live work and aggregates revenue from all saved orders in IST', async t => {
+  assert.ok(Order.schema.indexes().some(([fields]) => fields.date === -1 && Object.keys(fields).length === 1));
   const orderCounts = [];
   const pipelines = [];
   t.mock.method(User, 'countDocuments', async () => 2);

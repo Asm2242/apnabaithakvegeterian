@@ -72,6 +72,7 @@ The current model was used. No model switching or subagents were used.
 - An incoming order alert now refreshes the dashboard immediately. The recent order list still drives the status chart, with that scope stated in the UI.
 - Added `backend/test/adminStats.test.js` to verify payment filtering, full-database aggregates, and IST grouping. The focused test and admin production build passed. Real database and multi-device verification remain outstanding.
 - The Coupons page now shows a NEW20 report built from accepted COD and paid orders only. Pending, failed, and cancelled attempts are excluded. The report can be refreshed manually and states when the API is unavailable.
+- Added an order date index for the recent-order window and seven-day dashboard aggregates. Index creation and query plans need review against the staging database before production deployment.
 - Full backend suite passed 51/51 and the admin production build passed after this change. This is still a mocked database validation; no production deployment or coupon seed has occurred.
 
 ## NEW20 discovery checkpoint
