@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import Coupon from '../models/couponModel.js';
 import Order from '../models/orderModel.js';
 import User from '../models/userModel.js';
-import {couponDiscount} from '../controllers/couponController.js';
+import {couponDiscount,validateCoupon} from '../controllers/couponController.js';
 import {withWallet} from '../utils/wallet.js';
 
 const campaign={code:'NEW20',active:true,type:'percent',value:20,minOrder:100,maxDiscount:500,firstOrderOnly:true};
@@ -15,6 +15,16 @@ test('NEW20 uses food subtotal, a minimum and a cap', async t=>{
   assert.equal(result.discount,expected);
  }
  assert.match((await couponDiscount('NEW20',99,'customer')).error,/minimum/);
+});
+test('applied NEW20 response carries the cap and first-order terms',async t=>{
+ t.mock.method(Coupon,'findOne',async()=>campaign);
+ t.mock.method(Order,'exists',async()=>false);
+ const res={json(value){this.body=value}};
+ await validateCoupon({body:{code:'NEW20',subtotal:3000,userId:'customer'}},res);
+ assert.equal(res.body.success,true);
+ assert.equal(res.body.discount,500);
+ assert.equal(res.body.offer.maxDiscount,500);
+ assert.equal(res.body.offer.firstOrderOnly,true);
 });
 test('paid or cash orders block the offer while failed orders do not', async t=>{
  t.mock.method(Coupon,'findOne',async()=>campaign);

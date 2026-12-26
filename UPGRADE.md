@@ -73,3 +73,9 @@ The current model was used. No model switching or subagents were used.
 - Added `backend/test/adminStats.test.js` to verify payment filtering, full-database aggregates, and IST grouping. The focused test and admin production build passed. Real database and multi-device verification remain outstanding.
 - The Coupons page now shows a NEW20 report built from accepted COD and paid orders only. Pending, failed, and cancelled attempts are excluded. The report can be refreshed manually and states when the API is unavailable.
 - Full backend suite passed 51/51 and the admin production build passed after this change. This is still a mocked database validation; no production deployment or coupon seed has occurred.
+
+## NEW20 discovery checkpoint
+
+- Eligible customers now see a concise 20% up to ₹500 message in the menu header. Customers who no longer qualify see an available gift offer when configured. The coupon progress panel lists eligible NEW20 first so its minimum and reward remain easy to find.
+- Applying NEW20 now returns the ₹500 cap, first-order restriction, and expiry with the server-calculated discount to the client. A focused test covers the ₹3,000 cap response. The existing customer eligibility API still controls whether the offer is shown.
+- Changed frontend files passed ESLint and the production build. Search crawler rendering and Android-specific placement remain outstanding; no campaign activation or deployment occurred.

@@ -7,9 +7,11 @@ export default function CouponProgress({ offers, subtotal, apply, busy, selected
   const { next, unlocked } = milestones(offers, subtotal);
   const value=o=>o.type==="gift"?budget(o,subtotal):Math.min(subtotal,o.maxDiscount||Infinity,o.type==="percent"?Math.round(subtotal*o.value/100):o.value);
   unlocked.sort((a,b)=>value(b)-value(a));
-  const main = [next[0], unlocked[0]].filter(Boolean);
+  const welcome = offers.find(offer => offer.code === "NEW20" && offer.firstOrderOnly);
+  const main = [welcome, next[0], unlocked[0]].filter((offer, index, all) => offer && all.findIndex(item => item?.code === offer.code) === index).slice(0,2);
   if (!main.length) return null;
-  const more = [...unlocked.slice(1), ...next.slice(1)];
+  const mainCodes = new Set(main.map(offer => offer.code));
+  const more = [...unlocked, ...next].filter((offer, index, all) => !mainCodes.has(offer.code) && all.findIndex(item => item.code === offer.code) === index);
   function card(offer) {
     const target = offer.minOrder || 0;
     const ready = subtotal >= target;

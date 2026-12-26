@@ -6,6 +6,7 @@ import HomeSearch from "../Home/HomeSearch";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { indexFoodSearch, scoreFoodSearch } from "../../lib/foodSearch";
 import { FRIDGE, fridgeGroup, groups } from "../../lib/fridge";
+import { useCoupons } from "../../lib/useCoupons";
 import FridgeTabs from "../../components/FridgeTabs";
 import "./Menu.css";
 
@@ -19,6 +20,9 @@ const SORTS = [
 
 const Menu = () => {
   const { url, food_list, menu_list, reviewSummary, wishlist, menuState, refreshMenu } = useContext(StoreContext);
+  const offers = useCoupons();
+  const welcome = offers.find(offer => offer.code === "NEW20" && offer.firstOrderOnly);
+  const giftOffer = !welcome && offers.find(offer => offer.type === "gift");
   const [ranks,setRanks] = useState(new Map());
   useEffect(()=>{
     const controller = new AbortController();
@@ -105,6 +109,8 @@ const Menu = () => {
         <div>
           <p>Apna Baithak · Pure vegetarian</p>
           <h1>Explore the menu</h1>
+          {welcome ? <div className="menu-offer"><strong>First order · 20% off up to ₹500</strong><span>Use NEW20 on ₹100+ food subtotal. Eligible customers only.</span></div> :
+            giftOffer ? <div className="menu-offer"><strong>Free food with your order</strong><span>Explore {giftOffer.code} in your cart after adding dishes.</span></div> : null}
         </div>
         <HomeSearch foods={food_list} value={query} onType={q=>updateFilter("q",q,true)}
           onSearch={q=>setParams({q},{preventScrollReset:true})} />
