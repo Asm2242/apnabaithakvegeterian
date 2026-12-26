@@ -55,3 +55,7 @@ The current model was used. No model switching or subagents were used.
 - Replaced cart read, mutate, and write operations with conditional MongoDB updates. Simultaneous add operations now increment atomically. Remove decrements values above one and unsets only a value equal to one.
 - Rejected unsafe cart keys that could be interpreted as database paths. This preserves the existing product ID and size format.
 - Added focused concurrency-shape and injection tests. Cross-device browser testing against the shared staging database remains outstanding.
+
+## Admin visibility verification
+
+- Added a backend route test that checks the same persisted COD order appears in both the admin list and alert response with no-store cache headers. This is a mocked database test. Real database and multi-browser staging verification is still required.
