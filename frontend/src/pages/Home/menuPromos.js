@@ -1,9 +1,10 @@
 import { RESTAURANT_DIRECTIONS_URL } from "../../lib/restaurantLocation.js";
 
-export function menuPromos(foods, activeOrder, canReorder, new20) {
+export function menuPromos(foods, activeOrder, canReorder, new20, gift) {
   const has = pattern => foods.some(food => food.available !== false && pattern.test(food.name));
   const slides = [
     new20 && { id:"new20", label:"First order offer", name:"20% OFF", accent:"up to ₹500", text:"Use NEW20 on your first eligible order. Food subtotal ₹100 minimum. Terms apply.", cta:"Explore menu", to:"/menu" },
+    !new20 && gift && { id:"gifts", label:"Available rewards", name:"Free food", accent:"with your order.", text:`${gift.code} unlocks a gift when your food subtotal reaches ₹${gift.minOrder}. Select the item in your cart.`, cta:"View gifts", to:"/cart", art:"/campaign/reorder.webp" },
     { id:"delivery", label:"Home delivery", name:"Eldeco City se,", accent:"aapke ghar tak.", text:"Follow your order from our kitchen to your door.",
       cta:activeOrder ? "Track order" : "Order now", to:activeOrder ? "/track/"+activeOrder._id : "/menu" },
     has(/\bchaaps?\b/i) && { id:"chaap", label:"Soya chaap", name:"Chaap ka", accent:"chatkara!", text:"Find your favourite, from creamy to chatpati.", cta:"Explore chaap", to:"/menu?q=chaap" },

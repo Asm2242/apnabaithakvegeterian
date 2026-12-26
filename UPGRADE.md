@@ -15,8 +15,8 @@ The customer site, admin dashboard, and rider interface are separate React and V
 ## Completed in this branch
 
 - Created an idempotent NEW20 seed that inserts a 20% first order campaign with ₹100 food minimum and ₹500 maximum without editing other campaigns.
-- Added a transactional customer lock and final first order check when placing an order. Recent pending orders prevent a second concurrent redemption. Failed, cancelled, and old abandoned pending payments do not consume eligibility.
-- Added an eligible customer promotional slide that appears only when NEW20 is active in the coupon API. Existing cart and checkout coupon components already preview and apply percent discounts.
+- Added a transactional customer lock and final first order check when placing an order. All pending orders prevent a second concurrent redemption. Failed, cancelled, and old abandoned pending payments do not consume eligibility.
+- Added a promotional slide that appears only while NEW20 is active and the coupon API says the visitor is eligible. Other visitors see an available gift campaign when configured. Search indexing of the dynamic offer needs a campaign-aware server response before activation. Existing cart and checkout coupon components already preview and apply percent discounts.
 - Added focused tests for the example discount amounts, minimum, returning customers, and the transaction lock.
 
 ## Changed files

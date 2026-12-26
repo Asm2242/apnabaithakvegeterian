@@ -24,7 +24,7 @@ test('paid or cash orders block the offer while failed orders do not', async t=>
  used=true;
  assert.match((await couponDiscount('NEW20',250,'customer')).error,/First order/);
 });
-test('first order redemption takes a customer transaction lock and checks recent pending orders', async t=>{
+test('first order redemption takes a customer transaction lock and checks pending orders', async t=>{
  let query;
  t.mock.method(User,'updateOne',async()=>({matchedCount:1}));
  t.mock.method(Order,'exists',q=>{query=q;return {session:async()=>false}});

@@ -68,7 +68,7 @@ export async function withWallet(order, write, verify = false, firstOrder = fals
     if (firstOrder) {
       const consumed = await Order.exists({userId:order.userId,status:{$ne:"CANCELLED"},
         $or:[{paymentStatus:{$in:["COD","PAID"]}},
-          {paymentStatus:"PENDING",date:{$gte:new Date(Date.now()-30*60000)}}]}).session(session);
+          {paymentStatus:"PENDING"}]}).session(session);
       if (consumed) throw Object.assign(new Error("First order offer is no longer available"), {code:"COUPON_CHANGED"});
     }
     if (!order.walletUsed) return write(session);

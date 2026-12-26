@@ -108,6 +108,7 @@ export default function Home() {
   }, [url]);
   const offers = useCoupons();
   const new20 = offers.some(offer => offer.code === "NEW20");
+  const gift = offers.filter(offer => offer.type === "gift").sort((a,b) => a.minOrder-b.minOrder)[0];
   const { orders } = useCustomerOrders();
   const activeOrder = orders.find(isActiveOrder);
   const available = food_list.filter(f => f.available !== false);
@@ -131,7 +132,7 @@ export default function Home() {
     </aside>}
     <Header/>
     <Categories/>
-    <PromoCarousel new20={new20} canReorder={repeat.length > 0} foods={available} activeOrder={activeOrder?.mode === "takeaway" ? null : activeOrder}/>
+    <PromoCarousel gift={gift} new20={new20} canReorder={repeat.length > 0} foods={available} activeOrder={activeOrder?.mode === "takeaway" ? null : activeOrder}/>
     {menuState === "loading" && <section className="home-skeleton" role="status" aria-label="Loading today’s dishes">
       {[1,2,3,4].map(key=><div key={key}/>)}
     </section>}
