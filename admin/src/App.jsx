@@ -391,6 +391,7 @@ function Coupons({ token }) {
       <Suspense fallback={<p>Loading delivery settings…</p>}><DeliveryZone client={api(token)} /></Suspense>
       <div className="card" aria-label="NEW20 campaign results">
         <h3>NEW20 · First-order offer</h3>
+        {new20Report && <p role="status">{!new20Report.configured ? "Campaign not configured in this database" : new20Report.active ? "Campaign enabled" : "Campaign disabled or expired"}</p>}
         {new20Report && <p>{new20Report.orders} accepted orders · ₹{Number(new20Report.discount).toFixed(2)} discount given · ₹{Number(new20Report.foodSubtotal).toFixed(2)} food subtotal</p>}
         {new20Error && <p role="status">Campaign report unavailable. Existing figures may be old.</p>}
         {!new20Report && !new20Error && <p role="status">Loading campaign results…</p>}

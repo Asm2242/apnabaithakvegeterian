@@ -3,6 +3,7 @@ import userModel from "../models/userModel.js";
 import orderModel from "../models/orderModel.js";
 import reviewModel from "../models/reviewModel.js";
 import foodModel from "../models/foodModel.js";
+import couponModel from "../models/couponModel.js";
 import { getAllSettings, setSetting } from "../utils/settings.js";
 
 // GET /api/admin/customers — all customer accounts (admin only)
@@ -86,12 +87,17 @@ const stats = async (req, res) => {
 const new20Stats = async (_req, res) => {
     try {
         res.set("Cache-Control", "no-store");
-        const [report] = await orderModel.aggregate([
-            { $match: { couponCode: "NEW20", status: { $ne: "CANCELLED" }, paymentStatus: { $in: ["COD", "PAID"] } } },
-            { $group: { _id: null, orders: { $sum: 1 }, discount: { $sum: "$discount" }, foodSubtotal: { $sum: "$subtotal" } } }
+        const [coupon, [report]] = await Promise.all([
+            couponModel.findOne({code:"NEW20"}).select("active expiresAt value minOrder maxDiscount firstOrderOnly"),
+            orderModel.aggregate([
+                { $match: { couponCode: "NEW20", status: { $ne: "CANCELLED" }, paymentStatus: { $in: ["COD", "PAID"] } } },
+                { $group: { _id: null, orders: { $sum: 1 }, discount: { $sum: "$discount" }, foodSubtotal: { $sum: "$subtotal" } } }
+            ])
         ]);
+        const configured=Boolean(coupon);
+        const active=Boolean(coupon?.active && (!coupon.expiresAt || coupon.expiresAt > new Date()));
         res.json({ success: true, data: { orders: report?.orders || 0, discount: report?.discount || 0,
-            foodSubtotal: report?.foodSubtotal || 0, syncedAt: new Date().toISOString() } });
+            foodSubtotal: report?.foodSubtotal || 0, configured, active, syncedAt: new Date().toISOString() } });
     } catch {
         res.status(503).json({ success: false, message: "Campaign report unavailable" });
     }

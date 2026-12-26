@@ -4,6 +4,7 @@ import User from '../models/userModel.js';
 import Order from '../models/orderModel.js';
 import Food from '../models/foodModel.js';
 import Review from '../models/reviewModel.js';
+import Coupon from '../models/couponModel.js';
 import { stats, new20Stats } from '../controllers/adminController.js';
 
 test('dashboard counts payable live work and aggregates revenue from all saved orders in IST', async t => {
@@ -39,6 +40,7 @@ test('dashboard counts payable live work and aggregates revenue from all saved o
 
 test('NEW20 report excludes unpaid and cancelled orders from redemption totals', async t => {
   let pipeline;
+  t.mock.method(Coupon, 'findOne', () => ({select: async () => ({active:true, expiresAt:null})}));
   t.mock.method(Order, 'aggregate', async stages => {
     pipeline = stages;
     return [{ orders: 7, discount: 420, foodSubtotal: 2100 }];
@@ -49,6 +51,8 @@ test('NEW20 report excludes unpaid and cancelled orders from redemption totals',
   assert.equal(res.headers['Cache-Control'], 'no-store');
   assert.equal(res.body.data.orders, 7);
   assert.equal(res.body.data.discount, 420);
+  assert.equal(res.body.data.configured, true);
+  assert.equal(res.body.data.active, true);
   assert.equal(pipeline[0].$match.couponCode, 'NEW20');
   assert.equal(pipeline[0].$match.status.$ne, 'CANCELLED');
   assert.deepEqual(pipeline[0].$match.paymentStatus.$in, ['COD', 'PAID']);
