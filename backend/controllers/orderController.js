@@ -199,7 +199,7 @@ const placeOrder = async (req, res) => {
       ...(hasPin && mode !== "takeaway" ? {lat:pinLat, lng:pinLng} : {}),
       otpVerified: true
     });
-    await withWallet(order, session => order.save({session}));
+    await withWallet(order, session => order.save({session}), false, !!coupon?.firstOrderOnly);
     if (!online) {
       await userModel.findByIdAndUpdate(userId, { cartData: {} });
       notifyOwnerNewOrder(order);
@@ -230,6 +230,7 @@ const placeOrder = async (req, res) => {
   } catch (error) {
     if(error.code===11000)return res.json({success:false,message:"Order already submitted. Check My Orders."});
     if (error.code === "WALLET_CHANGED") return res.json({success:false, code:error.code, message:"Wallet balance changed. Review your bill."});
+    if (error.code === "COUPON_CHANGED") return res.json({success:false, code:error.code, message:"First order offer changed. Review your bill."});
     console.log(error);
     res.json({ success: false, message: "Order creation failed" });
   }

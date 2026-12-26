@@ -1,0 +1,36 @@
+# Apna Baithak 2.0 progress
+
+## Current phase
+
+The first development branch is `renovation/new20`. Changes are committed for review. The campaign is not active in production until the branch is merged, deployed, and `backend/seed/seedCoupons.js` is run against the existing database. The seed uses insert-only settings, so later admin edits survive reruns.
+
+## Existing architecture
+
+The customer site, admin dashboard, and rider interface are separate React and Vite projects. The Express backend uses MongoDB through Mongoose. The customer and staff apps consume backend APIs. Orders, menu, customers, coupons, reviews, and wallet records reside in MongoDB. Razorpay integration exists for online checkout. Android customer, admin, and rider apps are maintained separately. POS integration still needs an authorized API review.
+
+## Database structures touched
+
+`Coupon` stores code, type, rate, minimum, cap, first order flag, active flag, and expiry. `Order` stores the food subtotal, discount, coupon code, payment and fulfillment states. `User` has a unique verified phone and a revision field used for transactional checkout serialization. No production data was changed in this branch.
+
+## Completed in this branch
+
+- Created an idempotent NEW20 seed that inserts a 20% first order campaign with ₹100 food minimum and ₹500 maximum without editing other campaigns.
+- Added a transactional customer lock and final first order check when placing an order. Recent pending orders prevent a second concurrent redemption. Failed, cancelled, and old abandoned pending payments do not consume eligibility.
+- Added an eligible customer promotional slide that appears only when NEW20 is active in the coupon API. Existing cart and checkout coupon components already preview and apply percent discounts.
+- Added focused tests for the example discount amounts, minimum, returning customers, and the transaction lock.
+
+## Changed files
+
+`backend/utils/wallet.js`, `backend/controllers/orderController.js`, `backend/seed/seedCoupons.js`, `backend/test/new20.test.js`, `frontend/src/pages/Home/menuPromos.js`, `frontend/src/pages/Home/PromoCarousel.jsx`, `frontend/src/pages/Home/PromoCarousel.css`, `frontend/src/pages/Home/Home.jsx`, and this document.
+
+## Model selection
+
+The current model was used. No model switching or subagents were used.
+
+## Known issues and next actions
+
+- Do not run the seed or deploy before the requested production review. The old live coupon data was not changed.
+- Check the Render deployment and admin campaign settings after approval, then test NEW20 with staging customer accounts and Razorpay test mode.
+- Audit the end-to-end COD order visibility report using staging traffic and logs. Do not create test production orders.
+- Review old pending online orders and payment failure transitions before activating the offer.
+- Continue the remaining phases in the supplied brief one by one, updating this file after each checkpoint.

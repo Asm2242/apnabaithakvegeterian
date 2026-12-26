@@ -60,12 +60,20 @@ export async function getWallet(userId, session = null, excludeId = null) {
 
 // Serialize spends for one customer, including two checkouts on different devices.
 // On payment verification, recheck the balance without the order's own hold.
-export async function withWallet(order, write, verify = false) {
-  if (!order.walletUsed) return write(null);
+export async function withWallet(order, write, verify = false, firstOrder = false) {
+  if (!order.walletUsed && !firstOrder) return write(null);
   return Order.db.transaction(async session => {
     const lock = await User.updateOne({_id: order.userId, active:true}, {$inc:{walletRevision:1}}, {session});
+    if (!lock.matchedCount) throw Object.assign(new Error("Customer unavailable"), {code:"CHECKOUT_CHANGED"});
+    if (firstOrder) {
+      const consumed = await Order.exists({userId:order.userId,status:{$ne:"CANCELLED"},
+        $or:[{paymentStatus:{$in:["COD","PAID"]}},
+          {paymentStatus:"PENDING",date:{$gte:new Date(Date.now()-30*60000)}}]}).session(session);
+      if (consumed) throw Object.assign(new Error("First order offer is no longer available"), {code:"COUPON_CHANGED"});
+    }
+    if (!order.walletUsed) return write(session);
     const {balance} = await getWallet(order.userId, session, verify ? order._id : null);
-    if (!lock.matchedCount || paise(balance) < paise(order.walletUsed)) {
+    if (paise(balance) < paise(order.walletUsed)) {
       throw Object.assign(new Error("Wallet balance changed"), {code:"WALLET_CHANGED"});
     }
     return write(session);
