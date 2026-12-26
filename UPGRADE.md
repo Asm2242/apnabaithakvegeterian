@@ -55,6 +55,10 @@ The current model was used. No model switching or subagents were used.
 - Replaced cart read, mutate, and write operations with conditional MongoDB updates. Simultaneous add operations now increment atomically. Remove decrements values above one and unsets only a value equal to one.
 - Rejected unsafe cart keys that could be interpreted as database paths. This preserves the existing product ID and size format.
 - Added focused concurrency-shape and injection tests. Cross-device browser testing against the shared staging database remains outstanding.
+- A failed cart fetch no longer silently turns a signed-in customer's saved cart into an empty checkout. Cart and checkout pages now show a retry action and keep ordering gated until the server returns the cart successfully.
+- When a signed-in customer returns to a tab, the cart reloads from the server to pick up another device's edits. The refresh waits for local cart writes to finish so it does not overwrite an optimistic update.
+- Guest-to-account cart migration now uses a single atomic server update with a persisted merge key. A lost response can be retried without adding the same guest quantities twice. The client retains its pending key across reloads and keeps checkout gated on a merge failure.
+- The cart controller tests cover the merge update, retry, and invalid quantity. Changed frontend files passed ESLint and the production build. A real two-device and interrupted-login test against a shared staging database is still required.
 
 ## Admin visibility verification
 

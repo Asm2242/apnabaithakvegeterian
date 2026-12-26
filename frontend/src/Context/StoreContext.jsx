@@ -1,7 +1,7 @@
 import { dishPhotos } from "../lib/dishPhotos";
 import { portionPrice } from "../lib/portions";
 import axios from "axios";
-import { createContext, useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { isCustomerApp, loadSavedMenu, saveMenu, cartTap } from "../lib/customerApp";
 import { menu_list } from "../assets/assets";
@@ -27,6 +27,8 @@ const StoreContextProvider = (props) => {
     }
   });
   const [cartReady, setCartReady] = useState(() => !localStorage.getItem("token"));
+  const [cartSyncError, setCartSyncError] = useState(false);
+  const activeCartWrites = useRef(0);
   const [token, setToken] = useState(() => localStorage.getItem("token") || "");
   // global login popup (navbar + auto-open at checkout)
   const [showLogin, setShowLogin] = useState(false);
@@ -112,6 +114,7 @@ const StoreContextProvider = (props) => {
     const key = cartKey(itemId, size);
     setCartItems((prev) => ({ ...prev, [key]: (prev[key] || 0) + 1 }));
     if (token) {
+      activeCartWrites.current += 1;
       try {
         const { data } = await axios.post(url + "/api/cart/add", { itemId: key }, { headers: { token }, timeout: 10000 });
         if (!data?.success) throw new Error(data?.message || "Cart update failed");
@@ -125,7 +128,7 @@ const StoreContextProvider = (props) => {
         });
         console.error("Could not sync cart:", error.message);
         return false;
-      }
+      } finally { activeCartWrites.current -= 1; }
     }
     cartTap();
     return true;
@@ -146,6 +149,7 @@ const StoreContextProvider = (props) => {
       return next;
     });
     if (token) {
+      activeCartWrites.current += 1;
       try {
         const { data } = await axios.post(url + "/api/cart/remove", { itemId: key }, { headers: { token }, timeout: 10000 });
         if (!data?.success) throw new Error("Cart update failed");
@@ -154,7 +158,7 @@ const StoreContextProvider = (props) => {
         setCartItems((prev) => ({ ...prev, [key]: (prev[key] || 0) + 1 }));
         console.error("Could not sync cart:", error.message);
         return false;
-      }
+      } finally { activeCartWrites.current -= 1; }
     }
     return true;
   };
@@ -199,6 +203,8 @@ const StoreContextProvider = (props) => {
       setToken("");
       setCartPin(null);
       setCartItems({});
+      setCartReady(true);
+      setCartSyncError(false);
     }
     return data;
   }, []);
@@ -243,20 +249,26 @@ const StoreContextProvider = (props) => {
   }, [url]);
 
   const loadCartData = useCallback(async (tok, guestCart = {}) => {
-    // The cart API adds one serving per call and updates a whole document.
-    // Keep writes sequential so one serving never overwrites another.
+    // A saved merge key makes migration idempotent after a timeout or reload.
+    // An API failure must not appear as an empty cart.
     setCartReady(false);
+    setCartSyncError(false);
     try {
-      try {
-        for (const [itemId, qty] of Object.entries(guestCart)) {
-          if (!Number.isSafeInteger(qty) || qty <= 0) continue;
-          for (let i = 0; i < qty; i++) {
-            const { data } = await axios.post(url + "/api/cart/add", { itemId }, { headers: { token: tok }, timeout: 8000 });
-            if (!data.success) throw new Error("Cart sync failed");
-          }
-        }
-      } catch {
-        toast.warn("Some dishes could not be added. Please check your cart.");
+      let pending;
+      try { pending = JSON.parse(localStorage.getItem("ab_guest_merge") || "null"); } catch { pending = null; }
+      let savedGuest;
+      try { savedGuest = JSON.parse(localStorage.getItem("ab_guest_cart") || "{}"); } catch { savedGuest = {}; }
+      const candidate = Object.keys(guestCart).length ? guestCart : savedGuest;
+      if (!pending && Object.keys(candidate).length) {
+        const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+        pending = { mergeKey: Array.from(bytes, n => n.toString(16).padStart(2, "0")).join(""), items: candidate };
+        localStorage.setItem("ab_guest_merge", JSON.stringify(pending));
+      }
+      if (pending) {
+        const { data } = await axios.post(url + "/api/cart/merge", pending, { headers: { token: tok }, timeout: 10000 });
+        if (!data?.success) throw new Error(data?.message || "Cart merge failed");
+        localStorage.removeItem("ab_guest_merge");
+        localStorage.removeItem("ab_guest_cart");
       }
       const response = await axios.post(
         url + "/api/cart/get",
@@ -265,14 +277,30 @@ const StoreContextProvider = (props) => {
       );
       if (localStorage.getItem("token") !== tok) return;
       handleApiData(response.data);
-      setCartItems(response.data?.cartData || {});
+      if (!response.data?.success || !response.data.cartData) throw new Error("Cart sync failed");
+      setCartItems(response.data.cartData);
+      setCartReady(true);
+      return true;
     } catch (error) {
       console.error("Could not load cart:", error.message);
-      toast.error("Could not refresh the cart. Please reload before ordering.");
-    } finally {
-      setCartReady(true);
+      if (localStorage.getItem("token") === tok) {
+        setCartSyncError(true);
+        toast.error("Could not refresh the cart. Please retry before ordering.");
+      }
+      return false;
     }
   }, [url, handleApiData]);
+
+  // A returning tab picks up cart edits from the customer's other devices.
+  // Never replace an optimistic local change while its server write is open.
+  useEffect(() => {
+    if (!token || !cartReady) return;
+    const refreshOnReturn = () => {
+      if (!document.hidden && activeCartWrites.current === 0) loadCartData(token);
+    };
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => document.removeEventListener("visibilitychange", refreshOnReturn);
+  }, [token, cartReady, loadCartData]);
 
   // ---- OTP (Indian mobiles, +91) ----
   const requestOtp = async (mobile) => {
@@ -342,8 +370,9 @@ const StoreContextProvider = (props) => {
     setUseBalance(false);
     if (!tok) setCartPin(null);
     setToken(tok);
-    if (tok) localStorage.removeItem("ab_guest_cart");
-    else { setCartItems({}); clearPhone(); applyCoupon(null); }
+    setCartReady(!tok);
+    setCartSyncError(false);
+    if (!tok) { setCartItems({}); clearPhone(); applyCoupon(null); }
   };
 
   const toggleWish = (id) => {
@@ -385,6 +414,7 @@ const StoreContextProvider = (props) => {
     refreshReviews: fetchReviewSummary,
     cartItems,
     cartReady,
+    cartSyncError,
     addToCart,
     removeFromCart,
     getTotalCartAmount,

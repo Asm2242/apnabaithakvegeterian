@@ -14,7 +14,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 const Cart = () => {
   const { cartItems, food_list, addToCart, removeFromCart, getTotalCartAmount, url, imgUrl,
-    parseKey, priceFor, token, coupon, applyCoupon, cartPin, setCartPin, cartReady, menuState, refreshMenu } =
+    parseKey, priceFor, token, coupon, applyCoupon, cartPin, setCartPin, cartReady, cartSyncError, loadCartData, menuState, refreshMenu } =
     useContext(StoreContext);
   const navigate = useNavigate();
   const [pairs,setPairs]=useState({});
@@ -73,6 +73,7 @@ const Cart = () => {
     } finally { setBusy(false); }
   };
 
+  if (cartSyncError) return <div className="cart-empty" role="status"><p>Your saved cart could not sync. Please retry before ordering.</p><button onClick={() => loadCartData(token)}>Retry cart sync</button></div>;
   if (!cartReady || menuState === "loading") return <p className="cart-empty" role="status">Getting your cart ready…</p>;
   if (menuState === "error") return <div className="cart-empty"><p>Could not load menu prices.</p><button onClick={refreshMenu}>Try again</button></div>;
   if (!lines.length) return (
