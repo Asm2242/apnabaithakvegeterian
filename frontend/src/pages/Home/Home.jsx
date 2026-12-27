@@ -169,6 +169,7 @@ export default function Home() {
         {food_list.length > 0 && <p>{food_list.length} items · {new Set(food_list.map(item => item.category)).size} categories · Pure veg</p>}
         <a href={RESTAURANT_DIRECTIONS_URL} target="_blank" rel="noreferrer"><Icon name="pin"/> Get directions</a>
         <a href={RESTAURANT_MAP_URL} target="_blank" rel="noreferrer">Google Maps <Icon name="external" size={14}/></a>
+        <Link to="/photos">Photos &amp; food gallery <Icon name="arrow" size={16}/></Link>
       </div>
     </section>
     {featured.length > 0 && <section className="home-section">

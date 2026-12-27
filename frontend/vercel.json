@@ -108,8 +108,40 @@
       "destination": "/apk.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/menu",
+      "destination": "/menu.html"
+    },
+    {
+      "source": "/photos",
+      "destination": "/photos.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/reviews",
+      "destination": "/reviews.html"
+    },
+    {
+      "source": "/feedback",
+      "destination": "/feedback.html"
+    },
+    {
+      "source": "/food/:id",
+      "destination": "/dish.html"
+    },
+    {
+      "source": "/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/app.html"
     }
   ]
 }

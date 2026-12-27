@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { isCustomerApp } from "../../lib/customerApp";
 import { assets } from "../../assets/assets";
 import { RESTAURANT_DIRECTIONS_URL } from "../../lib/restaurantLocation";
+import { social } from "../../lib/searchPages";
 import "./Footer.css";
 
 export default function Footer() {
@@ -35,9 +36,12 @@ export default function Footer() {
       <div>
         <h2>Our restaurant</h2>
         <Link to="/about">About us</Link>
+        <Link to="/photos">Photos &amp; food gallery</Link>
         <Link to="/reviews">Dish reviews</Link>
         <Link to="/feedback">Customer feedback</Link>
         <Link to="/contact">Contact us</Link>
+        {Object.entries(social).map(([name,href]) =>
+          <a key={name} href={href} target="_blank" rel="me noopener noreferrer">{name} <Icon name="external" size={14}/></a>)}
       </div>
       <div>
         <h2>Call &amp; visit</h2>
