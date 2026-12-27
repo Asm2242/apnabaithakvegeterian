@@ -81,3 +81,10 @@ The current model was used. No model switching or subagents were used.
 - Eligible customers now see a concise 20% up to ₹500 message in the menu header. Customers who no longer qualify see an available gift offer when configured. The coupon progress panel lists eligible NEW20 first so its minimum and reward remain easy to find.
 - Applying NEW20 now returns the ₹500 cap, first-order restriction, and expiry with the server-calculated discount to the client. A focused test covers the ₹3,000 cap response. The existing customer eligibility API still controls whether the offer is shown.
 - Changed frontend files passed ESLint and the production build. Search crawler rendering and Android-specific placement remain outstanding; no campaign activation or deployment occurred.
+
+## Release gate and production status · 26 December 2026
+
+- A separate, frontend-only admin startup refresh fix was released through PR #26, merged as `51373b4`. It refreshes the order queue when the first alert poll sees a placed order. No payment, coupon, or MongoDB write path from this renovation branch was deployed.
+- GitHub checkout safety checks and Vercel preview checks passed for PR #26. Vercel reports production deployments for customer, admin, and rider as READY on `51373b4`, and all three custom domains as verified. A direct HTTP/browser smoke check could not run because the cloud environment failed to start with a 429 session-limit error.
+- On the renovation branch, 54 backend tests passed and customer, admin, and rider production builds passed. These do not replace live staging checks for MongoDB concurrency or Razorpay capture, failure, refund, and webhook paths.
+- PR #25 remains open. Do not merge or activate NEW20 until a shared staging database and Razorpay test mode verify cart migration, COD visibility across devices, first-order redemption, online payment retry, and webhook reconciliation. The branch has diverged from `main` and will need an integration pass before release.
