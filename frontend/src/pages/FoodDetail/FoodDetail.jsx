@@ -112,6 +112,8 @@ const FoodDetail = () => {
   const key = `${food._id}__${choice}`;
   const qty = cartItems[key] || 0;
   const rating = reviewSummary[String(food._id)];
+  const image = imgUrl(food.image);
+  const illustrated = image.startsWith("/dishes/") || image.startsWith("https://apnabaithak.com/dishes/");
 
   return (
     <div className="food-detail">
@@ -121,7 +123,7 @@ const FoodDetail = () => {
 
       <div className="fd-hero">
         <div className="fd-image-wrap" data-pack={food.category === FRIDGE}>
-          <img src={imgUrl(food.image)} alt={food.name} />
+          <img src={image} alt={food.name} />
           {soldOut && <div className="fd-soldout">SOLD OUT</div>}
           <button className={`fd-wish ${wished ? "active" : ""}`} onClick={() => toggleWish(String(food._id))} aria-pressed={wished} aria-label={wished ? "Remove from favourites" : "Save to favourites"}>
             <Icon name="heart" filled={wished}/>
@@ -129,7 +131,7 @@ const FoodDetail = () => {
         </div>
 
         <div className="fd-info">
-          {imgUrl(food.image).startsWith("/dishes/") && <small>AI-generated illustration. Actual presentation may vary.</small>}
+          {illustrated && <small>AI-generated illustration. Actual presentation may vary.</small>}
           <div className="fd-badges">
             <span className="veg-dot" title="Pure vegetarian" />
             <span className="fd-badge pure">100% PURE VEG</span>
