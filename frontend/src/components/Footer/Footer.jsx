@@ -41,7 +41,7 @@ export default function Footer() {
         <Link to="/feedback">Customer feedback</Link>
         <Link to="/contact">Contact us</Link>
         {Object.entries(social).map(([name,href]) =>
-          <a key={name} href={href} target="_blank" rel="me noopener noreferrer">{name} ↗</a>)}
+          <a key={name} href={href} target="_blank" rel="me noopener noreferrer">{name} <Icon name="external" size={14}/></a>)}
       </div>
       <div>
         <h2>Call &amp; visit</h2>

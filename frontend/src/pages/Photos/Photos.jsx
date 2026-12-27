@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { Link } from "react-router-dom";
+import Icon from "../../components/Icon";
 import { StoreContext } from "../../Context/StoreContext";
 import { social, storefront } from "../../lib/searchPages";
 import { collections } from "./collections";
@@ -16,7 +17,7 @@ export default function Photos() {
         <p>Look for the orange sign at Shop LGF 11, Arcade 1, IIM Road. We’re open every day from 7:30 AM to 10 PM.</p>
         <div className="gallery-links">
           <Link to="/contact">Plan a visit</Link>
-          {Object.entries(social).map(([name,href])=><a key={name} href={href} target="_blank" rel="noopener noreferrer">{name} ↗</a>)}
+          {Object.entries(social).map(([name,href])=><a key={name} href={href} target="_blank" rel="noopener noreferrer">{name} <Icon name="external" size={14}/></a>)}
         </div>
         <Link to="/about" className="gallery-owner">
           <img src="/abhay-singh.webp" width="56" height="56" alt="Abhay Singh, owner of Apna Baithak"/>
@@ -38,7 +39,7 @@ export default function Photos() {
         {items.map(([dish,src])=><Link key={dish} to={dishes.has(dish) ? "/food/"+dishes.get(dish) : "/menu?q="+encodeURIComponent(dish)}>
           <figure>
             <img loading="lazy" decoding="async" src={src} alt={dish+" at Apna Baithak, Lucknow — AI-generated menu illustration"}/>
-            <figcaption>{dish}<span aria-hidden="true">→</span></figcaption>
+            <figcaption>{dish}<span aria-hidden="true"><Icon name="arrow" size={16}/></span></figcaption>
           </figure>
         </Link>)}
       </div>
