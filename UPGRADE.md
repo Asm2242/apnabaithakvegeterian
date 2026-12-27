@@ -88,3 +88,9 @@ The current model was used. No model switching or subagents were used.
 - GitHub checkout safety checks and Vercel preview checks passed for PR #26. Vercel reports production deployments for customer, admin, and rider as READY on `51373b4`, and all three custom domains as verified. A direct HTTP smoke check through Vercel later returned 200 for `apnabaithak.com`, `admin.apnabaithak.com`, and `rider.apnabaithak.com`; HTML titles matched the customer, admin, and rider sites. Interactive customer-to-rider and payment checks remain outstanding because the cloud shell was unavailable.
 - On the renovation branch, 54 backend tests passed and customer, admin, and rider production builds passed. These do not replace live staging checks for MongoDB concurrency or Razorpay capture, failure, refund, and webhook paths.
 - PR #25 remains open. Do not merge or activate NEW20 until a shared staging database and Razorpay test mode verify cart migration, COD visibility across devices, first-order redemption, online payment retry, and webhook reconciliation. The branch has diverged from `main` and will need an integration pass before release.
+
+## Main integration checkpoint
+
+- Merged the latest `main` into `renovation/new20`. Kept the newer Kebab Paratha carousel and restored the eligible NEW20 or returning-customer gift highlight without duplicate coupon requests.
+- Backend tests passed 54/54. Customer, admin, and rider production builds passed. A focused promotion check confirmed NEW20 appears first with the ₹100 minimum and ₹500 cap, while a returning customer sees gifts.
+- This is branch integration only. Shared MongoDB and Razorpay test-mode flows must pass before production release of the remaining payment and database changes.

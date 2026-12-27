@@ -4,8 +4,8 @@ import { Link } from "react-router-dom";
 import { menuPromos } from "./menuPromos";
 import "./PromoCarousel.css";
 
-export default function PromoCarousel({ foods, activeOrder, canReorder, new20, gift }) {
-  const slides = menuPromos(foods, activeOrder, canReorder, new20, gift);
+export default function PromoCarousel({ foods, activeOrder, canReorder, coupons }) {
+  const slides = menuPromos(foods, activeOrder, canReorder, coupons);
   const rail = useRef(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -84,7 +84,6 @@ PromoCarousel.propTypes = {
     available: PropTypes.bool,
   })).isRequired,
   canReorder: PropTypes.bool,
-  new20: PropTypes.bool,
-  gift: PropTypes.shape({code:PropTypes.string,minOrder:PropTypes.number}),
+  coupons: PropTypes.arrayOf(PropTypes.shape({code:PropTypes.string, minOrder:PropTypes.number})).isRequired,
   activeOrder: PropTypes.shape({ _id: PropTypes.string }),
 };

@@ -69,9 +69,8 @@ export default function OrderAlerts({ token, api, onOrders }) {
         if (!data.success || !Array.isArray(data.data)) throw new Error("Could not check orders");
         const placed = data.data.filter((order) => order.status === "PLACED");
         const incoming = placed.filter((order) => !seen.has(order._id));
-        // The list request can finish before the first alert request. Refresh it
-        // once on startup too, so a newly placed order is never stranded until
-        // the slower dashboard interval runs.
+        // The first order list may finish before the first alert poll. Refresh
+        // the desk once on startup so a placed order is visible immediately.
         if (!seeded && placed.length) window.dispatchEvent(new Event("apna-admin-new-orders"));
         placed.forEach((order) => seen.add(order._id));
         const placedIDs = new Set(placed.map((order) => order._id));
