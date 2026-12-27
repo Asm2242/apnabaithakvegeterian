@@ -55,7 +55,7 @@ export default function PromoCarousel({ foods, activeOrder, canReorder }) {
       {slides.map((slide, i) => <Link key={slide.id} className={`menu-promo-card menu-promo-${slide.id}`}
         to={slide.to} target={slide.external ? "_blank" : undefined} rel={slide.external ? "noreferrer" : undefined} tabIndex={i === active ? 0 : -1} aria-hidden={i === active ? undefined : true}>
         <div className="menu-promo-copy">
-          <span className="menu-promo-kicker">{slide.label}</span>
+          <span className="menu-promo-kicker">{slide.kicker || slide.label}</span>
           <h2>{slide.name}<em>{slide.accent}</em></h2>
           <p>{slide.text}</p>
           <span className="menu-promo-cta">{slide.cta} <span aria-hidden="true">→</span></span>

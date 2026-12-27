@@ -1,6 +1,7 @@
 import kitchenRouter from "./routes/kitchen.js";
 import {webhook} from "./controllers/settlements.js";
 import { installChilledMenu } from "./seed/chilledMenu.js";
+import { installRestaurantCard } from "./seed/installRestaurantCard.js";
 import customerMessageRouter from "./routes/customerMessageRoute.js";
 import express from "express";
 import cors from "cors";
@@ -65,6 +66,7 @@ app.use(
 // db connection
 await connectDB();
 await installChilledMenu().catch(error => console.error("Chilled menu install failed", error.message));
+await installRestaurantCard().catch(error => console.error("Menu revision rolled back", error.name, error.code));
 
 
 // api endpoints

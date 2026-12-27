@@ -4,7 +4,7 @@ import { servingKey } from "../../lib/portions";
 import { useState, useContext, useId, useRef } from "react";
 import { Link } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
-import { FRIDGE, packRate } from "../../lib/fridge";
+import { FRIDGE, isWaterJar, packRate } from "../../lib/fridge";
 import Icon from "../Icon";
 import "./FoodItem.css";
 import PropTypes from "prop-types";
@@ -91,7 +91,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
         <Facts food={item}/>
         <div className="food-card-bottom">
           <div className="food-card-price">
-            {pack && <small>MRP</small>}
+            {pack && <small>{isWaterJar(item) ? "Per jar" : "MRP"}</small>}
             {dual && <small>{options.join(" / ")}</small>}
             <b className={dual ? "food-card-variant-prices" : undefined}>
               {dual ? options.map((option) => `₹${priceFor(item, option)}`).join(" / ") : `₹${priceFor(item, size)}`}

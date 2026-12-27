@@ -35,9 +35,9 @@ export default function Fridge() {
         <div className="fridge-kicker">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
             {[0,60,120,180,240,300].map(deg => <path key={deg} transform={`rotate(${deg} 12 12)`} d="M12 12V1M9 3l3 3 3-3"/>)}
-          </svg> From the fridge
+          </svg> Drinks &amp; Dairy
         </div>
-        <h2 id="fridge-title">Cold drinks &amp; dairy</h2>
+        <h2 id="fridge-title">Cold drinks, dairy &amp; water</h2>
       </div>
       <Link to={link}>View all <Icon name="arrow" size={17}/></Link>
     </div>
@@ -48,7 +48,7 @@ export default function Fridge() {
         <button type="button" aria-label="More packs" disabled={edge.last} onClick={() => move(1)}><Icon name="right" size={18}/></button>
       </div>
     </div>
-    <div className="fridge-rail" ref={rail} aria-label="Chilled products" role="region">
+    <div className="fridge-rail" ref={rail} aria-label="Drinks, dairy and water" role="region">
       {shown.map(food => <FoodItem key={food._id} image={food.image} name={food.name} price={food.price}
         desc={food.description} id={food._id} food={food}/>)}
     </div>

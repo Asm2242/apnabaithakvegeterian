@@ -15,6 +15,7 @@ const foodSchema = new mongoose.Schema({
     isVeg: { type: Boolean, default: true },
     bestSeller: { type: Boolean, default: false },
     available: { type: Boolean, default: true },
+    archived: Boolean,
     serving: String,
     prepMinutes: Number,
     ingredients: String,
@@ -24,6 +25,12 @@ const foodSchema = new mongoose.Schema({
     publishedAt: Date,
     sortOrder: { type: Number, default: 0 }
 })
+
+// Keep historical records, but exclude retired dishes from the menu, cart
+// lookups, stock alerts and staff controls, including direct ID access.
+foodSchema.pre(["find", "findOne", "findOneAndUpdate", "findOneAndDelete", "countDocuments"], function () {
+    this.where({ archived: { $ne: true } });
+});
 
 const foodModel = mongoose.models.food || mongoose.model("food", foodSchema);
 export default foodModel;
