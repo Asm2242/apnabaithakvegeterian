@@ -2,6 +2,8 @@ import { WalletContext, useWalletState } from "./lib/useRewards";
 import AndroidUpdate from "./components/AndroidUpdate";
 import { lazy, Suspense, useContext } from "react";
 import Home from "./pages/Home/Home";
+import SearchHead from "./components/SearchHead";
+import Photos from "./pages/Photos/Photos";
 import Footer from "./components/Footer/Footer";
 import Feedback from "./components/Feedback/Feedback";
 import Navbar from "./components/Navbar/Navbar";
@@ -40,6 +42,7 @@ const App = () => {
 
   return (
     <WalletContext.Provider value={wallet}>
+      <SearchHead/>
       <ToastContainer theme={theme} />
       <AndroidUpdate />
       {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <ExistingCustomerNamePrompt />}
@@ -68,6 +71,7 @@ const App = () => {
             <Route path="/food/:id" element={<FoodDetail />} />
             <Route path="/developer" element={<Developer />} />
             <Route path="/about" element={<About />} />
+            <Route path="/photos" element={<Photos />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/success/:id" element={<OrderSuccess />} />
             <Route path="*" element={<NotFound />} />

@@ -1,0 +1,35 @@
+.baithak-gallery {margin:28px auto 60px}
+.baithak-gallery header {display:grid;align-items:center;grid-template-columns:4fr 6fr;gap:4%;margin-bottom:46px}
+.baithak-gallery header>div>span {color:var(--accent);font-weight:650;font-size:13px;text-transform:uppercase;letter-spacing:.12em}
+.baithak-gallery h1 {font-size:clamp(40px,4vw,68px);line-height:1.02;letter-spacing:-.05em;margin:12px 0}
+.baithak-gallery em {display:block;color:var(--accent);font-family:Georgia,serif}
+.baithak-gallery header>a img {display:block;width:100%;height:auto;border-radius:22px}
+.baithak-gallery p {color:var(--text-soft);line-height:1.55;max-width:72ch}
+.baithak-gallery .gallery-links,.baithak-gallery nav {display:flex;align-items:center;gap:14px;margin:20px 0;flex-wrap:wrap}
+.gallery-links a {font-weight:600;color:var(--accent);font-size:15px}
+.gallery-links a:first-child {background:#a5370f;color:#fff;padding:12px 18px;border-radius:24px}
+.gallery-owner {display:inline-flex;align-items:center;gap:13px}
+.gallery-owner img {border-radius:50%;object-fit:cover}
+.gallery-owner strong {display:block}
+.baithak-gallery h2 {font-size:clamp(28px,3vw,42px);letter-spacing:-.04em;margin-bottom:6px}
+.baithak-gallery nav {gap:8px}
+.baithak-gallery nav a {padding:10px 14px;border:1px solid var(--line);background:var(--paper);border-radius:22px;font-size:14px}
+.baithak-gallery section {scroll-margin-top:112px;margin-top:32px}
+.baithak-gallery h3 {font-size:22px;margin-bottom:14px}
+.gallery-plates {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px}
+.gallery-plates figure {overflow:hidden;border-radius:18px;background:var(--paper);border:1px solid var(--line)}
+.gallery-plates img {display:block;width:100%;aspect-ratio:1.2;object-fit:cover}
+.gallery-plates figcaption {display:flex;justify-content:space-between;font-weight:600;padding:14px;gap:8px}
+.gallery-plates span,.gallery-plates a:hover,.baithak-gallery nav a:hover {color:var(--accent)}
+@media(max-width:960px){
+ .baithak-gallery header {grid-template-columns:1fr 1fr}
+ .gallery-plates {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:740px){
+ .baithak-gallery header {grid-template-columns:1fr;gap:18px;margin-bottom:30px}
+ .baithak-gallery header>a {grid-row:1}
+ .baithak-gallery em {display:inline}
+ .baithak-gallery .gallery-links {font-size:14px;gap:10px}
+ .gallery-plates {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .gallery-plates figcaption {font-size:15px;padding:10px}
+}
