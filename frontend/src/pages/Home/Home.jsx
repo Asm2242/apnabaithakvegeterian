@@ -7,6 +7,7 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import { useContext, useEffect, useRef, useState } from "react";
 import Fridge from "./Fridge";
+import HomeServices from "./HomeServices";
 import Header from "../../components/Header/Header";
 import Icon from "../../components/Icon";
 import FoodItem from "../../components/FoodItem/FoodItem";
@@ -157,6 +158,7 @@ export default function Home() {
       <div className="home-grid">{foods.map(renderFood)}</div>
     </section>)}
     <Fridge/>
+    <HomeServices/>
     <section id="restaurant" className="home-section home-visit">
       <img src="/apna-baithak-storefront.webp?v=2" alt="Apna Baithak Vegetarian Restaurant storefront in Eldeco City, Lucknow." width="1672" height="941" loading="lazy"/>
       <div>

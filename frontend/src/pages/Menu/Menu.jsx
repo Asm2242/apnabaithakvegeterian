@@ -151,7 +151,7 @@ const Menu = () => {
             </div>
           </div>
 
-          {active === FRIDGE && <p className="pack-guide">Choose a pack size · Prices shown are per pack at MRP</p>}
+          {active === FRIDGE && <p className="pack-guide">Choose a pack size · Prices are per bottle, jar or pack</p>}
           {active === FRIDGE && <FridgeTabs active={shelf} select={group => updateFilter("shelf", group === "All" ? "" : group)} />}
           {menuState === "loading" ? (
             <div className="home-skeleton" role="status" aria-label="Loading dishes">{[1,2,3,4].map(n=><div key={n}/>)}</div>

@@ -1,6 +1,12 @@
 import { dishPhotos } from "../../lib/dishPhotos.js";
 import { RESTAURANT_DIRECTIONS_URL } from "../../lib/restaurantLocation.js";
 
+export const services = [
+  { id:"ro-purifier", label:"RO water purifier", name:"RO water", accent:"purifiers" },
+  { id:"cctv-camera", label:"CCTV camera", name:"CCTV", accent:"cameras" },
+].map(s => ({ ...s, to:"/#" + s.id, art:"/campaign/" + s.id + ".svg",
+  kicker:"Eldeco City", text:"New · Second-hand · Rent", cta:"Send Enquiry" }));
+
 export function menuPromos(foods, activeOrder, canReorder, coupons = []) {
   const has = pattern => foods.some(food => food.available !== false && pattern.test(food.name));
   const kebab = foods.find(food => food.available !== false && /^k[ae]bab paratha$/i.test(food.name) && food._id);
@@ -17,8 +23,10 @@ export function menuPromos(foods, activeOrder, canReorder, coupons = []) {
       cta:activeOrder ? "Track order" : "Order now", to:activeOrder ? "/track/"+activeOrder._id : "/menu" },
     has(/\bchaaps?\b/i) && { id:"chaap", label:"Soya chaap", name:"Chaap ka", accent:"chatkara!", text:"Find your favourite, from creamy to chatpati.", cta:"Explore chaap", to:"/menu?q=chaap" },
     kebab && { id:"kebab", label:"Lucknow favourite", name:"Kebab", accent:"Paratha!", text:"Veg kebab with paratha. A delicious snack any time.", cta:"Order now", to:"/food/"+kebab._id, art:dishPhotos[kebab.image] || "/dishes/kebab-paratha.webp" },
+    services[0],
     { id:"pickup", label:"Takeaway", name:"Order ahead,", accent:"pick it up.", text:"Choose takeaway at checkout and collect at Eldeco City.", cta:"Browse menu", to:"/menu" },
     has(/\bmomos?\b/i) && { id:"momos", label:"Momo break", name:"Momos aur", accent:"teekhi chutney.", text:"Discover our vegetarian momo selection.", cta:"Explore momos", to:"/menu?q=momos" },
+    services[1],
     { id:"wallet", label:"Baithak Wallet", name:"Your balance,", accent:"at a glance.", text:"See every credit and payment in your wallet history.", cta:"Open wallet", to:"/profile#wallet" },
     canReorder && { id:"reorder", label:"Order again", name:"Wahi wala", accent:"phir se?", text:"Pick a past order and review your favourites before checkout.", cta:"My orders", to:"/myorders" },
     { id:"visit", label:"Eldeco City", name:"Milte hain", accent:"Apna Baithak par.", text:"Find us at Shop LGF 11, Arcade 1, Eldeco City.", cta:"Get directions", to:RESTAURANT_DIRECTIONS_URL, external:true, art:"/apna-baithak-storefront.webp?v=2" },

@@ -1,4 +1,5 @@
 export const FRIDGE = "Drinks & Dairy";
+export const isWaterJar = item => item.category === FRIDGE && /water jar/i.test(item.name);
 export const groups = ["All", "Cold drinks", "Milk", "Dahi & Rabdi", "Water"];
 export function fridgeGroup(item) {
   if (item.category !== FRIDGE) return "";

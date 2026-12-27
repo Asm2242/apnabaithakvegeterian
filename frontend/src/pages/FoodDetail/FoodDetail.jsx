@@ -1,6 +1,6 @@
 import { Extras, Facts, StockButton } from "../../components/FoodItem/DishOptions";
 import { servingKey } from "../../lib/portions";
-import { FRIDGE } from "../../lib/fridge";
+import { FRIDGE, isWaterJar } from "../../lib/fridge";
 import { useContext, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import axios from "axios";
@@ -145,7 +145,7 @@ const FoodDetail = () => {
             (food.category === FRIDGE ? "Check the pack label before consuming." : <>For allergy information, <a href="tel:+919454999442">call the kitchen</a> before ordering.</>)}</p>
           <div className="fd-price-row">
             <div>
-              <small>{dual ? `Price (${size})` : food.category === FRIDGE ? "MRP" : "Price"}</small>
+              <small>{dual ? `Price (${size})` : isWaterJar(food) ? "Per jar" : food.category === FRIDGE ? "MRP" : "Price"}</small>
               <b>₹{priceFor(food, choice)}</b>
             </div>
             <span className="fd-tax">inclusive of all taxes</span>

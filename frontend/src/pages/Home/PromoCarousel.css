@@ -21,6 +21,10 @@
 .menu-promo-art img{display:block;width:100%;height:100%;object-fit:cover}
 .menu-promo-visit .menu-promo-art{aspect-ratio:1.45;border-radius:14px;right:4%;width:41%}
 .menu-promo-visit img{object-position:35% center}
+.menu-promo-ro-purifier{--paper:#073758;--edge:#087b95;--ink:#fff;--accent:#91f3ff}
+.menu-promo-cctv-camera{--paper:#151e3c;--edge:#514da3;--ink:#fff;--accent:#ffdd87}
+.menu-promo-card:is(.menu-promo-ro-purifier,.menu-promo-cctv-camera) p{display:block;font-weight:650;font-size:clamp(11px,2cqw,20px)}
+.menu-promo-card:is(.menu-promo-ro-purifier,.menu-promo-cctv-camera) .menu-promo-art{border-radius:50%}
 .menu-promo-controls{display:flex;align-items:center;justify-content:center;padding-top:5px}
 .menu-promo-controls button{display:grid;place-items:center;min-width:36px;min-height:40px;border:0;color:inherit;background:none;font-size:22px;padding:0;cursor:pointer}
 .menu-promo-controls .menu-promo-dot{min-width:26px}
