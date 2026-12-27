@@ -20,14 +20,14 @@ export default function HomeServices() {
     <h2 id="equipment-heading">Home services in Eldeco City</h2>
     <p>Choose an option to ask about pricing and availability on WhatsApp.</p>
     <div className="equipment-grid">
-      {services.map(({ id, art, label }) => {
-        const choice = choices[id] || "New";
+      {services.map(({ id, art, label, options }) => {
+        const choice = choices[id] || options[0];
         const message = "Hi Apna Baithak! Please share prices and availability for " + label + " (" + choice + ") in Eldeco City.";
         return <article key={id} id={id} tabIndex={-1} aria-label={label}>
           <img src={art} alt="" loading="lazy" width="96" height="96"/>
           <h3>{label}</h3>
           <fieldset aria-label={label + " options"}>
-            {["New","Second-hand","Rent"].map(option => <label key={option}>
+            {options.map(option => <label key={option}>
               <input type="radio" name={id} value={option} checked={choice === option}
                 onChange={() => setChoices(current => ({ ...current, [id]: option }))}/>
               <span>{option}</span>

@@ -2,10 +2,12 @@ import { dishPhotos } from "../../lib/dishPhotos.js";
 import { RESTAURANT_DIRECTIONS_URL } from "../../lib/restaurantLocation.js";
 
 export const services = [
-  { id:"ro-purifier", label:"RO water purifier", name:"RO water", accent:"purifiers" },
-  { id:"cctv-camera", label:"CCTV camera", name:"CCTV", accent:"cameras" },
+  { id:"ro-purifier", label:"RO water purifier", name:"RO water", accent:"purifiers",
+    options:["New", "Second-hand", "Rent", "Service"] },
+  { id:"cctv-camera", label:"CCTV camera", name:"CCTV", accent:"cameras",
+    options:["New", "Second-hand", "Service"] },
 ].map(s => ({ ...s, to:"/#" + s.id, art:"/campaign/" + s.id + ".svg",
-  kicker:"Eldeco City", text:"New · Second-hand · Rent", cta:"Send Enquiry" }));
+  kicker:"Eldeco City", text:s.options.join(" · "), cta:"Send Enquiry" }));
 
 export function menuPromos(foods, activeOrder, canReorder, coupons = []) {
   const has = pattern => foods.some(food => food.available !== false && pattern.test(food.name));
