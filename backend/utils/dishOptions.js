@@ -1,3 +1,14 @@
+import { additions } from "../seed/restaurantCard.js";
+
+// Replace only the original category placeholders. An admin upload wins.
+const illustratedDishes = new Map(additions
+  .filter(item => item.image.startsWith("https://apnabaithak.com/categories/"))
+  .map(item => [item.name, {
+    category: item.category,
+    placeholder: item.image,
+    image: "https://apnabaithak.com/dishes/dec27/" + item.name.toLowerCase().replaceAll(" ", "-") + ".webp",
+  }]));
+
 // Keep the stored line description readable on existing receipts and kitchen tickets.
 export function dishOptions(body) {
   const patch = {};
@@ -62,5 +73,8 @@ export function hasEmptyPortions(food) {
 }
 
 export function menuView(food) {
-  return {...food, ...(hasEmptyPortions(food) ? {halfPrice:null,fullPrice:null} : {}), extras:extrasFor(food)};
+  const art = illustratedDishes.get(food.name);
+  const view = {...food, ...(hasEmptyPortions(food) ? {halfPrice:null,fullPrice:null} : {}), extras:extrasFor(food)};
+  if (art && food.category === art.category && food.image === art.placeholder) view.image = art.image;
+  return view;
 }

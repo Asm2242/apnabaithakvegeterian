@@ -65,6 +65,26 @@ test("menu, portions and checkout agree for all dishes, including handwritten co
   assert.deepEqual(live.filter(f=>fridgeGroup(f)==="Water" && !isWaterJar(f)).map(f=>f.price).sort(),[10,20,30]);
 });
 
+test("each new dish has its own WebP, preserving water jar art and custom uploads",()=>{
+  const newItems = ops.filter(op=>op.insertOne).map(op=>op.insertOne.document.toObject());
+  const images = new Set();
+  for (const item of newItems) {
+    if (isWaterJar(item)) {
+      assert.equal(menuView(item).image,item.image);
+      continue;
+    }
+    const { image } = menuView(item);
+    const path = "/dishes/dec27/" + item.name.toLowerCase().replaceAll(" ","-") + ".webp";
+    assert.equal(image, "https://apnabaithak.com" + path);
+    const file = readFileSync(new URL("../../frontend/public" + path,import.meta.url));
+    assert.equal(file.toString("ascii",8,12),"WEBP");
+    images.add(image);
+    assert.equal(menuView({...item,image:"custom.jpg"}).image,"custom.jpg");
+    assert.equal(menuView({...item,category:"Other"}).image,item.image);
+  }
+  assert.equal(images.size,25);
+});
+
 test("the new dishes and water packs are searchable by local names",()=>{
   const index=indexFoodSearch(live);
   for (const [q,name] of [["इडली सांभर","Idli Sambar"],["आरओ जार २० लीटर","RO Water Jar · 20 L"],
