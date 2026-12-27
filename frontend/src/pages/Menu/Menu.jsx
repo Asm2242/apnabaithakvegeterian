@@ -5,12 +5,14 @@ import { StoreContext } from "../../Context/StoreContext";
 import HomeSearch from "../Home/HomeSearch";
 import FoodItem from "../../components/FoodItem/FoodItem";
 import { indexFoodSearch, scoreFoodSearch } from "../../lib/foodSearch";
+import { featuredMenu } from "../../lib/menuOrder";
 import { FRIDGE, fridgeGroup, groups } from "../../lib/fridge";
 import { useCoupons } from "../../lib/useCoupons";
 import FridgeTabs from "../../components/FridgeTabs";
 import "./Menu.css";
 
 const SORTS = [
+  { key: "featured", label: "Our picks" },
   { key: "popular", label: "Popular" },
   { key: "price-asc", label: "Price, low to high" },
   { key: "price-desc", label: "Price, high to low" },
@@ -36,7 +38,7 @@ const Menu = () => {
   },[url]);
   const [params, setParams] = useSearchParams();
   const query = params.get("q") || "";
-  const sort = SORTS.some((option) => option.key === params.get("sort")) ? params.get("sort") : "popular";
+  const sort = SORTS.some((option) => option.key === params.get("sort")) ? params.get("sort") : "featured";
   const favOnly = params.get("favourites") === "1";
   const availableOnly = params.get("available") === "1";
   const priceBand = params.get("price") || "all";
@@ -83,6 +85,9 @@ const Menu = () => {
       return true;
     });
     switch (sort) {
+      case "featured":
+        list = featuredMenu(list, searchScores);
+        break;
       case "price-asc":
         list = [...list].sort((a, b) => (a.halfPrice ?? a.price) - (b.halfPrice ?? b.price));
         break;
@@ -145,7 +150,7 @@ const Menu = () => {
                 <option value="mid">₹50–150</option>
                 <option value="high">Above ₹150</option>
               </select>
-              <select aria-label="Sort dishes" value={sort} onChange={(event) => updateFilter("sort", event.target.value === "popular" ? "" : event.target.value)}>
+              <select aria-label="Sort dishes" value={sort} onChange={(event) => updateFilter("sort", event.target.value === "featured" ? "" : event.target.value)}>
                 {SORTS.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
               </select>
             </div>
