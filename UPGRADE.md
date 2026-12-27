@@ -94,3 +94,4 @@ The current model was used. No model switching or subagents were used.
 - Merged the latest `main` into `renovation/new20`. Kept the newer Kebab Paratha carousel and restored the eligible NEW20 or returning-customer gift highlight without duplicate coupon requests.
 - Backend tests passed 54/54. Customer, admin, and rider production builds passed. A focused promotion check confirmed NEW20 appears first with the ₹100 minimum and ₹500 cap, while a returning customer sees gifts.
 - This is branch integration only. Shared MongoDB and Razorpay test-mode flows must pass before production release of the remaining payment and database changes.
+- A read-only production coupon API check confirmed NEW20 is already active with 20%, ₹100 minimum, ₹500 maximum, and first-order-only eligibility. GIFT500 through GIFT2000 remain active. No production coupon record was changed in this checkpoint.
