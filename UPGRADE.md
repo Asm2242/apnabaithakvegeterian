@@ -95,3 +95,10 @@ The current model was used. No model switching or subagents were used.
 - Backend tests passed 54/54. Customer, admin, and rider production builds passed. A focused promotion check confirmed NEW20 appears first with the ₹100 minimum and ₹500 cap, while a returning customer sees gifts.
 - This is branch integration only. Shared MongoDB and Razorpay test-mode flows must pass before production release of the remaining payment and database changes.
 - A read-only production coupon API check confirmed NEW20 is already active with 20%, ₹100 minimum, ₹500 maximum, and first-order-only eligibility. GIFT500 through GIFT2000 remain active. No production coupon record was changed in this checkpoint.
+
+## Customer discovery release · 27 December 2026
+
+- Frontend-only PR #29 merged as `ecefc08`. Eligible customers see NEW20 prominently in the homepage, menu, and coupon progress. Returning customers see an available gift campaign. No payment, database, or security write path was included.
+- Frontend production build, changed-file ESLint, and focused NEW20/gift promotion check passed. The GitHub checkout safety check and all Vercel preview checks passed. Android customer APK workflow was still running when the website release was merged; no APK was published from this release.
+- Vercel reported READY production deployments for customer, admin, and rider on `ecefc08`. Direct requests to `apnabaithak.com`, `admin.apnabaithak.com`, and `rider.apnabaithak.com` returned HTTP 200. The customer site's live JavaScript contains the NEW20 and gift highlights.
+- Renovation payment and database changes remain in draft PR #25. Shared staging MongoDB and Razorpay Test Mode checks are still required before those changes can be merged.
