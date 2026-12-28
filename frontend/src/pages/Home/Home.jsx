@@ -165,7 +165,7 @@ export default function Home() {
         <h2>Visit Apna Baithak</h2>
         <Registration badge/>
         <p>Shop No. LGF 11, Arcade 1, Eldeco City, IIM Road, Lucknow</p>
-        <p>Every day · 7:30 AM – 10 PM</p>
+        <p>Every day · 7:30 AM – 11 PM</p>
         {food_list.length > 0 && <p>{food_list.length} items · {new Set(food_list.map(item => item.category)).size} categories · Pure veg</p>}
         <a href={RESTAURANT_DIRECTIONS_URL} target="_blank" rel="noreferrer"><Icon name="pin"/> Get directions</a>
         <a href={RESTAURANT_MAP_URL} target="_blank" rel="noreferrer">Google Maps <Icon name="external" size={14}/></a>

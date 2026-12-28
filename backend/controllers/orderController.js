@@ -95,7 +95,7 @@ const placeOrder = async (req, res) => {
         success: false,
         code: "ORDERS_PAUSED",
         closedForHours: state.closedForHours,
-        message: state.closedForHours ? "We take orders daily from 7:30 AM to 10 PM IST." : "The kitchen is temporarily paused. Please try again shortly."
+        message: state.closedForHours ? "We take orders daily from 7:30 AM to 11 PM IST." : "The kitchen is temporarily paused. Please try again shortly."
       });
     }
 

@@ -45,7 +45,7 @@ export default function Footer() {
       </div>
       <div>
         <h2>Call &amp; visit</h2>
-        <p>Every day · 7:30 AM – 10 PM</p>
+        <p>Every day · 7:30 AM – 11 PM</p>
         <a href="tel:+919454999442">+91 94549 99442</a>
         <a href="tel:+918299751213">+91 82997 51213</a>
         <p>Owner · Abhay Singh</p>
