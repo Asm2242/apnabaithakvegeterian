@@ -6,7 +6,7 @@ const template = readFileSync("dist/index.html","utf8");
 const config = JSON.parse(readFileSync("vercel.json","utf8"));
 const escape = value => value.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const nav = pages.map(p=>'<a href="'+p.path+'">'+escape(p.label)+'</a>').join(" · ");
-const profiles = Object.entries(social).map(([name,url])=>'<a href="'+escape(url)+'">'+name+'</a>').join(" · ");
+const profiles = '<nav aria-label="Apna Baithak social profiles"><h2>Follow Apna Baithak</h2>'+Object.entries(social).map(([name,url])=>'<a rel="me" href="'+escape(url)+'">Apna Baithak on '+escape(name)+'</a>').join(" · ")+'</nav>';
 const titleTag = "<title>Apna Baithak</title>";
 const rootTag = '<div id="root"></div>';
 if (!template.includes(titleTag) || !template.includes(rootTag)) throw Error("Review search HTML template");
