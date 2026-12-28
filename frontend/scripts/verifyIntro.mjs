@@ -1,23 +1,24 @@
 import assert from "node:assert/strict";
-import { shouldShowIntro, rememberIntro } from "../src/components/Splash/introSession.js";
 import fs from "node:fs";
-let seen = null;
-const browser = {
-  matchMedia: () => ({ matches: false }),
-  sessionStorage: { getItem: () => seen, setItem: (key, value) => { assert.equal(key, "ab_intro"); seen = value; } },
-};
-assert.equal(shouldShowIntro("/", browser), true);
-assert.equal(shouldShowIntro("/menu", browser), false);
-assert.equal(shouldShowIntro("/contact", browser), false);
-assert.equal(shouldShowIntro("/cart", browser), false);
-assert.equal(shouldShowIntro("/", { ...browser, matchMedia: () => ({matches:true}) }), false);
-rememberIntro(browser);
-assert.equal(shouldShowIntro("/", browser), false);
-assert.equal(shouldShowIntro("/", { get sessionStorage() { throw new Error("blocked"); } }), true);
-rememberIntro({ get sessionStorage() { throw new Error("blocked"); } });
-const app = fs.readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
-const splash = fs.readFileSync(new URL("../src/components/Splash/Splash.jsx", import.meta.url), "utf8");
-assert.match(app,/showSplash && pathname === "\/" && <Splash/);
+import vm from "node:vm";
+const html = fs.readFileSync(new URL("../index.html", import.meta.url),"utf8");
+const styles = fs.readFileSync(new URL("../src/components/Splash/Splash.css",import.meta.url),"utf8");
+const app = fs.readFileSync(new URL("../src/App.jsx", import.meta.url),"utf8");
+const head = html.match(/<!-- ab-intro-head -->[\s\S]*?<script>([\s\S]*?)<\/script>/)[1];
+function run(pathname,reduced=false){
+  const document={documentElement:{dataset:{}}};
+  vm.runInNewContext(head,{location:{pathname},window:{matchMedia:()=>({matches:reduced})},document});
+  return document.documentElement.dataset.abIntro;
+}
+assert.equal(run("/"),"active");
+assert.equal(run("/"),"active"); // no session flag: reload starts a fresh intro.
+for(const path of ["/menu","/contact","/cart","/food/123"]) assert.equal(run(path),undefined);
+assert.equal(run("/",true),undefined);
+assert.ok(html.indexOf('id="ab-startup-intro"') < html.indexOf('id="root"'));
+assert.match(styles,/html\[data-ab-intro="active"\] #ab-startup-intro[\s\S]*?animation: splashOut 0\.35s 1\.65s/);
+assert.match(styles,/\.splash \{[\s\S]*?display: none/);
+assert.match(styles,/visibility: hidden/);
+assert.match(html,/setTimeout\(cleanup, 2400\)/);
+assert.doesNotMatch(app,/<Splash/);
 assert.match(app,/<main className="app" id="main-content">/);
-assert.match(splash,/setTimeout\(onDone, 1950\)/);
-console.log("PASS: session, homepage-only, reduced motion, storage fallback, 1950ms intro, main remains mounted");
+console.log("PASS: instant HTML intro before root, every homepage load, 2 seconds, no duplicate React splash, reduced motion and deep links excluded");

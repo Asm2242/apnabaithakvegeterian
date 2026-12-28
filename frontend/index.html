@@ -6,6 +6,16 @@
       html { background-color: #fffbf5; color-scheme: light; }
       html[data-theme="dark"] { background-color: #19120f; color-scheme: dark; }
     </style>
+    <!-- ab-intro-head -->
+    <!-- ab-intro-critical-css -->
+    <script>
+      // Paint the intro before the server-rendered homepage or React can flash.
+      if (location.pathname === "/" &&
+          !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.dataset.abIntro = "active";
+      }
+    </script>
+    <!-- /ab-intro-head -->
     <meta name="theme-color" content="#ffffff" />
     <script>
       // Match the device before the app and its styles load.
@@ -27,6 +37,40 @@
     <title>Apna Baithak</title>
   </head>
   <body>
+    <!-- ab-intro-body -->
+    <div id="ab-startup-intro" class="splash" aria-hidden="true">
+      <div class="splash-foods"><span>🍛</span><span>🍲</span><span>🫓</span><span>🥘</span></div>
+      <div class="splash-mark">
+        <div class="splash-glow"></div>
+        <div class="splash-ring splash-ring-a"></div>
+        <div class="splash-ring splash-ring-b"></div>
+        <div class="splash-spark splash-spark-1">✦</div>
+        <div class="splash-spark splash-spark-2">✦</div>
+        <div class="splash-spark splash-spark-3">✧</div>
+        <img class="splash-logo" src="/src/assets/apna-baithak-logo.webp" alt="" fetchpriority="high" />
+      </div>
+      <div class="splash-title">Apna Baithak</div>
+      <p>Pure Veg • Eldeco City, Lucknow</p>
+      <div class="splash-bar"><span></span></div>
+      <small>Fresh. Hot. Home-style.</small>
+    </div>
+    <script>
+      (() => {
+        const intro = document.getElementById("ab-startup-intro");
+        const root = document.documentElement;
+        const cleanup = () => {
+          if (intro?.isConnected) intro.remove();
+          delete root.dataset.abIntro;
+        };
+        if (root.dataset.abIntro !== "active") { cleanup(); return; }
+        intro.addEventListener("animationend", event => {
+          if (event.target === intro && event.animationName === "splashOut") cleanup();
+        });
+        // Fail open even if CSS animation events are interrupted.
+        setTimeout(cleanup, 2400);
+      })();
+    </script>
+    <!-- /ab-intro-body -->
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

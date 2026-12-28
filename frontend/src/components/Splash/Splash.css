@@ -3,7 +3,7 @@
   inset: 0;
   z-index: 9999;
   pointer-events: none;
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -14,11 +14,18 @@
     radial-gradient(600px 360px at 50% -10%, rgba(255, 213, 79, 0.22), transparent 60%),
     linear-gradient(160deg, #1c0a05 0%, #3b1d0c 45%, #7c2d12 100%);
   color: #fff7ea;
-  animation: splashIn 0.35s ease both;
+  opacity: 1;
+  font-family: "Outfit", system-ui, sans-serif;
 }
-.splash-leave {
-  animation: splashOut 0.5s ease forwards;
+html[data-ab-intro="active"] {
+  background-color: #1c0a05;
 }
+html[data-ab-intro="active"] #ab-startup-intro {
+  display: flex;
+  /* Opaque immediately; exactly 2 seconds including the 350ms exit fade. */
+  animation: splashOut 0.35s 1.65s ease forwards;
+}
+
 
 /* Reserve a square for the logo and decorative rings. */
 .splash-mark {
@@ -173,7 +180,6 @@
   animation: fillBar 1.5s 0.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-@keyframes splashIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes splashOut {
   to { opacity: 0; transform: scale(1.06); filter: blur(6px); visibility: hidden; }
 }
@@ -196,8 +202,5 @@
 @keyframes fillBar { to { width: 100%; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash, .splash *, .splash-glow, .splash-ring, .splash-logo, .splash-title, .splash p, .splash small, .splash-bar, .splash-bar span {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
+  html[data-ab-intro="active"] #ab-startup-intro { display: none; }
 }
