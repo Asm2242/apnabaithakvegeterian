@@ -38,7 +38,7 @@ const PlaceOrder = () => {
     const fmt=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
     for(let t=Math.ceil((now+2100000)/900000)*900000;t<=now+172800000;t+=900000){
       const minute=(t/60000+330)%1440;
-      if(minute>=450 && minute<1320) slots.push([new Date(t).toISOString(),fmt.format(t)]);
+      if(minute>=450 && minute<1380) slots.push([new Date(t).toISOString(),fmt.format(t)]);
     }
     return slots;
   });
@@ -397,7 +397,7 @@ const PlaceOrder = () => {
         <div><Link to="/cart" className="checkout-back-link">Back to cart</Link><h1>Checkout</h1></div>
         <div className="checkout-shop"><strong>Apna Baithak</strong><span>Eldeco City, Lucknow</span></div>
       </header>
-      {!acceptingOrders && <p className="pay-off-note" role="status">{closedForHours ? "We're closed. Order daily from 7:30 AM to 10 PM IST. Your cart is saved." : "The kitchen has paused new orders. Your cart is saved. Try again shortly."}</p>}
+      {!acceptingOrders && <p className="pay-off-note" role="status">{closedForHours ? "We're closed. Order daily from 7:30 AM to 11 PM IST. Your cart is saved." : "The kitchen has paused new orders. Your cart is saved. Try again shortly."}</p>}
       <div className="checkout-layout">
         <div className="checkout-main">
           <div className="mode-toggle" role="group" aria-label="Order type">

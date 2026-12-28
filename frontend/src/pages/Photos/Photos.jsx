@@ -14,7 +14,7 @@ export default function Photos() {
       <div>
         <span>Eldeco City · Lucknow</span>
         <h1>Apna Baithak <em>in pictures</em></h1>
-        <p>Look for the orange sign at Shop LGF 11, Arcade 1, IIM Road. We’re open every day from 7:30 AM to 10 PM.</p>
+        <p>Look for the orange sign at Shop LGF 11, Arcade 1, IIM Road. We’re open every day from 7:30 AM to 11 PM.</p>
         <div className="gallery-links">
           <Link to="/contact">Plan a visit</Link>
           {Object.entries(social).map(([name,href])=><a key={name} href={href} target="_blank" rel="noopener noreferrer">{name} <Icon name="external" size={14}/></a>)}

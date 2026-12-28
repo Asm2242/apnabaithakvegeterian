@@ -13,7 +13,7 @@ const Contact = () => (
       <address>Shop No. LGF 11, Arcade 1, Eldeco City, IIM Road, Lucknow – 226013</address>
       <div className="contact-hours">
         <h2>Open every day</h2>
-        <p>7:30 AM – 10:00 PM</p>
+        <p>7:30 AM – 11:00 PM</p>
       </div>
       <div className="contact-phones">
         <h2>Call the restaurant</h2>

@@ -33,7 +33,7 @@ function initial(page) {
   return '<div id="root"><main class="app" style="padding-block:2rem;line-height:1.7"><nav>'+nav+'</nav><h1>'+escape(page.title)+'</h1><p>'+escape(page.description)+'</p>'+
     (photoGrid ? '<p>Food images are AI-generated illustrations. Actual presentation may vary.</p>' : "")+
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));max-width:'+(photoGrid?"100%":"560px")+';gap:16px;margin-block:20px">'+cards+'</div>'+menu+
-    '<p>Shop LGF 11, Arcade 1, Eldeco City, IIM Road, Lucknow 226013 · Daily 7:30 AM–10 PM · <a href="tel:+919454999442">+91 94549 99442</a></p>'+profiles+'</main></div>';
+    '<p>Shop LGF 11, Arcade 1, Eldeco City, IIM Road, Lucknow 226013 · Daily 7:30 AM–11 PM · <a href="tel:+919454999442">+91 94549 99442</a></p>'+profiles+'</main></div>';
 }
 
 writeFileSync("dist/app.html",template.replace(titleTag,head(null)));

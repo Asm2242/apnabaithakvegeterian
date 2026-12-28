@@ -114,7 +114,7 @@ function Settings({ token }) {
       <div className="setting-row">
         <div className="info">
           <b>Accepting orders <span className={`pill ${acceptingOrders ? "live" : "off"}`}>{acceptingOrders ? "Scheduled" : "Paused"}</span></b>
-          <small>Orders open daily from 7:30 AM to 10 PM IST. Pause at any time without affecting active orders.</small>
+          <small>Orders open daily from 7:30 AM to 11 PM IST. Pause at any time without affecting active orders.</small>
         </div>
         <Switch label="Accepting orders" checked={acceptingOrders} disabled={busy} onChange={(value) => flip("acceptingOrders", value)} />
       </div>

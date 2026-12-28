@@ -33,7 +33,9 @@ test("daily checkout in IST with an independent manual pause", () => {
   assert.equal(at("01:59:59").acceptingOrders, false);
   assert.equal(at("02:00:00").acceptingOrders, true);
   assert.equal(at("16:29:59").acceptingOrders, true);
-  assert.equal(at("16:30:00").closedForHours, true);
+  assert.equal(at("16:30:00").acceptingOrders, true);
+  assert.equal(at("17:29:59").acceptingOrders, true);
+  assert.equal(at("17:30:00").closedForHours, true);
   assert.equal(at("19:00:00").acceptingOrders, false);
   assert.deepEqual(at("06:00:00", false), { acceptingOrders:false, closedForHours:false });
 });
