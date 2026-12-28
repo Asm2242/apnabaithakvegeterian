@@ -9,9 +9,9 @@ const About = () => (
         <span className="about-kicker">Pure veg · Eldeco City, Lucknow</span>
         <h1>About Apna Baithak</h1>
         <p>
-          Our little kitchen in Eldeco City serves the flavours of home.
-          Start your day with a kulhad of chai and a hot samosa, sit down
-          for a thali, or share a plate of momos with friends.
+          Your neighbourhood spot for pure-veg snacks, momos and thalis in Eldeco City.
+          Drop in for a kulhad of chai and a hot samosa, enjoy a filling meal,
+          or share your favourite bites with friends.
         </p>
         <div className="about-actions">
           <Link to="/menu">Explore the menu</Link>
