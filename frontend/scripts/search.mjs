@@ -4,6 +4,12 @@ import { discoverPages, matchesDiscovery } from "../src/lib/discoverPages.js";
 import { dishPhotos } from "../src/lib/dishPhotos.js";
 
 const template = readFileSync("dist/index.html","utf8");
+// Only the homepage needs the first-paint intro; strip both blocks from deep links.
+const withoutIntro = html => html
+  .replace(/<!-- ab-intro-head -->[\s\S]*?<!-- \/ab-intro-head -->/g, "")
+  .replace(/<!-- ab-intro-body -->[\s\S]*?<!-- \/ab-intro-body -->/g, "");
+const deepTemplate = withoutIntro(template);
+if (deepTemplate.includes('id="ab-startup-intro"') || deepTemplate.includes('id="ab-intro-styles"')) throw Error("Intro blocks were not removed from deep-link HTML");
 const config = JSON.parse(readFileSync("vercel.json","utf8"));
 const catalog=JSON.parse(readFileSync("src/lib/searchCatalog.json","utf8"));
 if (catalog.length===0 || new Set(catalog.map(item=>item._id)).size!==catalog.length ||
@@ -57,12 +63,12 @@ function initial(page) {
     '<p>Shop LGF 11, Arcade 1, Eldeco City, IIM Road, Lucknow 226013 · Daily 7:30 AM–11 PM · <a href="tel:+919454999442">+91 94549 99442</a></p>'+profiles+'</main></div>';
 }
 
-writeFileSync("dist/app.html",template.replace(titleTag,head(null)));
-writeFileSync("dist/dish.html",template);
+writeFileSync("dist/app.html",deepTemplate.replace(titleTag,head(null)));
+writeFileSync("dist/dish.html",deepTemplate);
 const urls = allPages.map(page=>{
   const destination = config.rewrites.find(rule=>rule.source===page.path)?.destination;
   if (!destination) throw Error("Missing route for "+page.path);
-  writeFileSync("dist"+destination,template.replace(titleTag,head(page)).replace(rootTag,initial(page)));
+  writeFileSync("dist"+destination,(page.path === "/" ? template : deepTemplate).replace(titleTag,head(page)).replace(rootTag,initial(page)));
   const imgs = page.images.map(([,src])=>{
     const imageUrl=new URL(src,site);
     if (imageUrl.origin===site && !existsSync("dist"+imageUrl.pathname)) throw Error("Missing photo "+src);
