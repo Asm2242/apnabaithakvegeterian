@@ -1,8 +1,10 @@
 import { WalletContext, useWalletState } from "./lib/useRewards";
 import AndroidUpdate from "./components/AndroidUpdate";
-import { lazy, Suspense, useContext } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useState } from "react";
 import Home from "./pages/Home/Home";
 import SearchHead from "./components/SearchHead";
+import Splash from "./components/Splash/Splash";
+import { shouldShowIntro, rememberIntro } from "./components/Splash/introSession";
 import Photos from "./pages/Photos/Photos";
 import Footer from "./components/Footer/Footer";
 import Feedback from "./components/Feedback/Feedback";
@@ -41,10 +43,22 @@ const App = () => {
   const { showLogin, setShowLogin, theme, menuState, orderingOffline, refreshMenu } = useContext(StoreContext);
   const { pathname } = useLocation();
   const wallet = useWalletState(pathname);
+  const [showSplash, setShowSplash] = useState(() => shouldShowIntro(pathname));
+  useEffect(() => {
+    if (!showSplash) return;
+    rememberIntro();
+    if (pathname !== "/") setShowSplash(false);
+  }, [showSplash, pathname]);
+  const finishSplash = useCallback(() => {
+    rememberIntro();
+    setShowSplash(false);
+  }, []);
 
   return (
     <WalletContext.Provider value={wallet}>
       <SearchHead/>
+      {/* Decorative intro only; navigation, live menu and content mount immediately. */}
+      {showSplash && pathname === "/" && <Splash onDone={finishSplash} />}
       <ToastContainer theme={theme} />
       <AndroidUpdate />
       {showLogin ? <LoginPopup setShowLogin={setShowLogin} /> : <ExistingCustomerNamePrompt />}

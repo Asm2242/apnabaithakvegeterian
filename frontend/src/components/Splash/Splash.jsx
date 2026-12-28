@@ -17,7 +17,7 @@ const Splash = ({ onDone }) => {
   }, [onDone]);
 
   return (
-    <div className={`splash ${leaving ? "splash-leave" : ""}`}>
+    <div className={`splash ${leaving ? "splash-leave" : ""}`} aria-hidden="true">
       <div className="splash-foods" aria-hidden="true">
         <span>🍛</span><span>🍲</span><span>🫓</span><span>🥘</span>
       </div>
@@ -30,7 +30,7 @@ const Splash = ({ onDone }) => {
         <div className="splash-spark splash-spark-3">✧</div>
         <img className="splash-logo" src={assets.baithakLogo} alt="" fetchPriority="high" />
       </div>
-      <h1>Apna Baithak</h1>
+      <div className="splash-title">Apna Baithak</div>
       <p>Pure Veg • Eldeco City, Lucknow</p>
       <div className="splash-bar"><span /></div>
       <small>Fresh. Hot. Home-style.</small>
