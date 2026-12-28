@@ -43,7 +43,7 @@ export function validatePushSubscription(subscription) {
     } catch { return false; }
 }
 
-export async function sendCustomerPush(filter, payload) {
+export async function sendCustomerPush(filter, payload, options = {}) {
     const keys = await pushKeys();
     let pending = [];
     for await (const row of PushSubscription.find(filter).lean().cursor()) {
@@ -53,7 +53,7 @@ export async function sendCustomerPush(filter, payload) {
                     { endpoint: row.endpoint, keys: row.keys },
                     JSON.stringify(payload),
                     {
-                        TTL: 3600, timeout: 8000,
+                        TTL: 3600, timeout: 8000, ...options,
                         vapidDetails: { subject: "https://apnabaithak.com", publicKey: keys.publicKey, privateKey: keys.privateKey }
                     }
                 );

@@ -1,3 +1,4 @@
+import {listen,patchRows} from "./live.mjs";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
@@ -53,7 +54,11 @@ export default function Foods({ token, apiBase }) {
   useEffect(() => {
     const controller = new AbortController();
     load(controller.signal);
-    return () => controller.abort();
+    const off=listen(({type,id,food})=>{
+      if(type==="menu") setFoods(rows=>food?patchRows(rows,food):rows.filter(row=>row._id!==id));
+      if(type==="ready" || type==="resync") load(controller.signal);
+    });
+    return () => {off();controller.abort();};
   }, [apiBase]);
 
   useEffect(() => {

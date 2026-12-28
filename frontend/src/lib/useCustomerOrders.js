@@ -1,3 +1,4 @@
+import {listen,patchRows} from "../live.mjs";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
 import { StoreContext } from "../Context/StoreContext";
@@ -14,17 +15,21 @@ export function useCustomerOrders() {
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
-    const refresh=()=>axios.post(url + "/api/order/userorders", {}, {
+    let latest=0;
+    const refresh=()=>{const n=++latest;return axios.post(url + "/api/order/userorders", {}, {
       headers: { token }, signal: controller.signal, timeout: 10000,
     }).then(({ data }) => {
       if (!data.success || !Array.isArray(data.data)) throw new Error("Could not load orders");
-      if (!controller.signal.aborted) setResult({ token, attempt, orders: data.data });
+      if (n===latest && !controller.signal.aborted) setResult({ token, attempt, orders: data.data });
     }).catch(() => {
-      if (!controller.signal.aborted) setResult(old=>old?.token===token && old.attempt===attempt && old.orders ? old : {token,attempt,error:true});
-    });
+      if (n===latest && !controller.signal.aborted) setResult(old=>old?.token===token && old.attempt===attempt && old.orders ? old : {token,attempt,error:true});
+    });};
     refresh();
-    const timer=setInterval(()=>{if(!document.hidden) refresh();},60000);
-    return () => {clearInterval(timer);controller.abort();};
+    const off = listen(({type,order})=>{
+      if(type==="order") setResult(old=>old?.token===token && old.orders?{...old,orders:patchRows(old.orders,order)}:old);
+      if(["order","ready","resync"].includes(type)) refresh();
+    });
+    return () => {off();controller.abort();};
   }, [token, url, attempt]);
 
   const current = token && result?.token === token && result.attempt === attempt ? result : null;

@@ -1,22 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { MapContainer, Marker, Polyline, Popup, useMap } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import { getRoadRoute } from "./lib/route";
+import { lazy, Suspense, useState } from "react";
 import Icon from "./Icon";
-import MapBasemap from "./MapBasemap";
-
+const RoutePreview=lazy(()=>import("./RoutePreview"));
 const RESTAURANT = [26.9381402, 80.9129123];
 const restaurantAddress = "Apna Baithak Vegetarian Restaurant, Eldeco City, Lucknow";
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const time = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
-
-const marker = (symbol, style) => L.divIcon({
-  className: `rider-map-marker ${style}`, html: symbol, iconSize: [32, 32], iconAnchor: [16, 16],
-});
-const restaurantMarker = marker("P", "pickup");
-const dropMarker = marker("D", "drop");
-const riderMarker = marker('<span aria-hidden="true"></span>', "location");
 
 export const formatAmount = (amount) => money.format(Number(amount) || 0);
 export const isOpen = (order) => !["DELIVERED", "CANCELLED"].includes(order.status);
@@ -44,60 +32,6 @@ const formatTime = (date) => {
   const value = new Date(date);
   return date && !Number.isNaN(value.getTime()) ? time.format(value) : "";
 };
-
-const FitRoute = ({ origin, destination, path }) => {
-  const map = useMap();
-  useEffect(() => {
-    if (origin) {
-      map.fitBounds([origin, destination, ...(path || [])], { padding: [32, 32], maxZoom: 16 });
-    } else {
-      map.setView(destination, 15);
-    }
-  }, [map, origin, destination, path]);
-  return null;
-};
-
-function RoutePreview({ pickup, destination, livePos }) {
-  const [finding, setFinding] = useState(false);
-  const [route, setRoute] = useState(null);
-  // Snap the route request to about 100 m so small GPS changes don't churn routes.
-  const fromLat = livePos ? Number(livePos[0].toFixed(3)) : null;
-  const fromLng = livePos ? Number(livePos[1].toFixed(3)) : null;
-  const [toLat, toLng] = destination;
-  const routeOrigin = useMemo(() => fromLat != null ? [fromLat, fromLng] : null, [fromLat, fromLng]);
-  const routeDestination = useMemo(() => [toLat, toLng], [toLat, toLng]);
-
-  useEffect(() => {
-    setRoute(null);
-    setFinding(Boolean(routeOrigin));
-    if (!routeOrigin) return;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => { controller.abort(); setFinding(false); }, 10000);
-    getRoadRoute(routeOrigin, routeDestination, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setRoute(result);
-    }).catch(() => {}).finally(() => {
-      clearTimeout(timeout);
-      if (!controller.signal.aborted) setFinding(false);
-    });
-    return () => { clearTimeout(timeout); controller.abort(); };
-  }, [routeOrigin, routeDestination]);
-
-  const routeLabel = route && `${(route.distance / 1000).toFixed(1)} km · about ${Math.max(1, Math.round(route.duration / 60))} min`;
-  return (
-    <div className="rider-route">
-      <MapContainer center={routeDestination} zoom={15} scrollWheelZoom={false}>
-        <FitRoute origin={routeOrigin} destination={routeDestination} path={route?.coords} />
-        <MapBasemap />
-        <Marker position={routeDestination} icon={pickup ? restaurantMarker : dropMarker}>
-          <Popup>{pickup ? "Pickup at Apna Baithak" : "Customer drop-off"}</Popup>
-        </Marker>
-        {livePos && <Marker position={livePos} icon={riderMarker}><Popup>Your last shared location</Popup></Marker>}
-        {route && <Polyline positions={route.coords} pathOptions={{ color: "#1463db", weight: 5 }} />}
-      </MapContainer>
-      <p>{routeLabel || (finding ? "Finding a road route…" : livePos ? "Route estimate unavailable. Open Maps for directions." : "Go on duty and share GPS to see a route estimate.")}</p>
-    </div>
-  );
-}
 
 const stages = {
   PLACED: "Waiting for kitchen",
@@ -160,13 +94,13 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
             {phone && <a className="rider-button rider-button-secondary" href={phone}><Icon name="phone" />Call customer</a>}
             {mapPin && <button className="rider-button rider-button-secondary" type="button" aria-expanded={showMap} onClick={() => setShowMap((visible) => !visible)}><Icon name="map" />{showMap ? "Hide map" : "Preview map"}</button>}
           </div>
-          {showMap && mapPin && <RoutePreview pickup={!onRoad} destination={mapPin} livePos={livePos} />}
+          {showMap && mapPin && <Suspense fallback={<p>Loading map…</p>}><RoutePreview pickup={!onRoad} destination={mapPin} livePos={livePos} /></Suspense>}
           {order.scheduledFor && <p><strong>Requested · {new Date(order.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</strong></p>}
             {order.contactless && <p><strong>Contactless · Leave at door</strong></p>}
             {order.deliveryNote && <p>Drop-off · {order.deliveryNote}</p>}
             {onRoad && !drop && <p className="delivery-note">No pin was shared. Use the address or call the customer.</p>}
           {(order.items?.length > 0 || order.notes) && (
-            <details className="delivery-items">
+            <details open className="delivery-items">
               <summary>Order items and notes</summary>
               <ul>{(order.items || []).map((item, i) => (
                 <li key={`${item.foodId || item.name}-${item.size}-${i}`}>
@@ -183,7 +117,9 @@ export default function DeliveryCard({ order, livePos, busy, onStatus, onCash, o
         <div className="delivery-next">
           {canCollect && <button className="rider-button rider-button-secondary" type="button" onClick={() => onCash(order)} disabled={busy}>Cash received</button>}
           {canUseQr && <button className="rider-button rider-button-secondary" type="button" onClick={() => onQr(order)} disabled={busy}>Payment QR</button>}
-          {order.status === "READY" && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "OUT_FOR_DELIVERY")} disabled={busy}>Confirm pickup</button>}
+          {order.status === "READY" && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "OUT_FOR_DELIVERY")} disabled={busy}>Order Picked Up</button>}
+          {onRoad && (order.statusTimes?.REACHED ? <strong role="status">Arrival shared</strong> :
+            <button className="rider-button rider-button-secondary" type="button" disabled={busy || !!order.riderIssue} onClick={()=>onStatus(order,"REACHED")}>Reached Location</button>)}
           {onRoad && <button className="rider-button rider-button-primary" type="button" onClick={() => onStatus(order, "DELIVERED")} disabled={busy || cashDue || !!order.riderIssue}>{order.riderIssue ? "Awaiting admin" : cashDue ? "Payment required" : "Mark delivered"}</button>}
         </div>
       )}

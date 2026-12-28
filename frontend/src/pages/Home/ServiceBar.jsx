@@ -1,3 +1,4 @@
+import {watchConfig} from "../../lib/watchConfig";
 import { lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import PropTypes from "prop-types";
@@ -65,9 +66,9 @@ export default function ServiceBar({ estimates }) {
       finally {checking = false;}
     }
     refresh();
-    const timer=setInterval(refresh,30000);
+    const off=watchConfig(refresh);
     document.addEventListener("visibilitychange",refresh);
-    return () => {controller.abort(); clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
+    return () => {controller.abort(); off();document.removeEventListener("visibilitychange",refresh);};
   },[url]);
 
   const user = profile?.token === token ? profile : null;

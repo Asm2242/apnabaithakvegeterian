@@ -1,3 +1,4 @@
+import {Offers,useEligibleOffers} from "./lib/useCoupons";
 import { WalletContext, useWalletState } from "./lib/useRewards";
 import AndroidUpdate from "./components/AndroidUpdate";
 import { lazy, Suspense, useContext } from "react";
@@ -40,10 +41,11 @@ const Track = lazy(() => import("./pages/Track/Track"));
 const App = () => {
   const { showLogin, setShowLogin, theme, menuState, orderingOffline, refreshMenu } = useContext(StoreContext);
   const { pathname } = useLocation();
+  const offers = useEligibleOffers();
   const wallet = useWalletState(pathname);
 
   return (
-    <WalletContext.Provider value={wallet}>
+    <Offers.Provider value={offers}><WalletContext.Provider value={wallet}>
       <SearchHead/>
       <ToastContainer theme={theme} />
       <AndroidUpdate />
@@ -85,7 +87,7 @@ const App = () => {
       <MobileCartBar />
       {["/contact", "/feedback"].includes(pathname) && <Feedback />}
       <Footer />
-    </WalletContext.Provider>
+    </WalletContext.Provider></Offers.Provider>
   );
 };
 

@@ -56,7 +56,7 @@ export default function PhoneSignIn({ onSuccess }) {
   const finishSignIn = async (token, greeting) => {
     localStorage.setItem("token", token);
     setToken(token);
-    await loadCartData(token, cartItems);
+    void loadCartData(token, cartItems);
     toast.success(greeting);
     onSuccess();
   };

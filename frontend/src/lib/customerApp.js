@@ -5,7 +5,6 @@ const MENU_CACHE = "ab_customer_app_menu";
 const MAX_MENU_AGE = 24 * 60 * 60 * 1000;
 
 export function loadSavedMenu() {
-  if (!isCustomerApp) return null;
   try {
     const saved = JSON.parse(localStorage.getItem(MENU_CACHE));
     return Array.isArray(saved?.items) && Date.now() - saved.savedAt < MAX_MENU_AGE ? saved.items : null;
@@ -15,7 +14,6 @@ export function loadSavedMenu() {
 }
 
 export function saveMenu(items) {
-  if (!isCustomerApp) return;
   try { localStorage.setItem(MENU_CACHE, JSON.stringify({ items, savedAt: Date.now() })); }
   catch { /* Cached browsing is optional when storage is full. */ }
 }

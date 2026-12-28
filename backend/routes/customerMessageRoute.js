@@ -122,7 +122,7 @@ router.post("/push/subscribe", customerAuth, sendLimit, handle(async (req, res) 
     if (!validatePushSubscription(subscription)) return res.status(400).json({ success: false, message: "Unsupported notification subscription." });
     const { endpoint, keys } = subscription;
     await PushSubscription.updateOne({ endpoint }, { $set: {
-        customerId: req.body.userId, keys: { p256dh: keys.p256dh, auth: keys.auth }, menuUpdates: menuUpdates !== false
+        customerId: req.body.userId, riderAlerts:false, keys: { p256dh: keys.p256dh, auth: keys.auth }, menuUpdates: menuUpdates !== false
     } }, { upsert: true });
     res.json({ success: true });
 }));

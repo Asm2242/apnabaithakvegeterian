@@ -1,3 +1,4 @@
+import {listen,patchRows} from "./live.mjs";
 import {kitchenPrint} from "./kitchenPrint";
 import axios from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -134,7 +135,7 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
       <div className="ticket-heading">Apna Baithak · Kitchen ticket<br />#{order._id.slice(-6).toUpperCase()} · {delivery ? "Delivery" : "Pickup"}</div>
       <div className="desk-order-top">
         <button type="button" className="desk-order-id" onClick={copyId} title="Copy full order ID" aria-label={`Copy order ID ending in ${order._id.slice(-6)}`}>#{order._id.slice(-6).toUpperCase()}</button>
-        <span className={`desk-stage desk-stage--${order.status.toLowerCase()}`}>{STAGES[order.status] || order.status}</span>
+        <span className={`desk-stage desk-stage--${order.status.toLowerCase()}`}>{order.status==="OUT_FOR_DELIVERY" && order.statusTimes?.REACHED ? "Reached location" : STAGES[order.status] || order.status}</span>
         <span className="desk-age">{workflowAge(order, now)}</span>
       </div>
       <div className="desk-order-customer">
@@ -158,7 +159,7 @@ function OrderCard({ order, riders, riderLoad, RiderSignal, busy, riderError, no
       </div>}
       {order.status==="CANCELLED" && order.paymentStatus==="PAID" && <div className="refund-panel">
         <strong>{order.paymentMethod==="wallet"?"Wallet released":order.refundState||"Refund review required"}</strong>
-        {order.paymentMethod==="online" && order.razorpayPaymentId && <>
+        {order.paymentMethod==="online" && (order.razorpayPaymentId || order.hasPaymentReference) && <>
           <button disabled={busy} onClick={()=>onRefund(order,false)}>Check Razorpay status</button>
           {!order.refundState && <button disabled={busy} onClick={()=>onRefund(order,true)}>Approve refund · {money.format(order.amount)}</button>}
         </>}
@@ -238,12 +239,14 @@ export default function DispatchDesk({ token, api, RiderSignal, report, clearRep
   const [refreshing, setRefreshing] = useState(false);
   const [savingOrder, setSavingOrder] = useState(null);
   const request = useRef(null);
+  const pendingChanges = useRef(null);
   const saving = useRef(false);
 
   const load = useCallback(async () => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
+    pendingChanges.current = [];
     setRefreshing(true);
     const client = api(token);
     const opts = { signal: controller.signal, timeout: 10000 };
@@ -258,9 +261,10 @@ export default function DispatchDesk({ token, api, RiderSignal, report, clearRep
     const ordersOk = orderData?.success && Array.isArray(orderData.data);
     const ridersOk = riderData?.success && Array.isArray(riderData.data);
     if (ordersOk) {
-      setOrders(orderData.data);
+      setOrders(pendingChanges.current.reduce(patchRows,orderData.data));
       setUpdatedAt(Date.now());
     }
+    pendingChanges.current = null;
     if (ridersOk) setRiders(riderData.data);
     setOrderError(!ordersOk);
     setRiderError(!ridersOk);
@@ -270,10 +274,20 @@ export default function DispatchDesk({ token, api, RiderSignal, report, clearRep
   useEffect(() => {
     load();
     const refresh = () => { if (!saving.current) load(); };
-    const timer = setInterval(refresh, 15000);
+    const off = listen(({type,order})=>{
+      if (type==="order") {
+        pendingChanges.current?.push(order);
+        setOrders(rows=>patchRows(rows,order));
+        setUpdatedAt(Date.now());
+      }
+      if (["ready","resync"].includes(type)) refresh();
+      if (type==="gps") api(token).get("/api/rider/list",{timeout:8000}).then(({data})=>{
+        if (data.success) setRiders(data.data);
+      }).catch(()=>setRiderError(true));
+    });
     window.addEventListener("apna-admin-new-orders", refresh);
     return () => {
-      clearInterval(timer);
+      off();
       window.removeEventListener("apna-admin-new-orders", refresh);
       request.current?.abort();
     };

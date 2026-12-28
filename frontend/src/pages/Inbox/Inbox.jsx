@@ -1,3 +1,4 @@
+import {listen} from "../../live.mjs";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -50,8 +51,8 @@ export default function Inbox() {
       }
     };
     load();
-    const timer = setInterval(load, 20000);
-    return () => { controller.abort(); clearInterval(timer); };
+    const off = listen(({type})=>{if(["ready","resync","message"].includes(type)) load();});
+    return () => { controller.abort(); off(); };
   }, [url, token, refresh]);
 
   const changePush = async () => {

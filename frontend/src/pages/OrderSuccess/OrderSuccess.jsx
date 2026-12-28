@@ -1,3 +1,4 @@
+import {listen} from "../../live.mjs";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -23,10 +24,16 @@ const OrderSuccess = () => {
       const message = axios.isAxiosError(error) ? "Could not check your order right now." : error.message;
       setResult({ id, token, attempt, error: message });
     });
-    return () => controller.abort();
+    const off=listen(({type,order})=>{
+      if (type==="order" && order._id===id) {
+        setResult(old=>old?.order?{...old,order:{...old.order,...order}}:old);
+        setAttempt(n=>n+1);
+      } else if(type==="ready" || type==="resync") setAttempt(n=>n+1);
+    });
+    return () => {off();controller.abort();};
   }, [id, token, url, attempt]);
 
-  const current = result?.id === id && result.token === token && result.attempt === attempt ? result : null;
+  const current = result?.id === id && result.token === token && (result.order || result.attempt === attempt) ? result : null;
   const order = current?.order;
   const retry = () => setAttempt((value) => value + 1);
   const cancelled = order?.status === "CANCELLED";

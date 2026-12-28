@@ -1,3 +1,4 @@
+import { startLive, live } from "./utils/live.js";
 import kitchenRouter from "./routes/kitchen.js";
 import {webhook} from "./controllers/settlements.js";
 import { installChilledMenu } from "./seed/chilledMenu.js";
@@ -70,6 +71,8 @@ await installRestaurantCard().catch(error => console.error("Menu revision rolled
 
 
 // api endpoints
+startLive();
+app.get("/api/live",live);
 app.use("/api/user", userRouter);
 app.use("/api/food", foodRouter);
 app.use("/images", express.static("uploads"));

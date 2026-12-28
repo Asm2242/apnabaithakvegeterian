@@ -1,3 +1,4 @@
+import {listen} from "./live.mjs";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import "./CustomerChat.css";
@@ -39,8 +40,8 @@ export default function CustomerChat({ token, api, initialCustomer }) {
       } catch { /* The selected conversation can still be opened. */ }
     };
     loadThreads();
-    const timer = setInterval(loadThreads, 15000);
-    return () => { controller.abort(); clearInterval(timer); };
+    const off = listen(({type})=>{if(["ready","resync","message"].includes(type)) loadThreads();});
+    return () => { controller.abort(); off(); };
   }, [api, token, refresh]);
 
   useEffect(() => {
@@ -67,8 +68,8 @@ export default function CustomerChat({ token, api, initialCustomer }) {
       }
     };
     load();
-    const timer = setInterval(load, 12000);
-    return () => { controller.abort(); clearInterval(timer); };
+    const off = listen(({type})=>{if(["ready","resync","message"].includes(type)) load();});
+    return () => { controller.abort(); off(); };
   }, [api, token, customerId, refresh]);
 
   const send = async (event) => {

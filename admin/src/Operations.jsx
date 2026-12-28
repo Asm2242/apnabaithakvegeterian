@@ -1,3 +1,4 @@
+import {listen} from "./live.mjs";
 import {useEffect,useState} from "react";
 import {toast} from "react-toastify";
 const ist=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
@@ -14,6 +15,7 @@ export default function Operations({client}){
       .then(r=>setData(r.data)).catch(()=>{if(!controller.signal.aborted)toast.error("Report unavailable");});
     return ()=>controller.abort();
   },[day,revision]);
+  useEffect(()=>listen(({type})=>{if(["order","ready","resync"].includes(type))reload(x=>x+1);}),[]);
   async function record(e){
     e.preventDefault();
     const form=e.currentTarget;

@@ -1,3 +1,4 @@
+import {menuSnapshot} from "../utils/live.js";
 import { dishOptions, menuView } from "../utils/dishOptions.js";
 import { restocked } from "./stockAlerts.js";
 import { queueMenuPush } from "../utils/customerPush.js";
@@ -75,8 +76,8 @@ const suggestDishes = (fileKey, foods, topN = 3) => {
 // all food list
 const listFood = async (req, res) => {
     try {
-        const foods = await foodModel.find({}).lean();
-        res.json({ success: true, data: foods.map(menuView) })
+        const foods = await menuSnapshot();
+        res.set("Cache-Control","public, no-cache").json({ success: true, data: foods })
     } catch (error) {
         console.log(error);
         res.json({ success: false, message: "Error" })

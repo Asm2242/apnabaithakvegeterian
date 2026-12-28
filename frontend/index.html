@@ -2,6 +2,8 @@
 <html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
+    <link rel="preload" as="font" href="/fonts/outfit-latin-wght-normal.woff2" type="font/woff2" crossorigin />
+    <link rel="preload" as="font" href="/fonts/baloo-2-latin-wght-normal.woff2" type="font/woff2" crossorigin />
     <style>
       html { background-color: #fffbf5; color-scheme: light; }
       html[data-theme="dark"] { background-color: #19120f; color-scheme: dark; }
@@ -19,6 +21,23 @@
           document.querySelector('meta[name="theme-color"]').content = "#251a14";
         }
       })();
+    </script>
+    <meta name="menu-api" content="__MENU_API__" />
+    <script>
+      // Start the first public snapshot while the React bundle is downloading.
+      // Only use it for first paint. The live subscription revalidates after ready.
+      if (["/", "/menu", "/menu/"].includes(location.pathname)) {
+        const base = document.querySelector('meta[name="menu-api"]').content;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        window.__menuRequest = fetch(base + "/api/food/list", {
+          signal: controller.signal, priority: "high", credentials: "omit"
+        }).then(r => r.ok ? r.json() : null).then(data => {
+          if (!data?.success || !Array.isArray(data.data)) return null;
+          if (!window.__menuMounted) window.__initialDishes = data.data;
+          return data.data;
+        }).catch(() => null).finally(() => clearTimeout(timer));
+      }
     </script>
     <link rel="icon" type="image/png" href="/apna-brand-192.png" />
     <link rel="manifest" href="/site.webmanifest" />

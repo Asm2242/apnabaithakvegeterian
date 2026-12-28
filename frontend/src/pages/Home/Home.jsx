@@ -1,3 +1,4 @@
+import {listen} from "../../live.mjs";
 import Registration from "../../components/Registration";
 import ServiceBar from "./ServiceBar";
 import PromoCarousel from "./PromoCarousel";
@@ -98,14 +99,14 @@ export default function Home() {
         .then(({data})=>{if(data.success && !controller.signal.aborted) setInsights(data.data);}).catch(()=>{});
     };
     loadHighlights();
-    const timer = setInterval(()=>{ if (!document.hidden) loadHighlights(); },300000);
+    const off = listen(({type})=>{if(["ready","resync","order"].includes(type)) loadHighlights();});
     axios.get(`${url}/api/review/feed`, { ...options, params: { placement: "home" } })
       .then(({ data }) => { if (data.success && Array.isArray(data.reviews)) setFeatured(data.reviews); })
       .catch(() => {});
     axios.get(`${url}/api/feedback/featured`, options)
       .then(({ data }) => { if (data.success && Array.isArray(data.data)) setFeedback(data.data); })
       .catch(() => {});
-    return () => { clearInterval(timer); controller.abort(); };
+    return () => { off(); controller.abort(); };
   }, [url]);
   const { orders } = useCustomerOrders();
   const activeOrder = orders.find(isActiveOrder);
@@ -113,7 +114,7 @@ export default function Home() {
   const {best,repeat,budget} = homePicks(available,insights?.bestsellers || [],orders);
   const special = dailyMeal(available,now);
   const ranked = new Set(best.map(f=>f._id));
-  const renderFood = item => <FoodItem key={item._id} image={item.image} name={item.name}
+  const renderFood = (item,i) => <FoodItem priority={i<2 && (repeat.length?repeat:best)[i]===item} key={item._id} image={item.image} name={item.name}
     desc={item.description} price={item.price} id={item._id} food={{...item,bestSeller:ranked.has(item._id),salesRank:ranked.has(item._id)}}/>;
   const topRated = available.filter(f => reviewSummary[f._id]?.count > 0)
     .sort((a, b) => reviewSummary[b._id].avg - reviewSummary[a._id].avg).slice(0, 4);

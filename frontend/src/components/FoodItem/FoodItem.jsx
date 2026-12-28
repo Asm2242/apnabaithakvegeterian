@@ -1,7 +1,8 @@
+import {dishImage} from "../../lib/dishImage";
 import { Facts, Extras, StockButton } from "./DishOptions";
 import { isNewDish } from "../../lib/newDish";
 import { servingKey } from "../../lib/portions";
-import { useState, useContext, useId, useRef } from "react";
+import { useState, useContext, useId, useRef, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import { FRIDGE, isWaterJar, packRate } from "../../lib/fridge";
@@ -9,7 +10,7 @@ import Icon from "../Icon";
 import "./FoodItem.css";
 import PropTypes from "prop-types";
 
-const FoodItem = ({ image, name, price, desc, id, food }) => {
+const FoodItem = ({ priority=false, image, name, price, desc, id, food }) => {
   const {
     cartReady,
     menu_list,
@@ -39,6 +40,13 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
   const size = defaultSize(item);
   const picker = useRef(null);
   const pickerTitle = useId();
+  const [choosing, setChoosing] = useState(false);
+  // Do not build a hidden picker for every dish in the catalogue.
+  useLayoutEffect(() => {
+    if (!choosing) return;
+    if (picker.current) picker.current.showModal();
+    else setChoosing(false);
+  }, [choosing, configurable, item.available]);
   const key = `${itemId}__${size}`;
   const qty = cartItems[key] || 0;
   const variantQty = configurable ? Object.entries(cartItems).reduce((n,[k,v]) => k.startsWith(itemId + "__") ? n + v : n,0) : 0;
@@ -52,13 +60,16 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
       <div className="food-card-media">
         <img
           className="food-card-img"
-          src={imgUrl(image).replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)v/, "$1c_fill,w_550,h_400,q_auto,f_auto/v")}
+          {...dishImage(imgUrl(image))}
+          width="550" height="400"
+          fetchPriority={priority?"high":"auto"}
           onError={(event) => {
+            event.currentTarget.removeAttribute("srcset");
             const fallback = menu_list.find(c => c.menu_name === item.category)?.menu_image || "/apna-brand-192.png";
             if (event.currentTarget.getAttribute("src") !== fallback) event.currentTarget.src = fallback;
           }}
           alt={name}
-          loading="lazy"
+          loading={priority?"eager":"lazy"}
           decoding="async"
         />
         <Link to={`/food/${itemId}`} className="food-card-open" aria-label={`View ${name} details`} />
@@ -99,7 +110,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
             {pack && <small className="pack-unit-rate">{packRate(name,price)}</small>}
           </div>
           {soldOut ? <StockButton id={itemId}/> : configurable ? (
-            <button type="button" disabled={!cartReady} className="food-card-add food-card-add-variants" aria-haspopup="dialog" onClick={() => { select([]); picker.current?.showModal(); }}>
+            <button type="button" disabled={!cartReady} className="food-card-add food-card-add-variants" aria-haspopup="dialog" onClick={() => { select([]); setChoosing(true); }}>
               <strong>{variantQty > 0 ? `${variantQty} in cart` : "+ ADD"}</strong>
               <small>{dual ? options.length + " options" : "Customise"}</small>
             </button>
@@ -125,9 +136,10 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
           {rating?.count ? `${rating.count} ${rating.count === 1 ? "review" : "reviews"}` : pack ? "Pack details" : "Dish details"}
         </Link>
       </div>
-      {configurable && !soldOut && (
+      {choosing && configurable && !soldOut && (
         <dialog
           ref={picker}
+          onClose={() => setChoosing(false)}
           className="food-size-picker"
           aria-labelledby={pickerTitle}
           onClick={(event) => { if (event.target === event.currentTarget) picker.current.close(); }}
@@ -167,6 +179,7 @@ const FoodItem = ({ image, name, price, desc, id, food }) => {
 };
 
 FoodItem.propTypes = {
+  priority: PropTypes.bool,
   image: PropTypes.string.isRequired,
   name: PropTypes.string.isRequired,
   price: PropTypes.number.isRequired,

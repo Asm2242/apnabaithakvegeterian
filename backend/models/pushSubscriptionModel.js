@@ -7,6 +7,7 @@ const schema = new mongoose.Schema({
         p256dh: { type: String, required: true },
         auth: { type: String, required: true }
     },
+    riderAlerts: {type:Boolean,default:false},
     menuUpdates: { type: Boolean, default: true }
 }, { timestamps: true });
 

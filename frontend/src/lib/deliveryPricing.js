@@ -1,3 +1,4 @@
+import {listen} from "../live.mjs";
 import axios from "axios";
 import { useContext, useEffect, useState } from "react";
 import { StoreContext } from "../Context/StoreContext";
@@ -13,6 +14,7 @@ export function useDelivery(pin, subtotal, mode = "delivery") {
   const { url } = useContext(StoreContext);
   const [quote, setQuote] = useState(null);
   const [revision, setRevision] = useState(0);
+  useEffect(()=>listen(({type})=>{if(type==="config") setRevision(n=>n+1);}),[]);
   const lat = pin?.lat, lng = pin?.lng;
   const key = [lat, lng, revision, mode].join("/");
   useEffect(() => {

@@ -1,3 +1,4 @@
+import {connect,listen} from "./live.mjs";
 import Kitchen from "./Kitchen";
 import Operations from "./Operations";
 import { lazy, Suspense } from "react";
@@ -153,15 +154,16 @@ function Settings({ token }) {
   );
 }
 
-function Login({ onLogin }) {
+function Login({ onLogin,sessionError }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState(sessionError || "");
   const [sending, setSending] = useState(false);
   const [visible, setVisible] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     if (sending) return;
+    if (!email.trim() || !password) return setErr("Enter your staff email and password.");
     setSending(true);
     setErr("");
     try {
@@ -233,8 +235,7 @@ function Riders({ token }) {
   };
   useEffect(() => {
     load();
-    const timer = setInterval(load, 15000);
-    return () => clearInterval(timer);
+    return listen(({type})=>{if (["ready","gps","resync"].includes(type)) load();});
   }, [token]);
   const create = async (e) => {
     e.preventDefault();
@@ -446,8 +447,7 @@ function Requests({ token }) {
   };
   useEffect(() => {
     load();
-    const t = setInterval(load, 20000);
-    return () => clearInterval(t);
+    return listen(({type})=>{if (["ready","request","resync"].includes(type)) load();});
   }, []);
   const resolve = async (id, action) => {
     await api(token).post("/api/order/request/resolve", {
@@ -792,8 +792,8 @@ function Overview({ token, onTab }) {
       }
     };
     refresh();
-    const timer = setInterval(refresh, 30000);
-    return () => { clearInterval(timer); controller.abort(); };
+    const off = listen(({type})=>{if (["ready","order","resync"].includes(type)) refresh();});
+    return () => { off(); controller.abort(); };
   }, [token]);
 
   if (!loaded) return <p className="desk-message" role="status">{error ? "Could not load the dashboard. Retrying automatically…" : "Loading dashboard…"}</p>;
@@ -902,6 +902,7 @@ function Overview({ token, onTab }) {
 }
 
 function App() {
+  const [sessionError,setSessionError] = useState("");
   const [token, setToken] = useState(localStorage.getItem("ab_admin_token") || "");
   const [report,setReport]=useState(null);
   const [tab, setTab] = useState("orders");
@@ -919,6 +920,7 @@ function App() {
   }, [tab, token]);
 
   const login = (tok,role) => {
+    setSessionError("");
     localStorage.setItem("ab_staff_role",role);
     setToken(tok);
     localStorage.setItem("ab_admin_token", tok);
@@ -927,7 +929,18 @@ function App() {
     setToken("");
     localStorage.removeItem("ab_admin_token");
   };
-  if (!token) return <Login onLogin={login} />;
+  useEffect(()=>{
+    if (!token || localStorage.getItem("ab_staff_role")==="kitchen") return;
+    return connect(API,"admin",token,()=>{
+      if (localStorage.getItem("ab_admin_token")===token) { setSessionError("Your session ended. Sign in again."); logout(); }
+    });
+  },[token]);
+  useEffect(()=>{
+    const sync = e=>{if(e.key==="ab_admin_token" || e.key===null) setToken(localStorage.getItem("ab_admin_token")||"");};
+    window.addEventListener("storage",sync);
+    return ()=>window.removeEventListener("storage",sync);
+  },[]);
+  if (!token) return <Login key={sessionError} onLogin={login} sessionError={sessionError} />;
   if(localStorage.getItem("ab_staff_role")==="kitchen")return <Kitchen client={api(token)} logout={logout}/>;
   return (
     <div className="admin">

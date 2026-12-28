@@ -318,7 +318,7 @@ export const listOrderAlerts = async (_req, res) => {
     const data = await orderModel.find({
       paymentStatus: { $in: ["COD", "PAID"] },
       status: "PLACED"
-    }).select("amount mode date status").sort({ date: -1, _id: -1 }).limit(100).lean();
+    }).select("amount mode date status items phone customerName address landmark paymentMethod paymentStatus scheduledFor riderId").sort({ date: -1, _id: -1 }).limit(100).lean();
     const extra={};
     if (_req.query?.dispatch === "1") {
       extra.issues = await orderModel.find({
@@ -380,6 +380,7 @@ const updateStatus = async (req, res) => {
     }
 
     const patch = changingStatus ? orderStatusUpdate(status) : {};
+    if (status === "CANCELLED" && prevStatus === "PLACED") patch.rejectedByAdmin = true;
     if (changingStatus && status === "DELIVERED") {
       if (!await checkDrop(order,req.body.dropCode)) return res.json({success:false,message:"Check delivery code and retry in 10 seconds."});
       const error = validateHandoff(order, req.body.confirmPickupCash);
@@ -404,7 +405,7 @@ const updateStatus = async (req, res) => {
         ...(status === "DELIVERED" && order.paymentStatus === "COD" && order.mode !== "takeaway" && {cashCollected:true}),
         riderId: previousRider || { $in: ["", null] },
         ...((status !== "CANCELLED" || assigning) && { paymentStatus: order.paymentStatus })
-      }, { $set: patch });
+      }, { $set: patch, ...(assigning && {$unset:{"statusTimes.REACHED":1}}) });
       if (!result.matchedCount) return conflict();
       if (assigning) sendCustomerPush({customerId:order.userId},{title:"Rider assigned",body:"Follow your delivery in Apna Baithak.",url:"/track/"+order._id,tag:"rider-"+order._id}).catch(()=>{});
     }

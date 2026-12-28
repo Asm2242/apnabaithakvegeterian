@@ -1,7 +1,8 @@
+import {connect,listen} from "../live.mjs";
 import { dishPhotos } from "../lib/dishPhotos";
 import { portionPrice } from "../lib/portions";
 import axios from "axios";
-import { createContext, useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { isCustomerApp, loadSavedMenu, saveMenu, cartTap } from "../lib/customerApp";
 import { menu_list } from "../assets/assets";
@@ -9,12 +10,20 @@ import { menu_list } from "../assets/assets";
 export const StoreContext = createContext(null);
 import PropTypes from "prop-types";
 
+window.__menuMounted = true;
+const initialMenu = window.__menuRequest;
+const firstDishes = window.__initialDishes;
+delete window.__menuRequest;
+delete window.__initialDishes;
+
 const StoreContextProvider = (props) => {
   const url = import.meta.env.VITE_API_URL || "http://localhost:4000";
-  const [food_list, setFoodList] = useState([]);
-  const [menuState, setMenuState] = useState("loading");
+  const [food_list, setFoodList] = useState(()=>firstDishes || loadSavedMenu() || []);
+  const [menuState, setMenuState] = useState(food_list.length?"revalidating":"loading");
+  const menuRequest = useRef(0);
+  const loaded = useRef(false);
   const [online, setOnline] = useState(() => navigator.onLine);
-  const orderingOffline = isCustomerApp && (!online || menuState !== "ready");
+  const orderingOffline = menuState==="cached" || (isCustomerApp && (!online || menuState === "loading" || menuState === "error"));
   const [reviewSummary, setReviewSummary] = useState({});
   // cart key: "<foodId>__<Size>" so Half/Full/Small/Regular stay separate
   // guests keep their cart in localStorage so a refresh does not wipe it
@@ -197,6 +206,7 @@ const StoreContextProvider = (props) => {
     if (data && !data.success && /expired|not authorized|login again/i.test(data.message || "")) {
       localStorage.removeItem("token");
       setToken("");
+      setCartReady(true);
       setCartPin(null);
       setCartItems({});
     }
@@ -204,14 +214,16 @@ const StoreContextProvider = (props) => {
   }, []);
 
   const fetchFoodList = useCallback(async () => {
-    setMenuState("loading");
+    const generation = ++menuRequest.current;
     try {
       const { data } = await axios.get(url + "/api/food/list", { timeout: 10000 });
+      if (generation!==menuRequest.current) return;
       if (!data?.success || !Array.isArray(data.data)) throw new Error("Menu unavailable");
+      loaded.current = true;
       setFoodList(data.data);
-      saveMenu(data.data);
       setMenuState("ready");
     } catch (error) {
+      if (generation!==menuRequest.current) return;
       const snapshot = loadSavedMenu();
       if (snapshot) {
         setFoodList(snapshot);
@@ -221,8 +233,30 @@ const StoreContextProvider = (props) => {
     }
   }, [url]);
 
+  useEffect(()=>{
+    if (menuState==="ready") saveMenu(food_list);
+  },[food_list,menuState]);
+
+  useEffect(()=>{
+    const off = listen(({type,id,food})=>{
+      if (type==="ready" || type==="resync") {loaded.current=false;fetchFoodList();}
+      if (type!=="menu") return;
+      if (!loaded.current) { fetchFoodList(); return; }
+      menuRequest.current++;
+      setFoodList(rows=>!food ? rows.filter(row=>row._id!==id) :
+        rows.some(row=>row._id===id) ? rows.map(row=>row._id===id?food:row) : [...rows,food]);
+    });
+    const disconnect = connect(url,"customer",token,()=>{
+      if (token && localStorage.getItem("token")===token) {
+        handleApiData({success:false,message:"Login again"});
+        setCartReady(true);
+        toast.info("Your session ended. Please sign in again.");
+      }
+    });
+    return ()=>{off();disconnect();};
+  },[url,token,fetchFoodList,handleApiData]);
+
   useEffect(() => {
-    if (!isCustomerApp) return;
     const reconnect = () => { setOnline(true); fetchFoodList(); };
     const disconnect = () => setOnline(false);
     window.addEventListener("online", reconnect);
@@ -270,7 +304,7 @@ const StoreContextProvider = (props) => {
       console.error("Could not load cart:", error.message);
       toast.error("Could not refresh the cart. Please reload before ordering.");
     } finally {
-      setCartReady(true);
+      if ((localStorage.getItem("token")||"")===tok) setCartReady(true);
     }
   }, [url, handleApiData]);
 
@@ -341,9 +375,10 @@ const StoreContextProvider = (props) => {
   const updateToken = (tok) => {
     setUseBalance(false);
     if (!tok) setCartPin(null);
+    if (tok) localStorage.setItem("token",tok); else localStorage.removeItem("token");
     setToken(tok);
     if (tok) localStorage.removeItem("ab_guest_cart");
-    else { setCartItems({}); clearPhone(); applyCoupon(null); }
+    else { setCartReady(true); setCartItems({}); clearPhone(); applyCoupon(null); }
   };
 
   const toggleWish = (id) => {
@@ -363,7 +398,14 @@ const StoreContextProvider = (props) => {
   useEffect(() => {
     async function loadData() {
       const initialToken = localStorage.getItem("token");
-      fetchFoodList();
+      // Never replace an SSE-triggered refresh with the older first paint.
+      if (!initialMenu) fetchFoodList();
+      else initialMenu.then(rows=>{
+        if (menuRequest.current) return;
+        if (!rows) return fetchFoodList();
+        setFoodList(rows);
+        setMenuState("ready");
+      });
       fetchReviewSummary();
       if (initialToken && initialToken === localStorage.getItem("token")) {
         setToken(initialToken);
@@ -372,6 +414,22 @@ const StoreContextProvider = (props) => {
     }
     loadData();
   }, [fetchFoodList, loadCartData, fetchReviewSummary]);
+
+  useEffect(()=>{
+    function sync(event) {
+      if (event.key!==null && event.key!=="token") return;
+      const next = localStorage.getItem("token") || "";
+      if (next===token) return;
+      setCartItems({});
+      setToken(next);
+      setUseBalance(false);
+      setCartPin(null);
+      if (next) { setShowLogin(false); loadCartData(next); }
+      else {setCartReady(true);clearPhone();setCoupon(null);}
+    }
+    window.addEventListener("storage",sync);
+    return ()=>window.removeEventListener("storage",sync);
+  },[token,loadCartData]);
 
   const contextValue = {
     url,

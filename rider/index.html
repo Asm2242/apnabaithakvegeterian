@@ -5,14 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#301d15" />
     <meta name="description" content="Apna Baithak rider panel — view assigned orders, update delivery status and navigate to customers." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preload" as="font" type="font/woff2" href="/outfit-latin-wght-normal.woff2" crossorigin />
     <link rel="icon" type="image/png" href="/apna-brand-192.png" />
     <title>Apna Baithak Rider</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div role="status" style="font:600 16px system-ui;color:#382014;background:#fbf7ef;min-height:100vh">
+      <div style="background:#35271e;color:white;padding:18px 5%">Apna Baithak &nbsp; · &nbsp; Rider</div>
+      <div style="padding:28px 5%"><strong style="font-size:24px">My deliveries</strong>
+        <p style="font-weight:400">Connecting to dispatch…</p>
+        <div style="background:#efe5db;border-radius:16px;max-width:540px;height:126px"></div>
+      </div>
+    </div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

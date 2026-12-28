@@ -74,6 +74,13 @@ const updateDeliveryStatus = async (req, res) => {
         if (!["PAID", "COD"].includes(order.paymentStatus) || order.mode === "takeaway") {
             return res.json({ success: false, message: "This order is not eligible for delivery." });
         }
+        if (status === "REACHED") {
+            const result = await orderModel.updateOne({
+                _id:order._id, riderId:req.body.userId, status:"OUT_FOR_DELIVERY",
+                paymentStatus:order.paymentStatus, riderIssue:{$in:[null,""]}, "statusTimes.REACHED":{$exists:false}
+            }, {$set:{"statusTimes.REACHED":new Date()}});
+            return res.json({success:!!result.modifiedCount,message:result.modifiedCount?"Arrival shared":"Check your assignment."});
+        }
         if (!["OUT_FOR_DELIVERY", "DELIVERED"].includes(status)) {
             return res.json({ success: false, message: "Invalid status" });
         }

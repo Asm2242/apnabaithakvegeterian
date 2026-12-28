@@ -129,3 +129,6 @@
  .menu-results-head h2{font-size:24px}
  .menu-hero .home-menu-search>input{font-size:14px}
 }
+.menu-hero .offer-space {display:grid;min-height:98px;width:min(410px,100%);align-content:center}
+.menu-hero .offer-space .offer-default {color:#ffebbf;font-size:1rem;letter-spacing:0;text-transform:none}
+.menu-results .menu-grid.home-skeleton>div {aspect-ratio:.74}

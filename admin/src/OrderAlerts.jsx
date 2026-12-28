@@ -1,181 +1,136 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
+import { kitchenPrint } from "./kitchenPrint";
+import { listen, patchRows } from "./live.mjs";
+import { useAlert } from "./useAlert";
 import "./OrderAlerts.css";
 
-const READ_KEY = "apna-read-order-alerts";
-
-function readAcknowledged() {
-  try {
-    const items = JSON.parse(sessionStorage.getItem(READ_KEY) || "[]");
-    return new Set(Array.isArray(items) ? items : []);
-  } catch {
-    return new Set();
-  }
-}
-
-function playRingtone(context) {
-  const output = context.createGain();
-  output.connect(context.destination);
-  const start = context.currentTime;
-  [659, 880, 1047, 880, 1047].forEach((frequency, index) => {
-    const time = start + [0, .17, .34, .7, .87][index];
-    const tone = context.createOscillator();
-    const volume = context.createGain();
-    tone.frequency.value = frequency;
-    volume.gain.setValueAtTime(.001, time);
-    volume.gain.exponentialRampToValueAtTime(.22, time + .025);
-    volume.gain.exponentialRampToValueAtTime(.001, time + .16);
-    tone.connect(volume).connect(output);
-    tone.start(time);
-    tone.stop(time + .17);
-  });
-  return () => output.disconnect();
+function location(o) {
+  if (o.mode === "takeaway") return "Counter pickup";
+  const a = o.address;
+  if (typeof a === "string") return a;
+  return [a?.flat,a?.street,o.landmark,a?.city,a?.zipcode].filter(Boolean).join(", ");
 }
 
 export default function OrderAlerts({ token, api, onOrders }) {
-  const [issues,setIssues]=useState([]);
-  const [alerts, setAlerts] = useState([]);
-  const [pending, setPending] = useState([]);
-  const [acknowledged, setAcknowledged] = useState(readAcknowledged);
-  const [connected, setConnected] = useState(null);
-  const [sound, setSound] = useState(false);
-  const dialog = useRef(null);
-  const audio = useRef(null);
-  const preview = useRef(null);
-  const unread = new Set(pending.filter((id) => !acknowledged.has(id)));
-  const ringing = sound && unread.size > 0;
-
-  const markRead = (id) => {
-    const next = new Set(acknowledged).add(id);
-    setAcknowledged(next);
-    try { sessionStorage.setItem(READ_KEY, JSON.stringify([...next].slice(-300))); } catch { /* storage can be unavailable */ }
-  };
+  const [orders,setOrders] = useState([]);
+  const [issues,setIssues] = useState([]);
+  const [connected,setConnected] = useState(false);
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [show,setShow] = useState(false);
+  const [retry,setRetry] = useState(0);
+  const modal = useRef(null);
+  const stages = useRef(new Map());
+  const order = orders[0];
+  const {enabled,enable} = useAlert(!!order);
 
   useEffect(() => {
-    const client = api(token);
-    const controller = new AbortController();
-    const seen = new Set();
-    let seeded = false;
-    let busy = false;
-    let timer;
-
-    const poll = async () => {
-      if (busy || controller.signal.aborted) return;
-      busy = true;
-      clearTimeout(timer);
+    let controller, buffer, repeat;
+    function apply(o) {
+      setOrders(rows => {
+        const remaining = rows.filter(row=>row._id!==o._id);
+        return o.status==="PLACED" && ["PAID","COD"].includes(o.paymentStatus)
+          ? patchRows(rows,o).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date)) : remaining;
+      });
+      setIssues(rows=>o.riderIssue && o.status==="OUT_FOR_DELIVERY"
+        ? patchRows(rows,o) : rows.filter(row=>row._id!==o._id));
+    }
+    async function snapshot() {
+      controller?.abort();
+      clearTimeout(repeat);
+      controller = new AbortController();
+      const {signal} = controller;
+      buffer = [];
       try {
-        const { data } = await client.get("/api/order/alerts?dispatch=1", { signal: controller.signal, timeout: 8000 });
-        if (controller.signal.aborted) return;
-        if (!data.success || !Array.isArray(data.data)) throw new Error("Could not check orders");
-        const placed = data.data.filter((order) => order.status === "PLACED");
-        const incoming = placed.filter((order) => !seen.has(order._id));
-        // The first order list may finish before the first alert poll. Refresh
-        // the desk once on startup so a placed order is visible immediately.
-        if (!seeded && placed.length) window.dispatchEvent(new Event("apna-admin-new-orders"));
-        placed.forEach((order) => seen.add(order._id));
-        const placedIDs = new Set(placed.map((order) => order._id));
-        const reports=(data.issues || []).map(issue=>({...issue,key:[issue._id,issue.riderIssueAt,issue.riderIssue].join(":")}));
-        const fresh=reports.filter(issue=>!seen.has(issue.key));
-        reports.forEach(issue=>seen.add(issue.key));
-        setIssues(reports);
-        setPending([...placedIDs,...reports.map(issue=>issue.key)]);
-        if (seeded && fresh.length) {
-          toast.warn("Rider report · "+fresh[0].riderIssue);
-          window.dispatchEvent(new Event("apna-admin-new-orders"));
-        }
-        setAlerts((previous) => [...placed, ...previous.filter((order) => !placedIDs.has(order._id)).slice(0, 25)]);
-        setConnected(true);
-        if (seeded && incoming.length) {
-          toast.info(incoming.length === 1 ? "New order received" : `${incoming.length} new orders received`);
-          window.dispatchEvent(new Event("apna-admin-new-orders"));
-        }
-        seeded = true;
+        const {data} = await api(token).get("/api/order/alerts?dispatch=1",{signal,timeout:10000});
+        if (signal.aborted) return;
+        if (!data.success) throw new Error();
+        setError("");
+        setOrders(data.data.reverse());
+        setIssues(data.issues||[]);
+        buffer.forEach(apply);
+        buffer = null;
       } catch {
-        if (!controller.signal.aborted) setConnected(false);
-      } finally {
-        busy = false;
-        if (!controller.signal.aborted) timer = setTimeout(poll, 4000);
+        if (!signal.aborted) {
+          buffer = null;
+          setError("Could not sync the order queue. Retrying…");
+          repeat = setTimeout(snapshot,5000);
+        }
       }
-    };
-    const refreshOnReturn = () => { if (!document.hidden) poll(); };
-    poll();
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [api, token]);
-
-  useEffect(() => {
-    if (!ringing) return;
-    preview.current?.();
-    preview.current = null;
-    let stop = () => {};
-    const ring = () => {
-      stop();
-      if (audio.current?.state === "running") stop = playRingtone(audio.current);
-    };
-    ring();
-    const timer = setInterval(ring, 3000);
-    return () => {
-      clearInterval(timer);
-      stop();
-    };
-  }, [ringing]);
-
-  useEffect(() => () => {
-    preview.current?.();
-    audio.current?.close().catch(() => {});
-  }, []);
-
-  const toggleSound = async () => {
-    preview.current?.();
-    preview.current = null;
-    if (sound) {
-      setSound(false);
-      return;
     }
+    const off = listen(({type,order:o})=>{
+      if (type==="ready" || type==="resync") { setConnected(true); setError(""); snapshot(); }
+      if (type==="offline") setConnected(false);
+      if (type!=="order") return;
+      buffer?.push(o);
+      apply(o);
+      const stage = o.status==="OUT_FOR_DELIVERY" && o.statusTimes?.REACHED ? "REACHED" : o.status;
+      const title = {OUT_FOR_DELIVERY:"Order picked up",REACHED:"Rider reached location",DELIVERED:"Order delivered"}[stage];
+      if ((title || o.riderIssue) && stages.current.get(o._id)!==(o.riderIssue||stage)) {
+        toast.info((o.riderIssue || title)+" · #"+o._id.slice(-6));
+        new Audio("/notice.wav").play().catch(()=>{});
+      }
+      stages.current.set(o._id,o.riderIssue||stage);
+    });
+    snapshot();
+    return ()=>{off();clearTimeout(repeat);controller?.abort();};
+  },[api,token,retry]);
+
+  useEffect(()=>{
+    if (order || show) modal.current.showModal();
+    else modal.current.close();
+  },[order,show]);
+
+  async function decide(status) {
+    if (busy || !order) return;
+    if (status==="CANCELLED" && !window.confirm("Reject this order? Review paid refunds in the Review tab.")) return;
+    setBusy(true);
+    setError("");
     try {
-      audio.current ??= new (window.AudioContext || window.webkitAudioContext)();
-      await audio.current.resume();
-      if (!unread.size) preview.current = playRingtone(audio.current);
-      setSound(true);
-    } catch {
-      toast.error("This browser could not play the order ringtone.");
+      const {data} = await api(token).post("/api/order/status",{
+        orderId:order._id,status,expectedStatus:"PLACED",expectedRiderId:order.riderId||""
+      },{timeout:10000});
+      if (!data.success) throw new Error(data.message);
+      setOrders(rows=>rows.filter(o=>o._id!==order._id));
+      if (status==="CONFIRMED" && localStorage.getItem("ab_auto_kot")==="yes") {
+        try { kitchenPrint(order); } catch { toast.error("Accepted. Print the ticket manually."); }
+      }
+      window.dispatchEvent(new Event("apna-admin-new-orders"));
+    } catch (e) {
+      setError(e.response?.data?.message || e.message || "Check connection and retry.");
+    } finally {
+      setBusy(false);
+      setRetry(r=>r+1);
     }
-  };
+  }
 
-  return (
-    <>
-      <button type="button" className="order-alert-bell" aria-haspopup="dialog"
-        aria-label={unread.size ? `Order notifications, ${unread.size} unread` : "Order notifications"}
-        onClick={() => dialog.current.showModal()}>
-        🔔{unread.size > 0 && <span aria-hidden="true">{Math.min(unread.size, 99)}</span>}
-      </button>
-      <dialog ref={dialog} className="order-alert-dialog" aria-labelledby="order-alert-heading">
-        <header><h2 id="order-alert-heading">Order notifications</h2><button type="button" autoFocus aria-label="Close notifications" onClick={() => dialog.current.close()}>×</button></header>
-        <p role="status">{connected === null ? "Connecting…" : connected ? "Watching for new orders" : "Connection interrupted. Retrying…"}</p>
-        <button type="button" aria-pressed={sound} onClick={toggleSound}>{sound ? "Mute ringtone" : "Enable ringtone"}</button>
-        {issues.length>0 && <section className="dispatch-reports">
-          <h3>Riders needing help</h3>
-          <ul>{issues.map(issue=><li key={issue.key}>
-            <strong>#{issue._id.slice(-6).toUpperCase()} · {issue.riderIssue}</strong>
-            <button type="button" onClick={()=>{dialog.current.close();onOrders(issue._id)}}>Review delivery</button>
-            {unread.has(issue.key) && <button type="button" onClick={()=>markRead(issue.key)}>Mark as read</button>}
-          </li>)}</ul>
-        </section>}
-        {alerts.length === 0 ? <p>No new orders in this session.</p> : (
-          <ul>{alerts.map((order) => (
-            <li key={order._id}>
-              <strong>Order #{order._id.slice(-6).toUpperCase()}</strong>
-              <span>{order.mode === "takeaway" ? "Pickup" : "Delivery"} · ₹{order.amount}</span>
-              {unread.has(order._id) && <button type="button" onClick={() => markRead(order._id)}>Mark as read</button>}
-            </li>
-          ))}</ul>
-        )}
-        <button type="button" onClick={() => { dialog.current.close(); onOrders(); }}>Open orders</button>
-      </dialog>
-    </>
-  );
+  const sound = <button type="button" className="sound-enable" onClick={enable} aria-pressed={enabled}>{enabled?"Sound alerts on":"Enable Sound Alerts"}</button>;
+  return <>
+    {sound}
+    <button type="button" className="queue-status" onClick={()=>setShow(true)} aria-label="Order alerts">{connected?"Live":"Connecting…"} · {orders.length+issues.length}</button>
+    <dialog ref={modal} className="incoming" aria-labelledby="incoming-title" onCancel={e=>{e.preventDefault();if(!order)setShow(false);}}>
+      {order ? <>
+        <div className="incoming-title"><strong id="incoming-title">New order · {orders.length} waiting</strong>{!enabled && sound}</div>
+        <small>#{order._id}</small>
+        <h2>₹{order.amount} · {order.paymentStatus==="COD"?"Cash on delivery":"Paid · "+order.paymentMethod}</h2>
+        <p>{order.customerName} <a href={"tel:"+order.phone}>{order.phone}</a></p>
+        <p>{location(order)}</p>
+        {order.scheduledFor && <strong>Scheduled for {new Date(order.scheduledFor).toLocaleString()}</strong>}
+        <ul>{order.items.map((item,i)=><li key={i}>{item.quantity ?? item.qty ?? 1} × {item.name} {item.size} {Array.isArray(item.extras) && item.extras.map(x=>String(x?.name||x)).join(", ")}</li>)}</ul>
+        {order.notes && <p>{order.notes}</p>}
+        {error && <p role="alert">{error}</p>}
+        <div className="incoming-actions">
+          <button disabled={busy} onClick={()=>decide("CANCELLED")}>Reject Order</button>
+          <button disabled={busy} onClick={()=>decide("CONFIRMED")}>Accept Order</button>
+        </div>
+      </> : <>
+        <h2 id="incoming-title">Delivery alerts</h2>
+        {error && <p role="alert">{error}</p>}
+        {!issues.length && <p>No pending orders or rider reports.</p>}
+        {issues.map(o=><button key={o._id} onClick={()=>{setShow(false);onOrders(o._id);}}>#{o._id.slice(-6)} · {o.riderIssue}</button>)}
+        <button onClick={()=>setShow(false)}>Close</button>
+      </>}
+    </dialog>
+  </>;
 }

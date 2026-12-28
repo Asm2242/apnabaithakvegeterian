@@ -1,3 +1,6 @@
+import {connect,listen,patchRows} from "./live.mjs";
+import {useAlert} from "./useAlert";
+import {enableDevicePush,disableDevicePush,currentDevicePush} from "./devicePush";
 import axios from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast, ToastContainer } from "react-toastify";
@@ -85,19 +88,25 @@ function App() {
   const [dutyClock, setDutyClock] = useState(Date.now);
   const lastSent = useRef(0);
   const request = useRef(0);
-  const known=useRef(null);
-  const sound=useRef(null);
-  function chime(){
-    const ctx=sound.current;
-    if(!ctx)return;
-    for(const delay of [0,.22]){
-      const note=ctx.createOscillator(),volume=ctx.createGain();
-      note.connect(volume).connect(ctx.destination);
-      note.frequency.value=delay?880:660;
-      volume.gain.value=.09;
-      note.start(ctx.currentTime+delay);
-      note.stop(ctx.currentTime+delay+.16);
-    }
+  const pendingChanges = useRef(null);
+  const streaming = useRef(false);
+  const [acknowledged,setAcknowledged] = useState({});
+  const [push,setPush] = useState(false);
+  const [connected,setConnected] = useState(false);
+  const pending = orders.filter(o=>isOpen(o) && o.status!=="OUT_FOR_DELIVERY" &&
+    acknowledged[o._id] !== (o.status==="PREPARING"?"CONFIRMED":o.status));
+  const {enabled,enable} = useAlert(Boolean(token && pending.length));
+  const acknowledge = () => {
+    setAcknowledged(old=>({...old,...Object.fromEntries(pending.map(o=>[o._id,o.status==="PREPARING"?"CONFIRMED":o.status]))}));
+    setQuery("");
+    setView("active");
+  };
+  async function togglePush() {
+    try {
+      if (push) await disableDevicePush(API,token);
+      else await enableDevicePush(API,token);
+      setPush(!push);
+    } catch (e) { toast.error(e.message); }
   }
 
   const auth = { headers: { token }, timeout: 10000 };
@@ -178,7 +187,9 @@ function App() {
     setQrUrl("");
     setQuery("");
     setEmail("");
-    known.current=null;
+    setAcknowledged({});
+    setPush(false);
+    setConnected(false);
     setOrders([]);
     setQueueState("loading");
     setLastSync(null);
@@ -202,6 +213,7 @@ function App() {
 
   const load = useCallback(async (signal) => {
     const id = ++request.current;
+    pendingChanges.current = [];
     setRefreshing(true);
     try {
       const { data } = await axios.get(API + "/api/rider/myorders", {
@@ -214,19 +226,15 @@ function App() {
         return;
       }
       if (!data.success || !Array.isArray(data.data)) throw new Error();
-      const ids=data.data.filter(isOpen).map(o=>o._id);
-      if(known.current && ids.some(id=>!known.current.has(id))){
-        toast.info("New assignment");
-        try{chime();}catch{/* Visual alert remains available. */}
-      }
-      known.current=new Set(ids);
-      setOrders(data.data);
+      setOrders(pendingChanges.current.reduce(patchRows,data.data));
+      setQrOrder(old=>old ? data.data.find(o=>o._id===old._id && isOpen(o)) || null : null);
+      setAcknowledged(old=>Object.fromEntries(data.data.filter(isOpen).map(o=>[o._id,old[o._id]])));
       setQueueState("ready");
       setLastSync(Date.now());
     } catch (error) {
       if (!axios.isCancel(error) && id === request.current) setQueueState("error");
     } finally {
-      if (id === request.current) setRefreshing(false);
+      if (id === request.current) {pendingChanges.current=null;setRefreshing(false);}
     }
   }, [token, clearSession]);
 
@@ -234,17 +242,42 @@ function App() {
     if (!token) return;
     const controller = new AbortController();
     load(controller.signal);
-    const timer = setInterval(() => load(controller.signal), 12000);
+    currentDevicePush().then(sub=>{if (!controller.signal.aborted) setPush(!!sub);}).catch(()=>{});
+    const off = listen(({type,order})=>{
+      if (type==="ready") streaming.current=true;
+      if (type==="offline") streaming.current=false;
+      if (type==="ready" || type==="resync") { setConnected(true); load(controller.signal); }
+      if (type==="offline") setConnected(false);
+      if (type==="order") {
+        pendingChanges.current?.push(order);
+        setOrders(rows=>patchRows(rows,order));
+        setLastSync(Date.now());
+        setQueueState("ready");
+      }
+
+    });
+    const onPush = e=>{ if(e.data==="assignment"){setView("active");load(controller.signal);} };
+    navigator.serviceWorker?.addEventListener("message",onPush);
+    const disconnect = connect(API,"rider",token,()=>{
+      if (localStorage.getItem("ab_rider_token")===token) {
+        clearSession();
+        toast.error("Session ended. Sign in again.");
+      }
+    });
     return () => {
       request.current++;
-      clearInterval(timer);
+      navigator.serviceWorker?.removeEventListener("message",onPush);
+      streaming.current=false;
+      off();
+      disconnect();
       controller.abort();
     };
-  }, [token, load]);
+  }, [token, load, clearSession]);
 
   const login = async (event) => {
     event.preventDefault();
     if (signingIn) return;
+    if (!email.trim() || !password) return toast.error("Enter your rider email and password.");
     setSigningIn(true);
     try {
       const { data } = await axios.post(API + "/api/rider/login", { email: email.trim(), password }, { timeout: 10000 });
@@ -287,6 +320,7 @@ function App() {
     if (dutyBusy) return;
     if (onDuty && !await updateDuty(false) &&
         !window.confirm("Cannot confirm off-duty status. Sign out locally and stop sharing GPS? Tell dispatch you are offline.")) return;
+    disableDevicePush(API,token).catch(()=>{});
     clearSession();
   };
 
@@ -298,9 +332,9 @@ function App() {
     try {
       const { data } = await axios.post(API + `/api/rider/${endpoint}`, { orderId: order._id, ...update }, auth);
       if (!data.success) throw new Error(data.message || "Could not update order.");
-      patchOrder(order._id, endpoint === "collect" ? { cashCollected: true } : update);
+      if (update.status!=="REACHED") patchOrder(order._id, endpoint === "collect" ? { cashCollected: true } : update);
       toast.success(notice);
-      await load();
+      if (!streaming.current) await load();
     } catch (error) {
       toast.error(apiError(error, "Could not update order. Try again."));
     } finally {
@@ -312,7 +346,7 @@ function App() {
     if (status === "DELIVERED" && hasCashDue(order)) return toast.info("Confirm cash or QR payment first.");
     const dropCode=status==="DELIVERED" && order.secureDrop ? window.prompt("Enter the delivery code from customer tracking") : undefined;
     if(dropCode===null) return;
-    updateOrder(order, "status", { status,dropCode }, status === "DELIVERED" ? "Order delivered" : "Pickup confirmed");
+    updateOrder(order, "status", { status,dropCode }, status === "DELIVERED" ? "Order delivered" : status==="REACHED" ? "Arrival shared" : "Pickup confirmed");
   };
 
   const collectCash = (order) => {
@@ -448,10 +482,12 @@ function App() {
         </div>
         <div className="trip-tools">
           <span>Today · {today.length} completed · {formatAmount(today.filter(o=>o.paymentStatus==="COD" && o.cashCollected).reduce((n,o)=>n+o.amount,0))} restaurant cash on completed trips</span>
-          <button type="button" onClick={async()=>{try{
-            if(sound.current){await sound.current.close();sound.current=null;toast.info("Sound off");return;}
-            sound.current=new AudioContext();await sound.current.resume();chime();toast.success("Sound on for this session");
-          }catch{toast.info("Sound unavailable");}}}>Toggle assignment sound</button>
+          <span style={{minWidth:"110px"}} role="status">{connected?"Live":"Reconnecting…"}</span>
+          <button type="button" aria-pressed={enabled} onClick={enable}>{enabled?"Sound alerts on":"Enable Sound Alerts"}</button>
+          <button type="button" aria-pressed={push} onClick={togglePush}>{push?"Disable push alerts":"Enable push alerts"}</button>
+          {pending.length>0 && <button type="button" className="rider-button rider-button-primary" onClick={acknowledge}>
+            {pending.some(o=>o.status==="READY")?"Ready for pickup":"New assignment"} · Review {pending.length} &amp; silence
+          </button>}
           {stops.length>1 && <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/dir/?api=1&destination="+stops.at(-1)+"&waypoints="+encodeURIComponent(stops.slice(0,-1).join("|"))}>Route · {stops.length} stops</a>}
           <a href="tel:112">Emergency · 112</a>
         </div>

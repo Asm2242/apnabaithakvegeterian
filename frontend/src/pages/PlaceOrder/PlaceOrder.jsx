@@ -1,3 +1,4 @@
+import {watchConfig} from "../../lib/watchConfig";
 import { portionPrice } from "../../lib/portions";
 import Registration from "../../components/Registration";
 import {loadRazorpayScript} from "../../lib/razorpay";
@@ -90,13 +91,13 @@ const PlaceOrder = () => {
 
   // init: login gate + saved addresses + gate pin
   useEffect(() => {
-    if (!cartReady || menuState === "loading") return;
+    if (!cartReady || menuState === "loading" || menuState==="revalidating") return;
     if (!token) {
       toast.info("Login to continue checkout");
       setShowLogin(true);
       return;
     }
-    if (getTotalCartAmount() === 0) {
+    if (menuState==="ready" && getTotalCartAmount() === 0) {
       navigate("/cart");
       return;
     }
@@ -147,8 +148,8 @@ const PlaceOrder = () => {
       } catch { /* Order submission checks the current setting on the server. */ }
     };
     refreshConfig();
-    const timer = setInterval(refreshConfig, 15000);
-    return () => { clearInterval(timer); controller.abort(); };
+    const off = watchConfig(refreshConfig);
+    return () => { off(); controller.abort(); };
   }, [url]);
 
   useEffect(() => {
@@ -377,7 +378,7 @@ const PlaceOrder = () => {
 
   for (const gift of rewards.gifts) contents.push({ ...gift, name: gift.name + " (Free gift)", amount: 0, isGift: true });
   const servings = contents.reduce((count, item) => count + item.qty, 0);
-  if (!cartReady || menuState === "loading") return <p className="cart-empty" role="status">Preparing checkout…</p>;
+  if (!cartReady || menuState === "loading" || menuState==="revalidating") return <p className="cart-empty" role="status">Preparing checkout…</p>;
   if (!token) return (
     <div className="cart-empty">
       <h1>Sign in to continue</h1>

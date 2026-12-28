@@ -1,3 +1,4 @@
+import {listen} from "../live.mjs";
 import axios from "axios";
 import {createContext, useContext, useEffect, useState} from "react";
 import {StoreContext} from "../Context/StoreContext";
@@ -26,9 +27,9 @@ export function useWalletState(pathname) {
       }
     };
     load();
-    const timer = setInterval(() => { if (!document.hidden) load(); }, 45000);
+    const off = listen(({type})=>{if(["ready","resync","wallet","order"].includes(type)) load();});
     window.addEventListener("focus", load);
-    return () => { clearInterval(timer); controller.abort(); window.removeEventListener("focus",load); };
+    return () => { off(); controller.abort(); window.removeEventListener("focus",load); };
   }, [token, url, refresh, pathname]);
   return {signedIn:!!token, ...(record?.token === token ? record : {loading:true}), retry:() => setRefresh(n=>n+1)};
 }

@@ -68,7 +68,8 @@ const Menu = () => {
 
   const setCategory = (category) => updateFilter("category", category === "All" ? "" : category);
 
-  const searchIndex = useMemo(() => indexFoodSearch(food_list), [food_list]);
+  const hasQuery = !!query.trim();
+  const searchIndex = useMemo(() => hasQuery ? indexFoodSearch(food_list) : [], [food_list,hasQuery]);
   const searchScores = useMemo(() => scoreFoodSearch(searchIndex, query), [searchIndex, query]);
 
   const shown = useMemo(() => {
@@ -115,8 +116,8 @@ const Menu = () => {
         <div>
           <p>Apna Baithak · Pure vegetarian</p>
           <h1>Explore the menu</h1>
-          {welcome ? <div className="menu-offer"><strong>First order · 20% off up to ₹500</strong><span>Use NEW20 on ₹100+ food subtotal. Eligible customers only.</span></div> :
-            giftOffer ? <div className="menu-offer"><strong>Free food with your order</strong><span>Explore {giftOffer.code} in your cart after adding dishes.</span></div> : null}
+          <div className="offer-space">{welcome ? <div className="menu-offer"><strong>First order · 20% off up to ₹500</strong><span>Use NEW20 on ₹100+ food subtotal. Eligible customers only.</span></div> :
+            giftOffer ? <div className="menu-offer"><strong>Free food with your order</strong><span>Explore {giftOffer.code} in your cart after adding dishes.</span></div> : <p className="offer-default">Choose your favourites for pickup or delivery.</p>}</div>
         </div>
         <HomeSearch foods={food_list} value={query} onType={q=>updateFilter("q",q,true)}
           onSearch={q=>setParams({q},{preventScrollReset:true})} />
@@ -133,7 +134,7 @@ const Menu = () => {
           </button>
           {menu_list.map(({ menu_name, menu_image }) => (
             <button key={menu_name} type="button" aria-pressed={active === menu_name} onClick={() => setCategory(menu_name)}>
-              <img src={menu_image} alt="" loading="lazy" />
+              <img src={menu_image} width="46" height="46" alt="" loading="lazy" fetchPriority="low" />
               <span>{menu_name}</span>
             </button>
           ))}
@@ -143,7 +144,7 @@ const Menu = () => {
           <div className="menu-results-head">
             <div>
               <h2 id="menu-results-heading">{active === "All" ? "All dishes" : active}</h2>
-              {["ready", "cached"].includes(menuState) && <p role="status">{shown.length} {shown.length === 1 ? "item" : "items"}</p>}
+              {["ready", "cached","revalidating"].includes(menuState) && <p role="status">{shown.length} {shown.length === 1 ? "item" : "items"}</p>}
             </div>
             <div className="menu-filters">
               <button type="button" aria-pressed={availableOnly} onClick={() => updateFilter("available", availableOnly ? "" : "1")}>Available now</button>
@@ -163,7 +164,7 @@ const Menu = () => {
           {active === FRIDGE && <p className="pack-guide">Choose a pack size · Prices are per bottle, jar or pack</p>}
           {active === FRIDGE && <FridgeTabs active={shelf} select={group => updateFilter("shelf", group === "All" ? "" : group)} />}
           {menuState === "loading" ? (
-            <div className="home-skeleton" role="status" aria-label="Loading dishes">{[1,2,3,4].map(n=><div key={n}/>)}</div>
+            <div className="home-skeleton menu-grid" role="status" aria-label="Loading dishes">{[1,2,3,4].map(n=><div key={n}/>)}</div>
           ) : menuState === "error" ? (
             <div className="menu-empty" role="status"><p>Could not load the menu.</p><button type="button" onClick={refreshMenu}>Try again</button></div>
           ) : shown.length === 0 ? (
@@ -173,8 +174,8 @@ const Menu = () => {
             </div>
           ) : (
             <div className="menu-grid">
-              {shown.map((item) => (
-                <FoodItem key={item._id} image={item.image} name={item.name} desc={item.description} price={item.price} id={item._id} food={{...item,bestSeller:ranks.get(item._id)<8,salesRank:true}} />
+              {shown.map((item,index) => (
+                <FoodItem priority={index<4} key={item._id} image={item.image} name={item.name} desc={item.description} price={item.price} id={item._id} food={{...item,bestSeller:ranks.get(item._id)<8,salesRank:true}} />
               ))}
             </div>
           )}

@@ -1,3 +1,4 @@
+import {listen} from "../../live.mjs";
 import { useWallet } from "../../lib/useRewards";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -39,11 +40,11 @@ const Navbar = ({ setShowLogin }) => {
         if (data.success && !controller.signal.aborted) setUnread({ token, count: data.unread });
       }).catch(() => {});
     check();
-    const timer = setInterval(check, 30000);
+    const off = listen(({type})=>{if(["ready","resync","message"].includes(type)) check();});
     window.addEventListener("apna-inbox-change", check);
     return () => {
       controller.abort();
-      clearInterval(timer);
+      off();
       window.removeEventListener("apna-inbox-change", check);
     };
   }, [url, token]);

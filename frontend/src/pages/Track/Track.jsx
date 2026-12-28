@@ -1,6 +1,7 @@
+import {listen} from "../../live.mjs";
 import Registration from "../../components/Registration";
 import axios from "axios";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../Context/StoreContext";
@@ -9,7 +10,7 @@ import LiveMap from "../../components/LiveMap/LiveMap";
 import { RESTAURANT_DIRECTIONS_URL } from "../../lib/restaurantLocation";
 import "./Track.css";
 
-const DELIVERY_STAGES = [["PLACED", "Received"], ["CONFIRMED", "Confirmed"], ["PREPARING", "Cooking"], ["READY", "Ready"], ["OUT_FOR_DELIVERY", "On the way"], ["DELIVERED", "Delivered"]];
+const DELIVERY_STAGES = [["PLACED", "Received"], ["CONFIRMED", "Accepted"], ["PREPARING", "Preparing"], ["READY", "Ready"], ["OUT_FOR_DELIVERY", "Out for delivery"], ["DELIVERED", "Delivered"]];
 const STATUS_INFO = {
   PLACED: { title: "Order received!", sub: "The restaurant is confirming your order…" },
   CONFIRMED: { title: "Restaurant confirmed!", sub: "Sent to the kitchen…" },
@@ -113,20 +114,25 @@ const Track = () => {
 
   useEffect(() => {
     if (!token) return;
-    const controller = new AbortController();
-    let trackingTimer;
-    const poll = async () => {
+    let controller;
+    const refresh = async () => {
+      controller?.abort();
+      controller = new AbortController();
+      const {signal} = controller;
       setRefreshing(true);
-      const finished = await load(controller.signal);
-      if (controller.signal.aborted) return;
-      setRefreshing(false);
-      if (!finished) trackingTimer = setTimeout(poll, 6000);
+      await load(signal);
+      if (!signal.aborted) setRefreshing(false);
     };
-    poll();
-    return () => {
-      controller.abort();
-      clearTimeout(trackingTimer);
-    };
+    refresh();
+    const off = listen(({type,order:o,id:trip})=>{
+      if (type==="order" && o._id===id) {
+        setData(old => old?.token===token && old.order._id===id ? {...old,order:{...old.order,...o}} : old);
+        refresh();
+      }
+      if (type==="ready" || type==="resync" || (type==="gps" && trip===id)) refresh();
+      if (type==="offline") setErr("Reconnecting…");
+    });
+    return () => { off();controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, token, id, refreshKey]);
 
@@ -134,13 +140,24 @@ const Track = () => {
     if (!token) return;
     const controller = new AbortController();
     loadReqs(controller.signal);
-    const requestsTimer = setInterval(() => loadReqs(controller.signal), 20000);
+    const off=listen(({type})=>{if(["request","ready","resync"].includes(type)) loadReqs(controller.signal);});
     return () => {
       controller.abort();
-      clearInterval(requestsTimer);
+      off();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, id]);
+
+  const stageId = data?.order?.status;
+  const reached = !!data?.order?.statusTimes?.REACHED;
+  const rejected = !!data?.order?.rejectedByAdmin;
+  const previous = useRef(null);
+  useEffect(()=>{
+    if (!stageId || data?.order?._id!==id) { previous.current=null; return; }
+    const label = rejected?"Order rejected":reached && stageId==="OUT_FOR_DELIVERY"?"Your rider has arrived":STATUS_INFO[stageId]?.title;
+    if (previous.current?.id===id && previous.current.label!==label) toast.info(label);
+    previous.current={id,label};
+  },[id,data?.order?._id,stageId,reached,rejected]);
 
   const sendRequest = async () => {
     if (sending) return;
@@ -196,7 +213,9 @@ const Track = () => {
   const info = paused ? {
     title:order.riderIssue==="Customer unreachable" ? "Your rider couldn’t reach you" : "Delivery paused",
     sub:"The restaurant has been notified. Please keep your phone nearby."
-  } : STATUS_INFO[cancelled || !paymentIssue ? order.status : order.paymentStatus] || STATUS_INFO.PLACED;
+  } : rejected ? {...STATUS_INFO.CANCELLED,title:"Order rejected"} :
+    reached && order.status==="OUT_FOR_DELIVERY" ? {title:"Your rider has arrived",sub:"Meet your rider at the delivery location."} :
+    STATUS_INFO[cancelled || !paymentIssue ? order.status : order.paymentStatus] || STATUS_INFO.PLACED;
   const closed = cancelled || order.status === "DELIVERED" || paymentIssue;
   const searchingRider = order.status === "READY" && !rider;
   const takeaway = order.mode === "takeaway";
@@ -205,7 +224,7 @@ const Track = () => {
   const timeline = (paymentIssue && !cancelled ? [] : DELIVERY_STAGES)
     .filter(([status]) => !(takeaway && status === "OUT_FOR_DELIVERY"))
     .filter(([status]) => !cancelled || status === "PLACED" || stageTime(order, status))
-    .concat(cancelled ? [["CANCELLED", "Cancelled"]] : []);
+    .concat(cancelled ? [["CANCELLED", rejected?"Rejected":"Cancelled"]] : []);
   const gpsTime = rider?.updatedAt ? new Date(rider.updatedAt).getTime() : null;
   const gpsAge = Number.isFinite(gpsTime) ? Math.max(0, Math.floor((Date.now() - gpsTime) / 1000)) : null;
   const hasFix = Number.isFinite(rider?.lat) && Number.isFinite(rider?.lng) && gpsAge != null;
@@ -269,6 +288,7 @@ const Track = () => {
                   return (
                     <li key={status} className={reached ? "reached" : ""} aria-current={current ? "step" : undefined}>
                       <span>{takeaway && status === "DELIVERED" ? "Collected" : label}</span>
+                      {status==="OUT_FOR_DELIVERY" && order.statusTimes?.REACHED && <span>Reached location · {orderTime.format(new Date(order.statusTimes.REACHED))}</span>}
                       {time && <time dateTime={time.toISOString()}>{orderTime.format(time)}</time>}
                     </li>
                   );

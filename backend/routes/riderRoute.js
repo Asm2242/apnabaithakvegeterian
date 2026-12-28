@@ -1,3 +1,5 @@
+import Subscription from "../models/pushSubscriptionModel.js";
+import { pushKeys, validatePushSubscription } from "../utils/customerPush.js";
 import Order from "../models/orderModel.js";
 import express from 'express';
 import {
@@ -42,5 +44,28 @@ riderRouter.post("/paylink", riderAuth, payLink);
 riderRouter.post("/paycheck", riderAuth, payCheck);
 // admin: all riders
 riderRouter.get("/list", adminAuth, listRiders);
+
+
+
+riderRouter.get("/push/key", riderAuth, async (_req,res) => {
+  try { res.json({success:true, publicKey:(await pushKeys()).publicKey}); }
+  catch { res.status(503).json({success:false}); }
+});
+riderRouter.post("/push/subscribe", riderAuth, rateLimit({windowMs:60000,max:12}), async (req,res) => {
+  const {subscription,userId} = req.body;
+  if (!validatePushSubscription(subscription)) return res.status(400).json({success:false});
+  const {endpoint,keys:{p256dh,auth}} = subscription;
+  try {
+    await Subscription.updateOne({endpoint},{$set:{customerId:userId,keys:{p256dh,auth},menuUpdates:false,riderAlerts:true}},{upsert:true});
+    res.json({success:true});
+  } catch { res.status(503).json({success:false}); }
+});
+riderRouter.post("/push/unsubscribe", riderAuth, async (req,res) => {
+  if (typeof req.body.endpoint !== "string") return res.sendStatus(400);
+  try {
+    await Subscription.deleteOne({endpoint:req.body.endpoint,customerId:req.body.userId,riderAlerts:true});
+    res.json({success:true});
+  } catch { res.status(503).json({success:false}); }
+});
 
 export default riderRouter;

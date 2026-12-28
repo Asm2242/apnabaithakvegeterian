@@ -14,14 +14,16 @@ export default function HomeSearch({ foods, value, onSearch, onType }) {
   const input = useRef(null);
   const navigate = useNavigate();
   const term = query.trim();
-  const index = useMemo(() => indexFoodSearch(foods), [foods]);
+  const searching = open && !!term;
+  const index = useMemo(() => searching ? indexFoodSearch(foods) : [], [foods, searching]);
   const suggestions = useMemo(() => {
+    if (!open) return [];
     const matches = term
       ? [...scoreFoodSearch(index, term)].sort((a, b) => b[1] - a[1]).map(([food]) => food)
       : foods.filter((food) => food.bestSeller);
     const names = matches.filter((food) => food.available !== false).map((food) => food.name);
     return [...new Set(names)].slice(0, 5);
-  }, [foods, index, term]);
+  }, [foods, index, term, open]);
 
   useEffect(() => {
     if (!open) return;
