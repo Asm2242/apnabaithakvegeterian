@@ -2,6 +2,7 @@
 .fbo>button:hover{text-decoration:underline}
 .fbo>button.fbo-badge{background:#15513e;color:#fff8db;border-radius:24px;padding:0 12px;margin-top:12px}
 .fbo dialog {margin:auto;background:var(--paper);color:var(--text);border:0;border-radius:22px;width:min(92%,450px);max-height:90dvh;text-align:left}
+.fbo dialog:not([open]){display:none}
 .fbo dialog::backdrop{background:#071a17a8}
 .fbo dialog>div{padding:24px}
 .fbo dialog .fbo-exit{float:right;font-size:24px;width:36px;justify-content:center}

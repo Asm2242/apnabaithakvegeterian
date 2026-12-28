@@ -20,7 +20,7 @@ export const pages = [
   ["/photos","Photos","Apna Baithak Photos & Food Gallery | Eldeco City, Lucknow",
     "See the restaurant entrance at Arcade 1, meet owner Abhay Singh and explore our illustrated vegetarian menu, from idli sambar to paneer butter masala.", [shop,owner,...foodImages]],
   ["/about","About","About Apna Baithak | Our Vegetarian Kitchen in Lucknow",
-    "Meet Abhay Singh and get to know Apna Baithak, a neighbourhood vegetarian restaurant serving breakfast, lunch and dinner in Eldeco City.", [shop,owner]],
+    "Meet Abhay Singh and get to know Apna Baithak, a neighbourhood pure-veg restaurant serving snacks, momos and thalis in Eldeco City, Lucknow.", [shop,owner]],
   ["/contact","Contact","Apna Baithak Contact, Hours & Directions | IIM Road, Lucknow",
     "Find Shop LGF 11, Arcade 1, Eldeco City, IIM Road, Lucknow 226013. Open daily from 7:30 AM to 11 PM. Call +91 94549 99442 for directions or takeaway.", [shop]],
   ["/reviews","Dish reviews","Apna Baithak Dish Reviews | Eldeco City, Lucknow",
