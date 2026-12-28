@@ -12,6 +12,8 @@ import Wishlist from "./pages/Wishlist/Wishlist";
 import LoginPopup from "./components/LoginPopup/LoginPopup";
 import ExistingCustomerNamePrompt from "./components/LoginPopup/ExistingCustomerNamePrompt";
 import Menu from "./pages/Menu/Menu";
+import Discover from "./pages/Discover/Discover";
+import { discoverPages } from "./lib/discoverPages";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { StoreContext } from "./Context/StoreContext";
@@ -68,6 +70,7 @@ const App = () => {
             <Route path="/profile" element={<Profile />} />
             <Route path="/track/:id" element={<Track />} />
             <Route path="/menu" element={<Menu />} />
+            {discoverPages.map(page => <Route key={page.path} path={page.path} element={<Discover page={page}/>}/>)}
             <Route path="/food/:id" element={<FoodDetail />} />
             <Route path="/developer" element={<Developer />} />
             <Route path="/about" element={<About />} />

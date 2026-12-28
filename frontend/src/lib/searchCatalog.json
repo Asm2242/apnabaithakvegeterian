@@ -1,0 +1,863 @@
+[
+  {
+    "_id": "6aac4b75e3287fae9f71b342",
+    "name": "Chai",
+    "category": "Chai & Coffee",
+    "description": "Kadak desi chai",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763117/apna-baithak/mdyxzftxriidj5pygjmi.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b343",
+    "name": "Kulhad Chai",
+    "category": "Chai & Coffee",
+    "description": "Kulhad wali chai",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763171/apna-baithak/xgahp8jki5lngrtrmmrt.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b344",
+    "name": "Coffee",
+    "category": "Chai & Coffee",
+    "description": "Hot coffee",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763118/apna-baithak/vbgvqrbz9vhue3jermk8.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b345",
+    "name": "Cold Coffee",
+    "category": "Chai & Coffee",
+    "description": "Chilled cold coffee",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763206/apna-baithak/sgyyz7cguzul6u6yzo3r.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b346",
+    "name": "Samosa",
+    "category": "Breakfast",
+    "description": "Crispy aloo samosa",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792235294/apna-baithak/lmfub3klbbey0wxndub4.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b347",
+    "name": "Bread Pakora",
+    "category": "Breakfast",
+    "description": "1 pc",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792235373/apna-baithak/vd5mqdbgbk3oxpj46hec.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b348",
+    "name": "Chole Samosa",
+    "category": "Breakfast",
+    "description": "Samosa with chole",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792395038/apna-baithak/c1l0tbefsz9egtwexnw0.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b349",
+    "name": "Aloo Patties",
+    "category": "Breakfast",
+    "description": "1 pc",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792395080/apna-baithak/qo0jfw73mbk73cnpravu.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b34a",
+    "name": "Paneer Patties",
+    "category": "Breakfast",
+    "description": "1 pc",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792395142/apna-baithak/x6bfinof6bwrrsgf8ayj.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b34b",
+    "name": "Chole Puri",
+    "category": "Breakfast",
+    "description": "4 pcs puri with chole",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1796220234/apna-baithak/jum1htihxw5cq4eijvr7.jpg"
+  },
+  {
+    "_id": "6aac4b75e3287fae9f71b34d",
+    "name": "Chole Chawal",
+    "category": "Breakfast",
+    "description": "Chole with steamed rice",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792395330/apna-baithak/nm01yt3ewnah7io06anh.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b34f",
+    "name": "Aloo Pakora",
+    "category": "Breakfast",
+    "description": "Potato pakoras",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792395418/apna-baithak/q7j1m6ek5ny36ltx1f3g.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b350",
+    "name": "Pyaz Pakora",
+    "category": "Breakfast",
+    "description": "Onion pakoras",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792395469/apna-baithak/vmicpmekkkrzwzoclhhj.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b351",
+    "name": "Paneer Pakora",
+    "category": "Breakfast",
+    "description": "Paneer pakoras",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792395522/apna-baithak/afl4fyvhky3sxqwygyv3.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b352",
+    "name": "Plain Maggi",
+    "category": "Maggi",
+    "description": "Classic plain maggi",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792398197/apna-baithak/xgdvtlpho87xu9taindr.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b353",
+    "name": "Double Masala Maggi",
+    "category": "Maggi",
+    "description": "Extra masala",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792398445/apna-baithak/cltmxhdfktovtyo8mnvy.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b354",
+    "name": "Butter Veg Maggi",
+    "category": "Maggi",
+    "description": "Butter + mixed veggies",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792398534/apna-baithak/lhszkqnl1srajhahp9w5.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b355",
+    "name": "Paneer Maggi",
+    "category": "Maggi",
+    "description": "With paneer cubes",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792398590/apna-baithak/hynpbtrhwtgx26gz1vcm.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b356",
+    "name": "Cheese Maggi",
+    "category": "Maggi",
+    "description": "Cheesy maggi",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792398755/apna-baithak/nvvmpfmmcgqagdaw96rr.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b357",
+    "name": "Veg Sandwich",
+    "category": "Sandwich",
+    "description": "Grilled veg sandwich",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792398818/apna-baithak/reunymtyoxhwnoltf1dk.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b358",
+    "name": "Paneer Sandwich",
+    "category": "Sandwich",
+    "description": "Paneer filling",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792398869/apna-baithak/dhdqtcvg07kacj1vlbcu.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b359",
+    "name": "Cheese Sandwich",
+    "category": "Sandwich",
+    "description": "Cheese filling",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763080/apna-baithak/wldlqpphspujolruq4il.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b35a",
+    "name": "Aloo Tikki Burger",
+    "category": "Burger",
+    "description": "Crispy aloo tikki",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1796220232/apna-baithak/higcmpwvkv9jxnyafmez.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b35b",
+    "name": "Veg Burger",
+    "category": "Burger",
+    "description": "Veg patty burger",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763098/apna-baithak/sl4py8hgtlxkdrjnbee8.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b35c",
+    "name": "Paneer Burger",
+    "category": "Burger",
+    "description": "Paneer patty burger",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763089/apna-baithak/aikvezw5frrfmlkjc4a3.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b35d",
+    "name": "Cheese Burger",
+    "category": "Burger",
+    "description": "Cheese slice burger",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763079/apna-baithak/ko7nz3oblyfeqcrammzc.jpg"
+  },
+  {
+    "_id": "6aac4b76e3287fae9f71b35e",
+    "name": "Onion Pizza",
+    "category": "Pizza",
+    "description": "Vegetarian pizza with onion",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792394937/apna-baithak/pdh6djadebmvt9mxnr2f.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b35f",
+    "name": "Paneer Pizza",
+    "category": "Pizza",
+    "description": "Vegetarian pizza with paneer",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792394991/apna-baithak/qimbxmwckndzdnndbamo.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b360",
+    "name": "Veg Noodles",
+    "category": "Chinese",
+    "description": "Classic veg noodles",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1796220237/apna-baithak/zqsotx13cgpsnolcqko8.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b361",
+    "name": "Chilli Garlic Noodles",
+    "category": "Chinese",
+    "description": "Spicy garlic flavour",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763081/apna-baithak/ae7uf8qxcjtbimitkvh0.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b362",
+    "name": "Butter Noodles",
+    "category": "Chinese",
+    "description": "Buttery noodles",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763078/apna-baithak/ni9swe2cbxbewbgrgisu.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b363",
+    "name": "Fried Rice",
+    "category": "Chinese",
+    "description": "Veg fried rice",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1796220235/apna-baithak/uhpwwscm8puziwroyihn.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b365",
+    "name": "Schezwan Noodles",
+    "category": "Chinese",
+    "description": "Schezwan style",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763095/apna-baithak/jpayh76waw6pnmj0t7zj.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b366",
+    "name": "Veg Manchurian",
+    "category": "Chinese",
+    "description": "Veg manchurian",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1796220236/apna-baithak/mxeahdy25znb4avvynl3.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b367",
+    "name": "Schezwan Fried Rice",
+    "category": "Chinese",
+    "description": "Schezwan rice",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792399476/apna-baithak/y6htfkx684wuiellojfp.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b368",
+    "name": "Paneer Fried Rice",
+    "category": "Chinese",
+    "description": "With paneer",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792399532/apna-baithak/nyfbesy3ihifl6z7rqla.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b369",
+    "name": "Chilli Potato",
+    "category": "Chinese",
+    "description": "Crispy chilli potato",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763087/apna-baithak/qmb6k6vlbrnhsrb280ov.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b36a",
+    "name": "Paneer Manchurian",
+    "category": "Chinese",
+    "description": "Paneer manchurian",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792399592/apna-baithak/d84qt7alau2cc6otlvm3.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b36b",
+    "name": "Chilli Paneer",
+    "category": "Chinese",
+    "description": "Restaurant style chilli paneer",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1796220233/apna-baithak/xhud9zltjqsieydrh9bo.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b36c",
+    "name": "Honey Chilli Potato",
+    "category": "Chinese",
+    "description": "Sweet-spicy",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792399649/apna-baithak/ceg3hhri8sz5trpnsz1q.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b36d",
+    "name": "Kebab Tikki",
+    "category": "Snacks",
+    "description": "Veg kebab tikkis",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792399711/apna-baithak/am8tpewnrad3r6uurnf1.jpg"
+  },
+  {
+    "_id": "6aac4b77e3287fae9f71b36e",
+    "name": "Kebab Paratha",
+    "category": "Snacks",
+    "description": "Veg kebab with paratha",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792399770/apna-baithak/rj2jc9gxy42ozffekeaw.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b36f",
+    "name": "Veg Kebab Roll",
+    "category": "Snacks",
+    "description": "Veg kebab roll",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792401148/apna-baithak/atnzyfgzfhwwogozg0gn.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b371",
+    "name": "French Fries",
+    "category": "Snacks",
+    "description": "Crispy potato fries",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763085/apna-baithak/cimtiglyq3t9clgsger9.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b372",
+    "name": "Spring Roll",
+    "category": "Snacks",
+    "description": "Veg spring roll",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792401454/apna-baithak/oe5cwxdliwremahz08tp.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b373",
+    "name": "Steam Veg Momos",
+    "category": "Snacks",
+    "description": "Steamed vegetable momos",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763097/apna-baithak/fswfozn90qqkmi516nrl.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b374",
+    "name": "Fried Veg Momos",
+    "category": "Snacks",
+    "description": "Fried vegetable momos",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763086/apna-baithak/dwbjcu12lu7b8rhj1f2r.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b376",
+    "name": "Steam Paneer Momos",
+    "category": "Snacks",
+    "description": "Steamed paneer momos",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763091/apna-baithak/uixfjjghogzyejtsquyx.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b377",
+    "name": "Paneer Fried Momos",
+    "category": "Snacks",
+    "description": "Fried paneer momos",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792401637/apna-baithak/smposws5wxq8jo9ypia6.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b379",
+    "name": "Tawa Roti",
+    "category": "Paratha & Roti",
+    "description": "Fresh tawa roti",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763093/apna-baithak/fmzalk6jz3cddvyd4urk.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b37a",
+    "name": "Butter Tawa Roti",
+    "category": "Paratha & Roti",
+    "description": "Tawa roti with butter",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763078/apna-baithak/q6x5d5dxjorqvpngc6om.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b37b",
+    "name": "Plain Paratha",
+    "category": "Paratha & Roti",
+    "description": "Tawa plain paratha",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792401778/apna-baithak/cggdzrovqvvljbty5956.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b37c",
+    "name": "Lachha Paratha",
+    "category": "Paratha & Roti",
+    "description": "Layered lachha paratha",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792401833/apna-baithak/kj2wggwbee761blnvzuc.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b37d",
+    "name": "Aloo Paratha",
+    "category": "Paratha & Roti",
+    "description": "Stuffed aloo paratha",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792401942/apna-baithak/c048ez6yqgf59w1wsigq.jpg"
+  },
+  {
+    "_id": "6aac4b78e3287fae9f71b37e",
+    "name": "Aloo Pyaz Paratha",
+    "category": "Paratha & Roti",
+    "description": "Paratha stuffed with potato and onion",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402000/apna-baithak/jfbpqawtkag20xf4lr5n.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b37f",
+    "name": "Paneer Paratha",
+    "category": "Paratha & Roti",
+    "description": "Paneer stuffed paratha",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402057/apna-baithak/tcvpp75m2l2ebpibpwrc.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b380",
+    "name": "Jeera Aloo",
+    "category": "Dal & Sabzi",
+    "description": "Jeera aloo",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402137/apna-baithak/mxjak7qqxik9bd0zgpta.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b381",
+    "name": "Aloo Matar",
+    "category": "Dal & Sabzi",
+    "description": "Aloo matar sabzi",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402206/apna-baithak/vgz4bgw4afiuz7zwnwq1.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b382",
+    "name": "Aloo Matar Tamatar",
+    "category": "Dal & Sabzi",
+    "description": "With tomato gravy",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402263/apna-baithak/gssm7wan20n4hmsgoubl.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b384",
+    "name": "Arhar Dal Fry",
+    "category": "Dal & Sabzi",
+    "description": "Fried arhar dal",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402342/apna-baithak/xrvqzwsjyyrwwkces96q.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b385",
+    "name": "Matar Paneer",
+    "category": "Dal & Sabzi",
+    "description": "Matar paneer curry",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402399/apna-baithak/ubozzag11yov12o35nim.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b386",
+    "name": "Matar Mushroom",
+    "category": "Dal & Sabzi",
+    "description": "Mushroom matar",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402463/apna-baithak/im6hfyuedqgtjpu9oru1.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b387",
+    "name": "Kadai Paneer",
+    "category": "Dal & Sabzi",
+    "description": "Kadai masala paneer",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763088/apna-baithak/t40rg3bpjz8hlpzseazm.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b388",
+    "name": "Shahi Paneer",
+    "category": "Dal & Sabzi",
+    "description": "Rich shahi paneer",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763095/apna-baithak/qc3zoxqvbkc0yq3mwsq9.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b389",
+    "name": "Boondi Raita",
+    "category": "Raita",
+    "description": "Boondi raita bowl",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402510/apna-baithak/vzyzaodlkw02p7hakvod.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b38a",
+    "name": "Kheera Raita",
+    "category": "Raita",
+    "description": "Cucumber raita",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402562/apna-baithak/gbvbkp3lawgk9qwduzqh.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b38b",
+    "name": "Gulab Jamun",
+    "category": "Dessert",
+    "description": "Gulab jamun",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402616/apna-baithak/kt6bi75dz9varr8qmf1i.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b38d",
+    "name": "Dahi Vada",
+    "category": "Dessert",
+    "description": "Dahi vada",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402781/apna-baithak/cmfjsjoljea5clor3nhl.jpg"
+  },
+  {
+    "_id": "6aac4b79e3287fae9f71b38e",
+    "name": "Kheer",
+    "category": "Dessert",
+    "description": "Rice kheer bowl",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792402834/apna-baithak/qpjmb0v6vmkznpqonzpb.jpg"
+  },
+  {
+    "_id": "6aac4b7ae3287fae9f71b38f",
+    "name": "Thali",
+    "category": "Thali",
+    "description": "4 Roti + Daal + Sabji + Jeera Rice + Salad + Raita",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763098/apna-baithak/xfjys0htxn1xcotghsu2.jpg"
+  },
+  {
+    "_id": "6aac4b7ae3287fae9f71b390",
+    "name": "Special Thali",
+    "category": "Thali",
+    "description": "Paneer Sabji/Mushroom + Daal Fry/Makhni + Papad + 1 Lachha Paratha + 2 Tawa Roti + Jeera Rice + Salad + Raita + 1 Rasgulla",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1792394869/apna-baithak/kieufzntbg9wbnvliky8.jpg"
+  },
+  {
+    "_id": "6aac4b7ae3287fae9f71b391",
+    "name": "Combo @150",
+    "category": "Combo",
+    "description": "Veg Noodles + Finger Chips + Chilli Paneer + Cold Drink",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763346/apna-baithak/xmqkwmcwpwu7jwpvn1vj.jpg"
+  },
+  {
+    "_id": "6aac4b7ae3287fae9f71b392",
+    "name": "Combo @180",
+    "category": "Combo",
+    "description": "Manchurian + Fried Rice + Chilli Paneer + Cold Drink",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1789763382/apna-baithak/gfcvuuihvihnnxrmndko.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000000",
+    "name": "Coca-Cola · 250 ml",
+    "category": "Drinks & Dairy",
+    "description": "Classic cola cold drink · chilled PET bottle",
+    "image": "https://apnabaithak.com/fridge/coke.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000001",
+    "name": "Sprite · 750 ml",
+    "category": "Drinks & Dairy",
+    "description": "Lemon-lime cold drink · PET bottle",
+    "image": "https://apnabaithak.com/fridge/sprite.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000002",
+    "name": "Thums Up · 250 ml",
+    "category": "Drinks & Dairy",
+    "description": "Strong cola cold drink · chilled PET bottle",
+    "image": "https://apnabaithak.com/fridge/thums-up.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000003",
+    "name": "Amul Taaza Milk · 500 ml",
+    "category": "Drinks & Dairy",
+    "description": "Toned milk · blue pouch",
+    "image": "https://apnabaithak.com/fridge/taaza-half.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000004",
+    "name": "Amul Masti Dahi Cup · 100 g",
+    "category": "Drinks & Dairy",
+    "description": "Plain curd · single-serve cup",
+    "image": "https://apnabaithak.com/fridge/dahi-cup.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000005",
+    "name": "Amul Rabdi · 85 g",
+    "category": "Drinks & Dairy",
+    "description": "Chilled dessert · single-serve cup",
+    "image": "https://apnabaithak.com/fridge/rabdi.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000006",
+    "name": "Kinley Water · 500 ml",
+    "category": "Drinks & Dairy",
+    "description": "Packaged drinking water · bottle",
+    "image": "https://apnabaithak.com/fridge/kinley.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000007",
+    "name": "Amul Gold Milk · 500 ml",
+    "category": "Drinks & Dairy",
+    "description": "Full cream milk · red pouch",
+    "image": "https://apnabaithak.com/fridge/gold-half.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000008",
+    "name": "Coca-Cola · 750 ml",
+    "category": "Drinks & Dairy",
+    "description": "Classic cola cold drink · chilled PET bottle",
+    "image": "https://apnabaithak.com/fridge/coke.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000009",
+    "name": "Thums Up · 750 ml",
+    "category": "Drinks & Dairy",
+    "description": "Strong cola cold drink · chilled PET bottle",
+    "image": "https://apnabaithak.com/fridge/thums-up.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000010",
+    "name": "Sprite · 250 ml",
+    "category": "Drinks & Dairy",
+    "description": "Lemon-lime cold drink · PET bottle",
+    "image": "https://apnabaithak.com/fridge/sprite.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000011",
+    "name": "Amul Taaza Milk · 1 L",
+    "category": "Drinks & Dairy",
+    "description": "Toned milk · blue pouch",
+    "image": "https://apnabaithak.com/fridge/taaza-litre.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000012",
+    "name": "Amul Gold Milk · 1 L",
+    "category": "Drinks & Dairy",
+    "description": "Full cream milk · red pouch",
+    "image": "https://apnabaithak.com/fridge/gold-litre.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000013",
+    "name": "Amul Masti Dahi Pouch · 400 g",
+    "category": "Drinks & Dairy",
+    "description": "Plain curd · family pouch",
+    "image": "https://apnabaithak.com/fridge/dahi-pouch.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000014",
+    "name": "Kinley Water · 1 L",
+    "category": "Drinks & Dairy",
+    "description": "Packaged drinking water · bottle",
+    "image": "https://apnabaithak.com/fridge/kinley.jpg"
+  },
+  {
+    "_id": "6b2782222026122000000015",
+    "name": "Kinley Water · 2 L",
+    "category": "Drinks & Dairy",
+    "description": "Packaged drinking water · bottle",
+    "image": "https://apnabaithak.com/fridge/kinley.jpg"
+  },
+  {
+    "_id": "6b28ded698593d22ae4fe785",
+    "name": "Veg Kurkure Momos",
+    "category": "Snacks",
+    "description": "Crunchy vegetable momos",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1797843967/apna-baithak/yqs7wjzczdqls0lynir8.jpg"
+  },
+  {
+    "_id": "6b28dee898593d22ae4fe79f",
+    "name": "Paneer Kurkure Momos",
+    "category": "Snacks",
+    "description": "Crunchy paneer momos",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1797844006/apna-baithak/ocdwjhv8cbge2gxvfhfb.jpg"
+  },
+  {
+    "_id": "6b294c0966dd9e518781ec93",
+    "name": "Malai Chaap",
+    "category": "Snacks",
+    "description": "Creamy, lightly charred soya chaap.",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1797868552/apna-baithak/myemj34ioksdxqkop7lj.jpg"
+  },
+  {
+    "_id": "6b294c1366dd9e518781eca6",
+    "name": "Chatpata Chaap",
+    "category": "Snacks",
+    "description": "Soya chaap tossed in tangy masala.",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1797868563/apna-baithak/aexi3dstjql5nofo1du8.jpg"
+  },
+  {
+    "_id": "6b294c1c66dd9e518781ecb4",
+    "name": "KFC Chaap",
+    "category": "Snacks",
+    "description": "Vegetarian soya chaap with a crispy fried coating.",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1797868572/apna-baithak/nwozvpjznuumwkdd6y0t.jpg"
+  },
+  {
+    "_id": "6b294c2966dd9e518781ecc1",
+    "name": "Achari Chaap",
+    "category": "Snacks",
+    "description": "Soya chaap with a tangy achari masala.",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1797868585/apna-baithak/s6otc3qid98vu2myd9pc.jpg"
+  },
+  {
+    "_id": "6b294c4d66dd9e518781ecee",
+    "name": "Chilli Chaap",
+    "category": "Snacks",
+    "description": "Indo-Chinese style chaap tossed in chilli sauce.",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1797868620/apna-baithak/z8q1epzfsk2vzwlkwnfv.jpg"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439034",
+    "name": "Idli Sambar",
+    "category": "Breakfast",
+    "description": "South Indian idli served with sambar",
+    "image": "https://apnabaithak.com/dishes/dec27/idli-sambar.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439035",
+    "name": "Vada Sambar",
+    "category": "Breakfast",
+    "description": "South Indian vada served with sambar",
+    "image": "https://apnabaithak.com/dishes/dec27/vada-sambar.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439036",
+    "name": "Gobi Paratha",
+    "category": "Paratha & Roti",
+    "description": "Paratha stuffed with cauliflower",
+    "image": "https://apnabaithak.com/dishes/dec27/gobi-paratha.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439037",
+    "name": "Besan Roti",
+    "category": "Paratha & Roti",
+    "description": "Gram flour roti",
+    "image": "https://apnabaithak.com/dishes/dec27/besan-roti.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439038",
+    "name": "Veg Maggi",
+    "category": "Maggi",
+    "description": "Maggi with vegetables",
+    "image": "https://apnabaithak.com/dishes/dec27/veg-maggi.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439039",
+    "name": "Chilli Mushroom",
+    "category": "Chinese",
+    "description": "Mushrooms tossed in chilli sauce",
+    "image": "https://apnabaithak.com/dishes/dec27/chilli-mushroom.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43903a",
+    "name": "Paneer Kebab Tikki",
+    "category": "Snacks",
+    "description": "Paneer kebab tikkis",
+    "image": "https://apnabaithak.com/dishes/dec27/paneer-kebab-tikki.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43903b",
+    "name": "Paneer Kebab Roll",
+    "category": "Snacks",
+    "description": "Paneer kebab wrapped in a roll",
+    "image": "https://apnabaithak.com/dishes/dec27/paneer-kebab-roll.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43903c",
+    "name": "Dal Makhani",
+    "category": "Dal & Sabzi",
+    "description": "Dal makhani",
+    "image": "https://apnabaithak.com/dishes/dec27/dal-makhani.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43903d",
+    "name": "Arhar Dal Tadka",
+    "category": "Dal & Sabzi",
+    "description": "Arhar dal with tadka",
+    "image": "https://apnabaithak.com/dishes/dec27/arhar-dal-tadka.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43903e",
+    "name": "Aloo Masala",
+    "category": "Dal & Sabzi",
+    "description": "Potato masala",
+    "image": "https://apnabaithak.com/dishes/dec27/aloo-masala.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43903f",
+    "name": "Dum Aloo",
+    "category": "Dal & Sabzi",
+    "description": "Dum aloo curry",
+    "image": "https://apnabaithak.com/dishes/dec27/dum-aloo.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439040",
+    "name": "Kashmiri Dum Aloo",
+    "category": "Dal & Sabzi",
+    "description": "Kashmiri style dum aloo",
+    "image": "https://apnabaithak.com/dishes/dec27/kashmiri-dum-aloo.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439041",
+    "name": "Banarasi Dum Aloo",
+    "category": "Dal & Sabzi",
+    "description": "Banarasi style dum aloo",
+    "image": "https://apnabaithak.com/dishes/dec27/banarasi-dum-aloo.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439042",
+    "name": "Paneer Butter Masala",
+    "category": "Dal & Sabzi",
+    "description": "Paneer in butter masala gravy",
+    "image": "https://apnabaithak.com/dishes/dec27/paneer-butter-masala.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439043",
+    "name": "Paneer Do Pyaza",
+    "category": "Dal & Sabzi",
+    "description": "Paneer and onion curry",
+    "image": "https://apnabaithak.com/dishes/dec27/paneer-do-pyaza.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439044",
+    "name": "Paneer Lababdar",
+    "category": "Dal & Sabzi",
+    "description": "Paneer lababdar curry",
+    "image": "https://apnabaithak.com/dishes/dec27/paneer-lababdar.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439045",
+    "name": "Paneer Pasanda",
+    "category": "Dal & Sabzi",
+    "description": "Paneer pasanda curry",
+    "image": "https://apnabaithak.com/dishes/dec27/paneer-pasanda.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439046",
+    "name": "Paneer Kali Mirch",
+    "category": "Dal & Sabzi",
+    "description": "Black pepper paneer curry",
+    "image": "https://apnabaithak.com/dishes/dec27/paneer-kali-mirch.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439047",
+    "name": "Paneer Kolhapuri",
+    "category": "Dal & Sabzi",
+    "description": "Kolhapuri style paneer",
+    "image": "https://apnabaithak.com/dishes/dec27/paneer-kolhapuri.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439048",
+    "name": "Mix Veg",
+    "category": "Dal & Sabzi",
+    "description": "Mixed vegetable sabzi",
+    "image": "https://apnabaithak.com/dishes/dec27/mix-veg.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca439049",
+    "name": "Veg Kofta",
+    "category": "Dal & Sabzi",
+    "description": "Vegetable kofta curry",
+    "image": "https://apnabaithak.com/dishes/dec27/veg-kofta.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43904a",
+    "name": "Matar Mushroom Masala",
+    "category": "Dal & Sabzi",
+    "description": "Mushroom and green pea masala",
+    "image": "https://apnabaithak.com/dishes/dec27/matar-mushroom-masala.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43904b",
+    "name": "Mushroom Do Pyaza",
+    "category": "Dal & Sabzi",
+    "description": "Mushroom and onion curry",
+    "image": "https://apnabaithak.com/dishes/dec27/mushroom-do-pyaza.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43904c",
+    "name": "Rasgulla",
+    "category": "Dessert",
+    "description": "Rasgulla",
+    "image": "https://apnabaithak.com/dishes/dec27/rasgulla.webp"
+  },
+  {
+    "_id": "6b30f044cd06a8d1ca43904d",
+    "name": "RO Water Jar · 20 L",
+    "category": "Drinks & Dairy",
+    "description": "Drinking water in a 20 litre jar",
+    "image": "https://apnabaithak.com/fridge/ro-jar.svg"
+  },
+  {
+    "_id": "6b313a9e5e1727253af73a09",
+    "name": "Chole",
+    "category": "Dal & Sabzi",
+    "description": "Chickpeas in a spiced gravy.",
+    "image": "https://res.cloudinary.com/juupj5xm/image/upload/v1798388382/apna-baithak/utwispsjvbcplrfuipyp.webp"
+  }
+]

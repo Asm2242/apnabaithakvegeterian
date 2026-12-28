@@ -132,6 +132,566 @@
       "destination": "/feedback.html"
     },
     {
+      "source": "/menu/breakfast",
+      "destination": "/search-menu-breakfast.html"
+    },
+    {
+      "source": "/menu/chai-coffee",
+      "destination": "/search-menu-chai-coffee.html"
+    },
+    {
+      "source": "/menu/paratha-roti",
+      "destination": "/search-menu-paratha-roti.html"
+    },
+    {
+      "source": "/menu/maggi",
+      "destination": "/search-menu-maggi.html"
+    },
+    {
+      "source": "/menu/sandwich",
+      "destination": "/search-menu-sandwich.html"
+    },
+    {
+      "source": "/menu/burger",
+      "destination": "/search-menu-burger.html"
+    },
+    {
+      "source": "/menu/pizza",
+      "destination": "/search-menu-pizza.html"
+    },
+    {
+      "source": "/menu/chinese",
+      "destination": "/search-menu-chinese.html"
+    },
+    {
+      "source": "/menu/snacks",
+      "destination": "/search-menu-snacks.html"
+    },
+    {
+      "source": "/menu/dal-sabzi",
+      "destination": "/search-menu-dal-sabzi.html"
+    },
+    {
+      "source": "/menu/raita",
+      "destination": "/search-menu-raita.html"
+    },
+    {
+      "source": "/menu/thali",
+      "destination": "/search-menu-thali.html"
+    },
+    {
+      "source": "/menu/combos",
+      "destination": "/search-menu-combos.html"
+    },
+    {
+      "source": "/menu/dessert",
+      "destination": "/search-menu-dessert.html"
+    },
+    {
+      "source": "/menu/drinks-dairy",
+      "destination": "/search-menu-drinks-dairy.html"
+    },
+    {
+      "source": "/menu/momos",
+      "destination": "/search-menu-momos.html"
+    },
+    {
+      "source": "/menu/chaap",
+      "destination": "/search-menu-chaap.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b342",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b342.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b343",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b343.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b344",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b344.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b345",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b345.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b346",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b346.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b347",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b347.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b348",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b348.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b349",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b349.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b34a",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b34a.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b34b",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b34b.html"
+    },
+    {
+      "source": "/food/6aac4b75e3287fae9f71b34d",
+      "destination": "/search-dish-6aac4b75e3287fae9f71b34d.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b34f",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b34f.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b350",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b350.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b351",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b351.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b352",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b352.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b353",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b353.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b354",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b354.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b355",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b355.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b356",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b356.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b357",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b357.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b358",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b358.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b359",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b359.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b35a",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b35a.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b35b",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b35b.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b35c",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b35c.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b35d",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b35d.html"
+    },
+    {
+      "source": "/food/6aac4b76e3287fae9f71b35e",
+      "destination": "/search-dish-6aac4b76e3287fae9f71b35e.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b35f",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b35f.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b360",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b360.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b361",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b361.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b362",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b362.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b363",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b363.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b365",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b365.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b366",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b366.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b367",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b367.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b368",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b368.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b369",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b369.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b36a",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b36a.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b36b",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b36b.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b36c",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b36c.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b36d",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b36d.html"
+    },
+    {
+      "source": "/food/6aac4b77e3287fae9f71b36e",
+      "destination": "/search-dish-6aac4b77e3287fae9f71b36e.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b36f",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b36f.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b371",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b371.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b372",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b372.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b373",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b373.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b374",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b374.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b376",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b376.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b377",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b377.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b379",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b379.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b37a",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b37a.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b37b",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b37b.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b37c",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b37c.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b37d",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b37d.html"
+    },
+    {
+      "source": "/food/6aac4b78e3287fae9f71b37e",
+      "destination": "/search-dish-6aac4b78e3287fae9f71b37e.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b37f",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b37f.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b380",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b380.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b381",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b381.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b382",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b382.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b384",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b384.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b385",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b385.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b386",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b386.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b387",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b387.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b388",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b388.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b389",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b389.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b38a",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b38a.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b38b",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b38b.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b38d",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b38d.html"
+    },
+    {
+      "source": "/food/6aac4b79e3287fae9f71b38e",
+      "destination": "/search-dish-6aac4b79e3287fae9f71b38e.html"
+    },
+    {
+      "source": "/food/6aac4b7ae3287fae9f71b38f",
+      "destination": "/search-dish-6aac4b7ae3287fae9f71b38f.html"
+    },
+    {
+      "source": "/food/6aac4b7ae3287fae9f71b390",
+      "destination": "/search-dish-6aac4b7ae3287fae9f71b390.html"
+    },
+    {
+      "source": "/food/6aac4b7ae3287fae9f71b391",
+      "destination": "/search-dish-6aac4b7ae3287fae9f71b391.html"
+    },
+    {
+      "source": "/food/6aac4b7ae3287fae9f71b392",
+      "destination": "/search-dish-6aac4b7ae3287fae9f71b392.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000000",
+      "destination": "/search-dish-6b2782222026122000000000.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000001",
+      "destination": "/search-dish-6b2782222026122000000001.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000002",
+      "destination": "/search-dish-6b2782222026122000000002.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000003",
+      "destination": "/search-dish-6b2782222026122000000003.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000004",
+      "destination": "/search-dish-6b2782222026122000000004.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000005",
+      "destination": "/search-dish-6b2782222026122000000005.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000006",
+      "destination": "/search-dish-6b2782222026122000000006.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000007",
+      "destination": "/search-dish-6b2782222026122000000007.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000008",
+      "destination": "/search-dish-6b2782222026122000000008.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000009",
+      "destination": "/search-dish-6b2782222026122000000009.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000010",
+      "destination": "/search-dish-6b2782222026122000000010.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000011",
+      "destination": "/search-dish-6b2782222026122000000011.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000012",
+      "destination": "/search-dish-6b2782222026122000000012.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000013",
+      "destination": "/search-dish-6b2782222026122000000013.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000014",
+      "destination": "/search-dish-6b2782222026122000000014.html"
+    },
+    {
+      "source": "/food/6b2782222026122000000015",
+      "destination": "/search-dish-6b2782222026122000000015.html"
+    },
+    {
+      "source": "/food/6b28ded698593d22ae4fe785",
+      "destination": "/search-dish-6b28ded698593d22ae4fe785.html"
+    },
+    {
+      "source": "/food/6b28dee898593d22ae4fe79f",
+      "destination": "/search-dish-6b28dee898593d22ae4fe79f.html"
+    },
+    {
+      "source": "/food/6b294c0966dd9e518781ec93",
+      "destination": "/search-dish-6b294c0966dd9e518781ec93.html"
+    },
+    {
+      "source": "/food/6b294c1366dd9e518781eca6",
+      "destination": "/search-dish-6b294c1366dd9e518781eca6.html"
+    },
+    {
+      "source": "/food/6b294c1c66dd9e518781ecb4",
+      "destination": "/search-dish-6b294c1c66dd9e518781ecb4.html"
+    },
+    {
+      "source": "/food/6b294c2966dd9e518781ecc1",
+      "destination": "/search-dish-6b294c2966dd9e518781ecc1.html"
+    },
+    {
+      "source": "/food/6b294c4d66dd9e518781ecee",
+      "destination": "/search-dish-6b294c4d66dd9e518781ecee.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439034",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439034.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439035",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439035.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439036",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439036.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439037",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439037.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439038",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439038.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439039",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439039.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43903a",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43903a.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43903b",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43903b.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43903c",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43903c.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43903d",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43903d.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43903e",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43903e.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43903f",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43903f.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439040",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439040.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439041",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439041.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439042",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439042.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439043",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439043.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439044",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439044.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439045",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439045.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439046",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439046.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439047",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439047.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439048",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439048.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca439049",
+      "destination": "/search-dish-6b30f044cd06a8d1ca439049.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43904a",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43904a.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43904b",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43904b.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43904c",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43904c.html"
+    },
+    {
+      "source": "/food/6b30f044cd06a8d1ca43904d",
+      "destination": "/search-dish-6b30f044cd06a8d1ca43904d.html"
+    },
+    {
+      "source": "/food/6b313a9e5e1727253af73a09",
+      "destination": "/search-dish-6b313a9e5e1727253af73a09.html"
+    },
+    {
       "source": "/food/:id",
       "destination": "/dish.html"
     },
