@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useState, useContext, useMemo, useEffect, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { StoreContext } from "../../Context/StoreContext";
 import HomeSearch from "../Home/HomeSearch";
 import FoodItem from "../../components/FoodItem/FoodItem";
@@ -9,6 +9,7 @@ import { featuredMenu } from "../../lib/menuOrder";
 import { FRIDGE, fridgeGroup, groups } from "../../lib/fridge";
 import { useCoupons } from "../../lib/useCoupons";
 import FridgeTabs from "../../components/FridgeTabs";
+import { discoverPages } from "../../lib/discoverPages";
 import "./Menu.css";
 
 const SORTS = [
@@ -121,6 +122,9 @@ const Menu = () => {
           onSearch={q=>setParams({q},{preventScrollReset:true})} />
       </header>
 
+      <nav aria-label="Browse menu categories" style={{display:"flex",flexWrap:"wrap",gap:12,marginBlock:16}}>
+        {discoverPages.map(page=><Link key={page.path} to={page.path}>{page.label}</Link>)}
+      </nav>
       <div className="menu-catalog">
         <aside ref={rail} className="menu-categories" aria-label="Dish categories">
           <button type="button" aria-pressed={active === "All"} onClick={() => setCategory("All")}>

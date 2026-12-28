@@ -1,4 +1,5 @@
 import { RESTAURANT_MAP_URL, RESTAURANT_DIRECTIONS_URL } from "./restaurantLocation.js";
+import { discoverPages } from "./discoverPages.js";
 import { collections } from "../pages/Photos/collections.js";
 
 export const site = "https://apnabaithak.com";
@@ -26,7 +27,7 @@ export const pages = [
     "Read customer reviews of vegetarian dishes at Apna Baithak to help choose your next meal in Eldeco City.", []],
   ["/feedback","Feedback","Customer Feedback | Apna Baithak Lucknow",
     "Read feedback about Apna Baithak and share your experience of the food, delivery or service at our Eldeco City restaurant.", []],
-].map(([path,label,title,description,images]) => ({path,label,title,description,images}));
+].map(([path,label,title,description,images]) => ({path,label,title,description,images})).concat(discoverPages.map(page=>({...page,images:[]})));
 
 const [latitude,longitude] = new URL(RESTAURANT_DIRECTIONS_URL).searchParams.get("destination").split(",").map(Number);
 const business = {
