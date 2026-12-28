@@ -2,6 +2,7 @@ import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import "./Foods.css";
+import BulkPrices from "./BulkPrices.jsx";
 
 const CATEGORIES = [
   "Chai & Coffee", "Drinks & Dairy", "Breakfast", "Maggi", "Sandwich", "Burger", "Pizza",
@@ -208,6 +209,8 @@ export default function Foods({ token, apiBase }) {
         <div><h2 id="catalog-admin-title">Menu catalog</h2><p>Manage dish prices, photos and availability.</p></div>
         <button className="catalog-primary" type="button" disabled={busy} onClick={() => openEditor()}>+ Add dish</button>
       </header>
+
+      <BulkPrices foods={foods} apiBase={apiBase} token={token} onUpdated={load}/>
 
       <div className="catalog-metrics" aria-label="Filter dishes by status">
         {[["all", "All dishes", foods.length], ["available", "Available", availableCount], ["soldout", "Sold out", foods.length - availableCount], ["bestsellers", "Bestsellers", bestsellerCount]].map(([key, label, count]) => (

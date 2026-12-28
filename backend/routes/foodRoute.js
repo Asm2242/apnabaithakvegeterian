@@ -1,4 +1,5 @@
 import express from 'express';
+import { bulkPrices } from "../controllers/bulkPrices.js";
 import { addFood, listFood, getFoodById, removeFood, updateFood, bulkPhotos, bulkConfirm } from '../controllers/foodController.js';
 import { stockAlerts } from "../controllers/stockAlerts.js";
 import { roleMiddleware, adminAuth } from '../middleware/auth.js';
@@ -41,6 +42,7 @@ foodRouter.get("/:id",getFoodById);
 foodRouter.post("/add",adminAuth,upload.single('image'),addFood);
 foodRouter.post("/update",adminAuth,upload.single('image'),updateFood);
 foodRouter.post("/remove",adminAuth,removeFood);
+foodRouter.post("/bulk-prices",adminAuth,bulkPrices);
 foodRouter.post("/bulk-photos",adminAuth,uploadZip.single('zip'),bulkPhotos);
 foodRouter.post("/bulk-confirm",adminAuth,bulkConfirm);
 
