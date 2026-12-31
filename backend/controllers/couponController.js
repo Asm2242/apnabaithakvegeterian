@@ -57,6 +57,8 @@ const validateCoupon = async (req, res) => {
         res.json({ success: true, discount, offer: {
             type: coupon.type, value: coupon.value, minOrder: coupon.minOrder,
             minItemPrice: coupon.minItemPrice ?? 0, code: coupon.code,
+            maxDiscount: coupon.maxDiscount, firstOrderOnly: coupon.firstOrderOnly,
+            expiresAt: coupon.expiresAt,
             inclusive: coupon.inclusive, repeatEvery: coupon.repeatEvery, repeatValue: coupon.repeatValue
         } });
     } catch (error) {

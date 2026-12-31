@@ -10,27 +10,12 @@ dotenv.config({ path: path.join(__dirname, "..", ".env") });
 
 const run = async () => {
   await mongoose.connect(process.env.MONGO_URI);
-  await couponModel.findOneAndUpdate(
-    { code: "WELCOME50" },
-    {
-      code: "WELCOME50",
-      description: "Rs.50 OFF on first order above Rs.149",
-      type: "flat", value: 50, minOrder: 149,
-      maxDiscount: null, firstOrderOnly: true, active: true
-    },
-    { upsert: true }
-  );
-  await couponModel.findOneAndUpdate(
-    { code: "BAITHAK10" },
-    {
-      code: "BAITHAK10",
-      description: "10% OFF up to Rs.100 on orders above Rs.299",
-      type: "percent", value: 10, minOrder: 299,
-      maxDiscount: 100, firstOrderOnly: false, active: true
-    },
-    { upsert: true }
-  );
-  console.log("Coupons seeded: WELCOME50, BAITHAK10");
+  // Create the campaign once. Later admin edits are never overwritten by rerunning this script.
+  await couponModel.updateOne({code:"NEW20"},{$setOnInsert:{
+    code:"NEW20", description:"20% off your first order, up to Rs.500. Food subtotal Rs.100 minimum.",
+    type:"percent",value:20,minOrder:100,maxDiscount:500,firstOrderOnly:true,active:true
+  }},{upsert:true});
+  console.log("NEW20 campaign is present; existing campaigns were not changed.");
   await mongoose.disconnect();
 };
 

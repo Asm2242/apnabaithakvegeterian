@@ -107,6 +107,7 @@ export default function Home() {
       .catch(() => {});
     return () => { clearInterval(timer); controller.abort(); };
   }, [url]);
+  const offers = useCoupons();
   const { orders } = useCustomerOrders();
   const activeOrder = orders.find(isActiveOrder);
   const available = food_list.filter(f => f.available !== false);
@@ -130,7 +131,7 @@ export default function Home() {
     </aside>}
     <Header/>
     <Categories/>
-    <PromoCarousel canReorder={repeat.length > 0} foods={available} activeOrder={activeOrder?.mode === "takeaway" ? null : activeOrder}/>
+    <PromoCarousel coupons={offers} canReorder={repeat.length > 0} foods={available} activeOrder={activeOrder?.mode === "takeaway" ? null : activeOrder}/>
     {menuState === "loading" && <section className="home-skeleton" role="status" aria-label="Loading today’s dishes">
       {[1,2,3,4].map(key=><div key={key}/>)}
     </section>}

@@ -74,7 +74,7 @@ const PlaceOrder = () => {
 
   const {
     getTotalCartAmount, token, cartLines, url, setCartItems, food_list, priceFor,
-    phone, setShowLogin, orderingOffline, cartReady, menuState,
+    phone, setShowLogin, orderingOffline, cartReady, cartSyncError, loadCartData, menuState,
     coupon, applyCoupon, cartPin, setCartPin, refreshMenu,
   } = useContext(StoreContext);
 
@@ -377,6 +377,7 @@ const PlaceOrder = () => {
 
   for (const gift of rewards.gifts) contents.push({ ...gift, name: gift.name + " (Free gift)", amount: 0, isGift: true });
   const servings = contents.reduce((count, item) => count + item.qty, 0);
+  if (cartSyncError) return <div className="cart-empty" role="status"><p>Your saved cart could not sync. Retry before checkout.</p><button onClick={() => loadCartData(token)}>Retry cart sync</button></div>;
   if (!cartReady || menuState === "loading") return <p className="cart-empty" role="status">Preparing checkout…</p>;
   if (!token) return (
     <div className="cart-empty">

@@ -306,6 +306,17 @@ const EMPTY_COUPON = { code: "", description: "", type: "flat", value: "", minIt
 function Coupons({ token }) {
   const [report,setReport]=useState(null);
   useEffect(()=>{api(token).get("/api/admin/rewards").then(({data})=>setReport(data)).catch(()=>setReport(null));},[token]);
+  const [new20Report, setNew20Report] = useState(null);
+  const [new20Error, setNew20Error] = useState(false);
+  const refreshNew20 = async () => {
+    try {
+      const { data } = await api(token).get("/api/admin/campaign/new20", { timeout: 10000 });
+      if (!data.success) throw new Error();
+      setNew20Report(data.data);
+      setNew20Error(false);
+    } catch { setNew20Error(true); }
+  };
+  useEffect(() => { refreshNew20(); }, [token]);
   const [list, setList] = useState([]);
   const [form, setForm] = useState(EMPTY_COUPON);
   const [editing, setEditing] = useState(null);
@@ -378,6 +389,14 @@ function Coupons({ token }) {
         <div className="coupon-counts"><span><b>{active}</b> enabled</span><span><b>{list.length - active}</b> disabled</span></div>
       </div>
       <Suspense fallback={<p>Loading delivery settings…</p>}><DeliveryZone client={api(token)} /></Suspense>
+      <div className="card" aria-label="NEW20 campaign results">
+        <h3>NEW20 · First-order offer</h3>
+        {new20Report && <p role="status">{!new20Report.configured ? "Campaign not configured in this database" : new20Report.active ? "Campaign enabled" : "Campaign disabled or expired"}</p>}
+        {new20Report && <p>{new20Report.orders} accepted orders · ₹{Number(new20Report.discount).toFixed(2)} discount given · ₹{Number(new20Report.foodSubtotal).toFixed(2)} food subtotal</p>}
+        {new20Error && <p role="status">Campaign report unavailable. Existing figures may be old.</p>}
+        {!new20Report && !new20Error && <p role="status">Loading campaign results…</p>}
+        <button type="button" onClick={refreshNew20}>Refresh results</button>
+      </div>
       {report && <div className="card"><h3>Settled deliveries · All time</h3>
         <p>Discounts ₹{report.discount.toFixed(2)} · Gift credit issued ₹{report.issued.toFixed(2)} · Wallet redeemed ₹{report.used.toFixed(2)}</p></div>}
       <div className="coupon-layout">
@@ -793,7 +812,8 @@ function Overview({ token, onTab }) {
     };
     refresh();
     const timer = setInterval(refresh, 30000);
-    return () => { clearInterval(timer); controller.abort(); };
+    window.addEventListener("apna-admin-new-orders", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("apna-admin-new-orders", refresh); controller.abort(); };
   }, [token]);
 
   if (!loaded) return <p className="desk-message" role="status">{error ? "Could not load the dashboard. Retrying automatically…" : "Loading dashboard…"}</p>;
@@ -806,10 +826,8 @@ function Overview({ token, onTab }) {
     return placedOn.filter(item => Number.isFinite(item.date) && dayKey.format(item.date) === key).map(item => item.order);
   };
   const todays = ordersOn(now);
-  const valid = todays.filter(o => o.status !== "CANCELLED");
-  const sum = rows => rows.reduce((total, item) => total + (Number(item.amount) || 0), 0);
-  const onlineRevenue = sum(valid.filter(o => o.paymentStatus === "PAID"));
-  const codRevenue = sum(valid.filter(o => o.paymentStatus === "COD" && o.cashCollected));
+  const onlineRevenue = Number(stats.onlineRevenue) || 0;
+  const codRevenue = Number(stats.codRevenue) || 0;
   const totalRevenue = onlineRevenue + codRevenue;
   const rupees = n => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -820,7 +838,7 @@ function Overview({ token, onTab }) {
     const d = new Date(now - (6 - i) * 86400000);
     return {
       label: d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" }),
-      n: ordersOn(d).length,
+      n: stats.dailyOrders?.[dayKey.format(d)] ?? ordersOn(d).length,
     };
   });
   const maxDay = Math.max(1, ...days.map((d) => d.n));
@@ -836,7 +854,7 @@ function Overview({ token, onTab }) {
         <span className="ov-date">{new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" })}</span>
       </div>
 
-      {orders.length >= 200 && <p className="desk-message">Totals and charts cover the latest 200 orders only.</p>}
+      {orders.length >= 200 && <p className="desk-message">The status chart covers the latest orders. Revenue, today’s count and the seven-day chart use all saved orders.</p>}
       <div className="ov-stats">
         <div className="ov-card revenue">
           <b>₹{rupees(totalRevenue)}</b>
@@ -844,7 +862,7 @@ function Overview({ token, onTab }) {
           <em>Online ₹{rupees(onlineRevenue)} · Cash ₹{rupees(codRevenue)}</em>
         </div>
         <div className="ov-card">
-          <b>{todays.length}</b>
+          <b>{stats.todayOrders ?? todays.length}</b>
           <small>Orders today</small>
         </div>
         <div className="ov-card">

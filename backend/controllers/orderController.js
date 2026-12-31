@@ -1,3 +1,5 @@
+import {confirmedFailure} from "../utils/paymentFailure.js";
+import {consumeCart} from "../utils/consumeCart.js";
 import {dispatchWindow} from "../utils/dispatchWindow.js";
 import {matchesPayment} from "../utils/paymentEvents.js";
 import Message from "../models/customerMessageModel.js";
@@ -149,6 +151,7 @@ const placeOrder = async (req, res) => {
     if (couponCode && couponError) {
       return res.json({ success: false, code: "COUPON_CHANGED", message: couponError });
     }
+    const purchasedLines = [...lines];
     const { gift, gifts = gift ? [gift] : [], expectedTotal, walletUsed = 0 } = req.body;
     let walletCredit = 0;
     if (coupon?.type === "gift") {
@@ -199,9 +202,9 @@ const placeOrder = async (req, res) => {
       ...(hasPin && mode !== "takeaway" ? {lat:pinLat, lng:pinLng} : {}),
       otpVerified: true
     });
-    await withWallet(order, session => order.save({session}));
+    await withWallet(order, session => order.save({session}), false, !!coupon?.firstOrderOnly);
     if (!online) {
-      await userModel.findByIdAndUpdate(userId, { cartData: {} });
+      try { await consumeCart(userId, purchasedLines); } catch (error) { console.error("Could not sync ordered cart", error); }
       notifyOwnerNewOrder(order);
       const message = prepaid ? "Nothing due" : "Pay cash on delivery";
       notifyCustomer(user.phone, `Apna Baithak: order placed Rs.${amount}. ${message}. Track: my orders page.`);
@@ -219,7 +222,7 @@ const placeOrder = async (req, res) => {
       await orderModel.updateOne({_id:order._id, paymentStatus:"PENDING"}, {$set:{paymentStatus:"FAILED"}});
       throw error;
     }
-    await userModel.findByIdAndUpdate(userId, {cartData:{}});
+    try { await consumeCart(userId, purchasedLines); } catch (error) { console.error("Could not sync ordered cart", error); }
     res.json({
       success: true,
       razorpayOrderId: razorpayOrder.id,
@@ -230,6 +233,7 @@ const placeOrder = async (req, res) => {
   } catch (error) {
     if(error.code===11000)return res.json({success:false,message:"Order already submitted. Check My Orders."});
     if (error.code === "WALLET_CHANGED") return res.json({success:false, code:error.code, message:"Wallet balance changed. Review your bill."});
+    if (error.code === "COUPON_CHANGED") return res.json({success:false, code:error.code, message:"First order offer changed. Review your bill."});
     console.log(error);
     res.json({ success: false, message: "Order creation failed" });
   }
@@ -265,9 +269,6 @@ const verifyOrder = async (req, res) => {
     const signatureOk = a.length === b.length && crypto.timingSafeEqual(a, b);
 
     if (!signatureOk) {
-      if (order.paymentStatus === "PENDING") {
-        await orderModel.updateOne({_id:order._id, paymentStatus:"PENDING"}, {$set:{paymentStatus:"FAILED"}});
-      }
       return res.json({ success: false, message: "Payment verification failed" });
     }
 
@@ -292,21 +293,57 @@ const verifyOrder = async (req, res) => {
 // POST /api/order/failed — mark FAILED after cancelled Razorpay attempt (keeps order for retry)
 const markFailed = async (req, res) => {
   try {
-    await orderModel.findOneAndUpdate(
-      { _id: req.body.orderId, userId: req.body.userId, paymentStatus: "PENDING" },
-      { paymentStatus: "FAILED" }
-    );
-    res.json({ success: true });
+    const order = await orderModel.findOne({_id:req.body.orderId,userId:req.body.userId,paymentStatus:"PENDING"});
+    if (!order) return res.json({success:false,message:"Check your order status in My Orders."});
+    if (!order.razorpayOrderId) return res.json({success:false,message:"Payment order is still being prepared."});
+    const payments = await razorpay.orders.fetchPayments(order.razorpayOrderId);
+    if (!confirmedFailure(payments)) {
+      return res.json({success:false,message:"Payment status is pending. Check My Orders before retrying."});
+    }
+    const updated = await orderModel.updateOne({_id:order._id,paymentStatus:"PENDING"},{$set:{paymentStatus:"FAILED"}});
+    res.json({success:!!updated.modifiedCount,message:updated.modifiedCount?"Payment failed. You can retry.":"Check your latest order status."});
   } catch (error) {
     console.log(error);
-    res.json({ success: false, message: "Error" });
+    res.status(503).json({ success: false, message: "Could not confirm payment status. Check My Orders." });
+  }
+};
+
+// Reuse the original provider order and food-price snapshot for a failed or
+// pending payment. A retry never creates another restaurant order or coupon use.
+const retryPayment = async (req, res) => {
+  try {
+    const order = await orderModel.findOne({_id:req.body.orderId,userId:req.body.userId,
+      paymentMethod:"online",paymentStatus:{$in:["PENDING","FAILED"]},status:{$ne:"CANCELLED"}});
+    if (!order?.razorpayOrderId) return res.json({success:false,message:"This order cannot be retried."});
+    if (!(await isOnlinePaymentOn())) return res.json({success:false,message:"Online payments are unavailable right now."});
+    const payments = await razorpay.orders.fetchPayments(order.razorpayOrderId);
+    const captured=(payments?.items || []).find(payment=>payment.status==="captured" && matchesPayment(order,payment));
+    if (captured) {
+      const paid=await withWallet(order,session=>orderModel.findOneAndUpdate({
+        _id:order._id,status:{$ne:"CANCELLED"},paymentStatus:{$in:["PENDING","FAILED"]}
+      },{$set:{payment:true,paymentStatus:"PAID",razorpayPaymentId:captured.id}},{new:true,session}),true);
+      if(paid) notifyOwnerNewOrder(paid);
+      return res.set("Cache-Control","no-store").json({success:true,alreadyPaid:true});
+    }
+    if ((payments?.items || []).some(payment=>["authorized","captured"].includes(payment.status)))
+      return res.json({success:false,message:"Payment is being confirmed. Check this order again shortly."});
+    if (order.paymentStatus === "FAILED") {
+      const update=await orderModel.updateOne({_id:order._id,paymentStatus:"FAILED"},{$set:{paymentStatus:"PENDING"}});
+      if (!update.modifiedCount) return res.json({success:false,message:"Order status changed. Refresh this page."});
+    }
+    res.set("Cache-Control","no-store").json({success:true,orderId:order._id,
+      razorpayOrderId:order.razorpayOrderId,amount:paise(order.amount),currency,
+      razorpayKeyId:process.env.RAZORPAY_KEY_ID});
+  } catch (error) {
+    console.log(error);
+    res.status(503).json({success:false,message:"Could not confirm payment status. Check My Orders."});
   }
 };
 
 const listOrders = async (req, res) => {
   try {
     const orders = await dispatchWindow(orderModel, {}, 200);
-    res.json({ success: true, data: orders });
+    res.set("Cache-Control", "no-store").json({ success: true, data: orders, syncedAt: new Date().toISOString() });
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: "Error" });
@@ -485,4 +522,4 @@ const setMissingDeliveryPin = async (req, res) => {
   }
 };
 
-export { listOrders, placeOrder, updateStatus, userOrders, verifyOrder, markFailed, trackOrder, setMissingDeliveryPin, getConfig };
+export { listOrders, placeOrder, updateStatus, userOrders, verifyOrder, markFailed, retryPayment, trackOrder, setMissingDeliveryPin, getConfig };

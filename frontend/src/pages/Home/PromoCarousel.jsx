@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
-import { useCoupons } from "../../lib/useCoupons";
 import { menuPromos } from "./menuPromos";
 import "./PromoCarousel.css";
 
-export default function PromoCarousel({ foods, activeOrder, canReorder }) {
-  const coupons = useCoupons();
+export default function PromoCarousel({ foods, activeOrder, canReorder, coupons }) {
   const slides = menuPromos(foods, activeOrder, canReorder, coupons);
   const rail = useRef(null);
   const [index, setIndex] = useState(0);
@@ -86,5 +84,6 @@ PromoCarousel.propTypes = {
     available: PropTypes.bool,
   })).isRequired,
   canReorder: PropTypes.bool,
+  coupons: PropTypes.arrayOf(PropTypes.shape({code:PropTypes.string, minOrder:PropTypes.number})).isRequired,
   activeOrder: PropTypes.shape({ _id: PropTypes.string }),
 };

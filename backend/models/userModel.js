@@ -42,6 +42,7 @@ const userSchema = new mongoose.Schema({
         lastUsedAt: { type: Date, default: Date.now }
     }],
     walletRevision: { type: Number, default: 0 },
+    cartMergeKeys: { type: [String], default: [], select: false },
     cartData: { type: Object, default: {} }
 }, { minimize: false })
 
